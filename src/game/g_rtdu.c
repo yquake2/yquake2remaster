@@ -216,11 +216,6 @@ void RTDU_RemoveTurret(edict_t *self, edict_t *inflictor,
 {
 	edict_t	*owner;
 
-	(void)inflictor;
-	(void)attacker;
-	(void)damage;
-	(void)point;
-
 	if (!self)
 		return;
 
@@ -397,8 +392,6 @@ void rtdu_use(edict_t *ent, const gitem_t *item)
 {
 	edict_t	*turret;
 
-	(void)item;
-
 	if (!ent || !ent->client)
 		return;
 
@@ -429,6 +422,4 @@ Drop_RTDU
 */
 void Drop_RTDU(edict_t *ent, const gitem_t *item)
 {
-	(void)ent;
-	(void)item;
 }

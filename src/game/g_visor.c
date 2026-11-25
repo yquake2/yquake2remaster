@@ -285,8 +285,6 @@ void
 VisorBody_Die(edict_t *self, edict_t *inflictor, edict_t *attacker,
 		int damage, const vec3_t point /* unused */)
 {
-	(void)inflictor;
-
 	self->deadflag = DEAD_NO;
 	VisorBody_Pain(self, attacker, 0, damage);
 }
