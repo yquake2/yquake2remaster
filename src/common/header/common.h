@@ -308,6 +308,9 @@ enum svc_ops_e
 
 	/* Q2Test / Quake World messages */
 	svc_chokecount,             /* Packets choked */
+
+	/* Heretic 2 */
+	svc_levelmsg_centerprint,
 };
 
 /* ============================================== */

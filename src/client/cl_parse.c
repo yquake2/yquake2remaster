@@ -72,6 +72,9 @@ static const char *svc_strings[] = {
 
 	/* Quake World */
 	"svc_chokecount",
+
+	/* Heretic 2 */
+	"svc_levelmsg_centerprint",
 };
 
 void
@@ -2795,6 +2798,27 @@ CL_ParseServerMessage(void)
 			case svc_chokecount:
 				Com_DPrintf("%s: %d packages skipped\n",
 					__func__, MSG_ReadByte(&net_message));
+				break;
+
+			/* Heretic 2 */
+			case svc_levelmsg_centerprint:
+				{
+					const char *sound = NULL;
+					int message_id;
+
+					message_id = MSG_ReadShort(&net_message);
+					if (message_id < 0)
+					{
+						SHOWNET("END OF MESSAGE");
+						break;
+					}
+
+					SCR_CenterPrint(SV_LocalizationMessage(va("%d", message_id), &sound));
+					if (sound)
+					{
+						S_StartLocalSound(sound);
+					}
+				}
 				break;
 		}
 	}
