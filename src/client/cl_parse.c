@@ -1324,7 +1324,9 @@ CL_ParseFrame(void)
 	cl.frame.servertime = cl.frame.serverframe * cl.frame_msec;
 
 	/* BIG HACK to let old demos continue to work */
-	if (cls.serverProtocol != PROTOCOL_RELEASE_VERSION)
+	if (cls.serverProtocol != PROTOCOL_RELEASE_VERSION &&
+		cls.serverProtocol != PROTOCOL_Q2TEST_VERSION &&
+		cls.serverProtocol != PROTOCOL_H2DEMO_VERSION)
 	{
 		cl.surpressCount = MSG_ReadByte(&net_message);
 	}
