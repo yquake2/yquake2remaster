@@ -75,6 +75,7 @@ static const char *svc_strings[] = {
 
 	/* Heretic 2 */
 	"svc_levelmsg_centerprint",
+	"svc_changecdtrack",
 };
 
 void
@@ -2613,6 +2614,7 @@ CL_ParseServerMessage(void)
 			break;
 		}
 
+		/* Detect protocol by first cmd in stream */
 		if (!cls.serverProtocol)
 		{
 			if (cmd == 0x07)
@@ -2804,20 +2806,41 @@ CL_ParseServerMessage(void)
 			case svc_levelmsg_centerprint:
 				{
 					const char *sound = NULL;
-					int message_id;
 
-					message_id = MSG_ReadShort(&net_message);
-					if (message_id < 0)
+					i = MSG_ReadShort(&net_message);
+					if (i < 0)
 					{
 						SHOWNET("END OF MESSAGE");
 						break;
 					}
 
-					SCR_CenterPrint(SV_LocalizationMessage(va("%d", message_id), &sound));
+					SCR_CenterPrint(SV_LocalizationMessage(va("%d", i), &sound));
 					if (sound)
 					{
 						S_StartLocalSound(sound);
 					}
+				}
+				break;
+
+			case svc_changecdtrack:
+				{
+					i = MSG_ReadByte(&net_message);
+					if (i < 0)
+					{
+						SHOWNET("END OF MESSAGE");
+						break;
+					}
+					OGG_PlayTrack(va("%i", i), true, true);
+
+					i = MSG_ReadByte(&net_message);
+					if (i < 0)
+					{
+						SHOWNET("END OF MESSAGE");
+						break;
+					}
+
+					Com_DPrintf("%s: cd track %d looping unsupported\n",
+						__func__, i);
 				}
 				break;
 		}

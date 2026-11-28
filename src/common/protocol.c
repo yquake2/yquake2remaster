@@ -513,7 +513,7 @@ P_CmdConvert(int cmd, int protocol)
 			svc_deltapacketentities,
 			svc_frame,
 			-1, /* svc_removeentities */
-			-1, /* svc_changeCDtrack */
+			svc_changecdtrack,
 			-1, /* svc_framenum */
 			-1, /* svc_demo_client_effect */
 			-1, /* svc_special_client_effect */
