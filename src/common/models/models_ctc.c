@@ -802,6 +802,15 @@ Mod_LoadModel_CTC(const char *mod_name, const void *buffer, int modfilelen)
 		return NULL;
 	}
 
+	if ((uint64_t)input.num_frames * (sizeof(daliasxframe_t) +
+	    (input.num_xyz - 1) * sizeof(dxtrivertx_t) +
+	    input.num_bones * sizeof(dmdx_baseframe_joint_t)) > INT_MAX / 2)
+	{
+		Com_Printf("%s: %s has too many CTC frames\n",
+			__func__, mod_name);
+		return NULL;
+	}
+
 	temp.vertices = calloc(input.num_xyz, sizeof(*temp.vertices));
 	if (!temp.vertices)
 	{
