@@ -1105,7 +1105,6 @@ CL_ParsePlayerstateGetStats(player_xstate_t *state, int protocol)
 			}
 		}
 	}
-
 }
 
 static void
@@ -1343,7 +1342,17 @@ CL_ParseFrame(void)
 	memset(&cl.frame, 0, sizeof(cl.frame));
 
 	cl.frame.serverframe = MSG_ReadLong(&net_message);
-	cl.frame.deltaframe = MSG_ReadLong(&net_message);
+
+	if (cls.serverProtocol == PROTOCOL_Q2TEST_VERSION)
+	{
+		/* Q2TEST send delta against baseline same as Quake */
+		cl.frame.deltaframe = -1;
+	}
+	else
+	{
+		cl.frame.deltaframe = MSG_ReadLong(&net_message);
+	}
+
 	cl.frame.servertime = cl.frame.serverframe * cl.frame_msec;
 
 	/* BIG HACK to let old demos continue to work */
@@ -2237,7 +2246,8 @@ CL_ParseStartSoundPacket(void)
 		return;
 	}
 
-	if (IS_QII97_PROTOCOL(cls.serverProtocol))
+	if (IS_QII97_PROTOCOL(cls.serverProtocol) ||
+		(cls.serverProtocol == PROTOCOL_Q2TEST_VERSION))
 	{
 		sound_num = MSG_ReadByte(&net_message);
 	}
