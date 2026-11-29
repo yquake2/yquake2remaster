@@ -1408,6 +1408,7 @@ CL_ParseFrame(void)
 	int cmd;
 	int len;
 	frame_t *old;
+	const qboolean q2test = cls.serverProtocol == PROTOCOL_Q2TEST_VERSION;
 
 	memset(&cl.frame, 0, sizeof(cl.frame));
 
@@ -1509,8 +1510,92 @@ CL_ParseFrame(void)
 				__func__, cmd);
 		return;
 	}
+	else if (q2test)
+	{
+		player_xstate_t *state = &cl.frame.playerstate;
+		int flags = MSG_ReadShort(&net_message);
+		int stats_mask;
+		int i;
 
-	CL_ParsePlayerstate(old, &cl.frame, cls.serverProtocol);
+		memset(state, 0, sizeof(*state));
+
+		MSG_ReadOrigin(&net_message, cl.frame.origin, cls.serverProtocol);
+		VectorCopy(cl.frame.origin, state->pmove.origin);
+
+		for (i = 0; i < 3; i++)
+		{
+			state->viewangles[i] = MSG_ReadAngle16(&net_message);
+		}
+
+		for (i = 0; i < 3; i++)
+		{
+			state->pmove.delta_angles[i] = MSG_ReadShort(&net_message);
+		}
+
+		state->pmove.pm_type = cl.attractloop ? PM_FREEZE : PM_NORMAL;
+		state->fov = 90.0f;
+		state->rdflags = 0;
+		if (flags & 0x04)
+		{
+			state->gunindex = MSG_ReadByte(&net_message);
+			/* second view-weapon model, no equivalent */
+			MSG_ReadByte(&net_message);
+		}
+
+		if (flags & 0x08)
+		{
+			state->gunframe = MSG_ReadByte(&net_message);
+			/* second view-weapon frame */
+			MSG_ReadByte(&net_message);
+			for (i = 0; i < 3; i++)
+			{
+				state->gunoffset[i] = MSG_ReadChar(&net_message) * 0.25f;
+			}
+			for (i = 0; i < 3; i++)
+			{
+				state->gunangles[i] = MSG_ReadChar(&net_message) * 0.25f;
+			}
+		}
+
+		if (flags & 0x01)
+		{
+			for (i = 0; i < 4; i++)
+			{
+				state->blend[i] = MSG_ReadByte(&net_message) / 255.0f;
+			}
+		}
+		else
+		{
+			memset(state->blend, 0, sizeof(state->blend));
+		}
+
+		if (flags & 0x02)
+		{
+			state->fov = (float)MSG_ReadByte(&net_message);
+		}
+
+		if (flags & 0x80)
+		{
+			state->rdflags = MSG_ReadByte(&net_message);
+		}
+
+		stats_mask = MSG_ReadLong(&net_message);
+		for (i = 0; i < 32; i++)
+		{
+			state->stats[i] = (stats_mask & (1u << i)) ?
+				MSG_ReadShort(&net_message) : 0;
+		}
+
+		if (net_message.readcount > net_message.cursize)
+		{
+			Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
+			return;
+		}
+	}
+	else
+	{
+		CL_ParsePlayerstate(old, &cl.frame, cls.serverProtocol);
+	}
 
 	/* read packet entities */
 	cmd = P_CmdConvert(MSG_ReadByte(&net_message), cls.serverProtocol);
