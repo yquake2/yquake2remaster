@@ -599,7 +599,7 @@ Mod_LoadModel_CTC(const char *mod_name, const void *buffer, int modfilelen)
 	Mod_LittleHeader((const int *)buffer, sizeof(input) / sizeof(int),
 		(int *)&input);
 
-	if (input.ident != CTCHEADER || input.version != CTC_VERSION)
+	if (input.ident != CTCHEADER || (input.version & 0xFFFF) != CTC_VERSION)
 	{
 		Com_Printf("%s: %s has an unsupported CTC header or version %d\n",
 			__func__, mod_name, input.version);
