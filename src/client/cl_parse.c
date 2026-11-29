@@ -1025,6 +1025,33 @@ CL_ParsePacketEntities(const frame_t *oldframe, frame_t *newframe)
 	}
 }
 
+static unsigned
+CL_ParsePlayerstateGetFlags(int protocol)
+{
+	unsigned flags;
+	int flag_short;
+
+	flag_short = MSG_ReadShort(&net_message);
+	if (flag_short == -1)
+	{
+		Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
+	}
+
+	flags = (unsigned short)flag_short;
+	if (cls.serverProtocol != PROTOCOL_Q2TEST_VERSION && flags & PS_MOREBITS)
+	{
+		flag_short = MSG_ReadShort(&net_message);
+		if (flag_short == -1)
+		{
+			Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
+		}
+
+		flags |= (unsigned short)flag_short << 16;
+	}
+
+	return flags;
+}
+
 static void
 CL_ParsePlayerstateGetStats(player_xstate_t *state, int protocol)
 {
@@ -1086,7 +1113,6 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 {
 	player_xstate_t *state;
 	unsigned flags;
-	int flag_short;
 
 	state = &newframe->playerstate;
 
@@ -1102,23 +1128,7 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 		memset(newframe->origin, 0, sizeof(newframe->origin));
 	}
 
-	flag_short = MSG_ReadShort(&net_message);
-	if (flag_short == -1)
-	{
-		Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
-	}
-
-	flags = (unsigned short)flag_short;
-	if (flags & PS_MOREBITS)
-	{
-		flag_short = MSG_ReadShort(&net_message);
-		if (flag_short == -1)
-		{
-			Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
-		}
-
-		flags |= (unsigned short)flag_short << 16;
-	}
+	flags = CL_ParsePlayerstateGetFlags(protocol);
 
 	/* parse the pmove_state_t */
 	if (flags & PS_M_TYPE)
