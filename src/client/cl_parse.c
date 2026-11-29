@@ -2737,8 +2737,10 @@ CL_ParseServerMessage(void)
 		switch (cmd)
 		{
 			default:
-				Com_Error(ERR_DROP, "%s: Illegible server message 0x%02x\n",
-					__func__, cmd);
+				Com_Error(ERR_FATAL,
+					"%s: Illegible server message 0x%02x at %d of %d\n",
+					__func__, cmd, net_message.readcount - 1,
+					net_message.cursize);
 				return;
 
 			case svc_nop:
