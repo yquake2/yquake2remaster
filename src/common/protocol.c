@@ -431,7 +431,8 @@ P_GetCountOfItems(int protocol)
 int
 P_GetCountOfStats(int protocol)
 {
-	if (IS_QII97_PROTOCOL(protocol))
+	if (IS_QII97_PROTOCOL(protocol) ||
+		(protocol == PROTOCOL_Q2TEST_VERSION))
 	{
 		return MAX_STATS_Q2DEMO;
 	}

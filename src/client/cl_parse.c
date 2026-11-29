@@ -1026,10 +1026,66 @@ CL_ParsePacketEntities(const frame_t *oldframe, frame_t *newframe)
 }
 
 static void
+CL_ParsePlayerstateGetStats(player_xstate_t *state, int protocol)
+{
+	unsigned group, stats_size;
+
+	/* parse stats */
+	if (IS_QII97_PROTOCOL(protocol) ||
+		IS_QIIRR_PROTOCOL(protocol) ||
+		(protocol == PROTOCOL_Q2TEST_VERSION))
+	{
+		stats_size = P_GetCountOfStats(protocol);
+	}
+	else
+	{
+		int b;
+
+		b = MSG_ReadByte(&net_message);
+		if (b < 0)
+		{
+			Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
+		}
+		stats_size = b;
+	}
+
+	/* Read stats bits */
+	for (group = 0; group < (int)((stats_size + 31) / 32); group++)
+	{
+		int statbits, i;
+
+		statbits = MSG_ReadLong(&net_message);
+
+		for (i = group * 32; i < (group + 1) * 32; i++)
+		{
+			if (statbits & (1u << (i % 32)))
+			{
+				if (i < MAX_XSTATS)
+				{
+					state->stats[i] = MSG_ReadShort(&net_message);
+
+					if (i == STAT_PICKUP_STRING)
+					{
+						state->stats[i] = P_ConvertConfigStringFrom(state->stats[i],
+							protocol);
+					}
+				}
+				else
+				{
+					Com_DPrintf("%s: unknown stats %d: %d\n",
+						__func__, i, MSG_ReadShort(&net_message));
+				}
+			}
+		}
+	}
+
+}
+
+static void
 CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 {
-	unsigned flags, group, stats_size;
 	player_xstate_t *state;
+	unsigned flags;
 	int flag_short;
 
 	state = &newframe->playerstate;
@@ -1040,7 +1096,6 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 		*state = oldframe->playerstate;
 		VectorCopy(oldframe->origin, newframe->origin);
 	}
-
 	else
 	{
 		memset(state, 0, sizeof(*state));
@@ -1181,53 +1236,7 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 		state->rdflags = MSG_ReadByte(&net_message);
 	}
 
-	/* parse stats */
-	if (IS_QII97_PROTOCOL(protocol) ||
-		IS_QIIRR_PROTOCOL(protocol))
-	{
-		stats_size = P_GetCountOfStats(protocol);
-	}
-	else
-	{
-		int b;
-
-		b = MSG_ReadByte(&net_message);
-		if (b < 0)
-		{
-			Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
-		}
-		stats_size = b;
-	}
-
-	/* Read stats bits */
-	for (group = 0; group < (int)((stats_size + 31) / 32); group++)
-	{
-		int statbits, i;
-
-		statbits = MSG_ReadLong(&net_message);
-
-		for (i = group * 32; i < (group + 1) * 32; i++)
-		{
-			if (statbits & (1u << (i % 32)))
-			{
-				if (i < MAX_XSTATS)
-				{
-					state->stats[i] = MSG_ReadShort(&net_message);
-
-					if (i == STAT_PICKUP_STRING)
-					{
-						state->stats[i] = P_ConvertConfigStringFrom(state->stats[i],
-							protocol);
-					}
-				}
-				else
-				{
-					Com_DPrintf("%s: unknown stats %d: %d\n",
-						__func__, i, MSG_ReadShort(&net_message));
-				}
-			}
-		}
-	}
+	CL_ParsePlayerstateGetStats(state, protocol);
 
 	if (flags & PS_DAMAGE_BLEND)
 	{
