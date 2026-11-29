@@ -2625,6 +2625,10 @@ CL_ParseServerMessage(void)
 			{
 				cls.serverProtocol = PROTOCOL_H2DEMO_VERSION;
 			}
+			else if (cmd == 0x0c)
+			{
+				cls.serverProtocol = PROTOCOL_RELEASE_VERSION;
+			}
 		}
 
 		cmd = P_CmdConvert(cmd, cls.serverProtocol);
