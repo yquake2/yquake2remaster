@@ -813,6 +813,11 @@ ED_ParseField(const char *key, const char *value, edict_t *ent)
 		return;
 	}
 
+	if (!strcmp(key, "message2"))
+	{
+		key = "map";
+	}
+
 	f = FindSpawntempField(key);
 	if (f)
 	{
