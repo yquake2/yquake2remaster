@@ -286,6 +286,7 @@ extern void misc_screenfader_update (edict_t *);
 extern void monster_think (edict_t *);
 extern void monster_triggered_spawn (edict_t *);
 extern void multi_wait (edict_t *);
+extern void latched_trigger_think (edict_t *);
 extern void object_big_fire_think (edict_t *);
 extern void object_repair_dead (edict_t *);
 extern void object_repair_fx (edict_t *);

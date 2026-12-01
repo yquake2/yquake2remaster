@@ -311,6 +311,7 @@ static const fnlist_entry_t fnentries_think[] =
 	{"monster_think", (byte *)monster_think},
 	{"monster_triggered_spawn", (byte *)monster_triggered_spawn},
 	{"multi_wait", (byte *)multi_wait},
+	{"latched_trigger_think", (byte *)latched_trigger_think},
 	{"object_big_fire_think", (byte *)object_big_fire_think},
 	{"object_repair_dead", (byte *)object_repair_dead},
 	{"object_repair_fx", (byte *)object_repair_fx},
