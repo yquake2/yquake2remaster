@@ -40,7 +40,7 @@ SDL_CFLAGS := $(shell sdl2-config --cflags)
 SDL_LIBS :=  $(shell sdl2-config --libs)
 
 CFLAGS = -g -Wall $(SDL_CFLAGS)
-LDLIBS = -lm -lGL -lGLU $(SDL_LIBS)
+LDLIBS = -lm -lGL $(SDL_LIBS)
 COMMON_FILES = \
 	../client/cl_image.c \
 	../common/md4.c \
