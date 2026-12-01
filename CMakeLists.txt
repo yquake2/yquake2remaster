@@ -65,6 +65,7 @@ option(CURL_SUPPORT "cURL support" ON)
 option(OPENAL_SUPPORT "OpenAL support" ON)
 option(SYSTEMWIDE_SUPPORT "Enable systemwide installation of game assets" OFF)
 option(SDL3_SUPPORT "Build against SDL 3 instead of SDL2" ON)
+option(THREADS_SUPPORT "Enable multithreaded worker tasks" ON)
 option(GL1_RENDERER "Build the GL1 renderer" ON)
 option(GL3_RENDERER "Build the GL3 renderer" ON)
 option(GL4_RENDERER "Build the GL4 renderer" ON)
@@ -75,6 +76,10 @@ option(VK_RENDERER "Build the Vulkan renderer" ON)
 option(XDG_SUPPORT "Use XDG Directories to store user data" ON)
 option(PAKEXTRACT "Build the pakextract utility" OFF)
 option(VIEWER "Build the model viewer utility" ON)
+
+if(NOT THREADS_SUPPORT)
+	add_definitions(-DNO_THREADS)
+endif()
 
 set(SYSTEMDIR "" CACHE STRING "Override the system default directory")
 

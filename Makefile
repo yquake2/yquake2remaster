@@ -86,6 +86,10 @@ WITH_RPATH:=yes
 # When disabled SDL 2 is used instead of SDL 3.
 WITH_SDL3:=yes
 
+# WITH_THREADS
+# Enables multithreaded worker tasks.
+WITH_THREADS:=yes
+
 # WITH_SYSTEM_MINIZIP
 # When disabled, an included copy of minizip and miniz is used.
 WITH_SYSTEM_MINIZIP:=no
@@ -330,6 +334,10 @@ override CFLAGS += -DSYSTEMDIR=\"$(WITH_SYSTEMDIR)\"
 endif
 endif
 
+ifeq ($(WITH_THREADS),no)
+override CFLAGS += -DNO_THREADS
+endif
+
 # ----------
 
 # We don't support encrypted ZIP files.
@@ -509,6 +517,7 @@ config:
 	@echo "WITH_AVCODEC = $(WITH_AVCODEC)"
 	@echo "WITH_RPATH = $(WITH_RPATH)"
 	@echo "WITH_SDL3 = $(WITH_SDL3)"
+	@echo "WITH_THREADS = $(WITH_THREADS)"
 	@echo "WITH_SYSTEMWIDE = $(WITH_SYSTEMWIDE)"
 	@echo "WITH_SYSTEMDIR = $(WITH_SYSTEMDIR)"
 	@echo "WITH_XDG = $(WITH_XDG)"

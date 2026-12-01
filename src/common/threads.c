@@ -24,7 +24,7 @@
  * =======================================================================
  */
 
-#ifndef DEDICATED_ONLY
+#if !defined(DEDICATED_ONLY) && !defined(NO_THREADS)
 #ifdef USE_SDL3
 #include <SDL3/SDL.h>
 #else
@@ -34,7 +34,7 @@
 
 #include "header/common.h"
 
-#ifndef DEDICATED_ONLY
+#if !defined(DEDICATED_ONLY) && !defined(NO_THREADS)
 #ifndef R_MAX_THREADS
 #define R_MAX_THREADS 16
 #endif
@@ -90,7 +90,7 @@ void
 R_ParallelTasks(size_t rows, size_t min_rows_per_task,
 	void (*fn)(size_t, size_t, void *), void *user, const char *func_name)
 {
-#ifndef DEDICATED_ONLY
+#if !defined(DEDICATED_ONLY) && !defined(NO_THREADS)
 	size_t chunk, t, jobcount, threads;
 	SDL_Thread *th[R_MAX_THREADS];
 	rowjob_t jobs[R_MAX_THREADS];
