@@ -76,6 +76,7 @@ static const char *svc_strings[] = {
 	/* Heretic 2 */
 	"svc_levelmsg_centerprint",
 	"svc_changecdtrack",
+	"svc_framenum",
 };
 
 void
@@ -2875,6 +2876,12 @@ CL_ParseServerMessage(void)
 					Com_DPrintf("%s: cd track %d looping unsupported\n",
 						__func__, i);
 				}
+				break;
+
+			case svc_framenum:
+				cl.frame.serverframe = MSG_ReadLong(&net_message);
+				cl.frame.servertime = cl.frame.serverframe * cl.frame_msec;
+				cl.time = cl.frame.servertime;
 				break;
 		}
 	}

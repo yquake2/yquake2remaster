@@ -312,6 +312,7 @@ enum svc_ops_e
 	/* Heretic 2 */
 	svc_levelmsg_centerprint,
 	svc_changecdtrack,
+	svc_framenum,
 };
 
 /* ============================================== */
