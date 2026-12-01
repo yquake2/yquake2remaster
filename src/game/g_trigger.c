@@ -32,6 +32,7 @@
 #define SPAWNFLAG_TRIGGER_TRIGGERED 0x04
 #define SPAWNFLAG_TRIGGER_TOGGLE 0x08
 #define SPAWNFLAG_TRIGGER_LATCHED 0x10
+#define SPAWNFLAG_TRIGGER_CLIP 0x20
 #define SPAWNFLAG_COUNTER_NOMESSAGE 0x01
 #define SPAWNFLAG_PUSH_ONCE 0x01
 #define SPAWNFLAG_PUSH_PLUS 0x02
@@ -43,6 +44,9 @@
 #define SPAWNFLAG_HURT_SILENT 4
 #define SPAWNFLAG_HURT_NO_PROTECTION 8
 #define SPAWNFLAG_HURT_SLOW 16
+#define SPAWNFLAG_HURT_NO_PLAYERS 32
+#define SPAWNFLAG_HURT_NO_MONSTERS 64
+#define SPAWNFLAG_HURT_CLIPPED 128
 #define SPAWNFLAG_GRAVITY_TOGGLE 1
 #define SPAWNFLAG_GRAVITY_START_OFF 2
 #define SPAWNFLAG_GRAVITY_CLIPPED 4
@@ -81,6 +85,17 @@ InitTrigger(edict_t *self)
 		gi.setmodel(self, self->model);
 	}
 	self->svflags = SVF_NOCLIENT;
+}
+
+static qboolean
+trigger_clips(edict_t *self, edict_t *other)
+{
+	trace_t trace;
+
+	trace = gi.clip(self, other->s.origin, other->mins, other->maxs,
+		other->s.origin, MASK_ALL);
+
+	return trace.allsolid || trace.startsolid || trace.fraction < 1.0;
 }
 
 /*
@@ -193,6 +208,12 @@ Touch_Multi(edict_t *self, edict_t *other, const cplane_t *plane /* unused */,
 		return;
 	}
 
+	if ((self->spawnflags & SPAWNFLAG_TRIGGER_CLIP) &&
+		!trigger_clips(self, other))
+	{
+		return;
+	}
+
 	if (!VectorCompare(self->movedir, vec3_origin))
 	{
 		vec3_t forward;
@@ -227,6 +248,12 @@ latched_trigger_accepts(edict_t *self, edict_t *other)
 		}
 	}
 	else
+	{
+		return false;
+	}
+
+	if ((self->spawnflags & SPAWNFLAG_TRIGGER_CLIP) &&
+		!trigger_clips(self, other))
 	{
 		return false;
 	}
@@ -290,7 +317,7 @@ latched_trigger_think(edict_t *self)
 }
 
 /*
- * QUAKED trigger_multiple (.5 .5 .5) ? MONSTER NOT_PLAYER TRIGGERED TOGGLE LATCHED
+ * QUAKED trigger_multiple (.5 .5 .5) ? MONSTER NOT_PLAYER TRIGGERED TOGGLE LATCHED CLIP
  * Variable sized repeatable trigger.  Must be targeted at one or more
  * entities. If "delay" is set, the trigger waits some time after
  * activating before firing.
@@ -734,6 +761,12 @@ trigger_push_touch(edict_t *self, edict_t *other, const cplane_t *plane /* unuse
 		return;
 	}
 
+	if ((self->spawnflags & SPAWNFLAG_PUSH_CLIP) &&
+		!trigger_clips(self, other))
+	{
+		return;
+	}
+
 	if (strcmp(other->classname, "grenade") == 0)
 	{
 		VectorScale(self->movedir, self->speed * 10, other->velocity);
@@ -911,7 +944,7 @@ SP_trigger_push(edict_t *self)
 	else if (self->spawnflags & SPAWNFLAG_PUSH_START_OFF)
 	{
 		gi.dprintf("trigger_push is START_OFF but not targeted.\n");
-		self->svflags = 0;
+		self->svflags = SVF_NONE;
 		self->touch = NULL;
 		self->solid = SOLID_BSP;
 		self->movetype = MOVETYPE_PUSH;
@@ -993,6 +1026,12 @@ hurt_touch(edict_t *self, edict_t *other, const cplane_t *plane /* unused */,
 	}
 
 	if (!other->takedamage)
+	{
+		return;
+	}
+
+	if ((self->spawnflags & SPAWNFLAG_HURT_CLIPPED) &&
+		!trigger_clips(self, other))
 	{
 		return;
 	}
@@ -1110,6 +1149,12 @@ trigger_gravity_touch(edict_t *self, edict_t *other, const cplane_t *plane /* un
 		return;
 	}
 
+	if ((self->spawnflags & SPAWNFLAG_GRAVITY_CLIPPED) &&
+		!trigger_clips(self, other))
+	{
+		return;
+	}
+
 	other->gravity = self->gravity;
 }
 
@@ -1196,6 +1241,12 @@ trigger_monsterjump_touch(edict_t *self, edict_t *other, const cplane_t *plane /
 		return;
 	}
 
+	if ((self->spawnflags & SPAWNFLAG_MONSTERJUMP_CLIPPED) &&
+		!trigger_clips(self, other))
+	{
+		return;
+	}
+
 	/* set XY even if not on ground, so the jump will clear lips */
 	other->velocity[0] = self->movedir[0] * self->speed;
 	other->velocity[1] = self->movedir[1] * self->speed;
@@ -1250,6 +1301,12 @@ trigger_flashlight_touch(edict_t *self, edict_t *other, const cplane_t *plane /*
 		const csurface_t *surf /* unused */)
 {
 	if (!other->client)
+	{
+		return;
+	}
+
+	if ((self->spawnflags & SPAWNFLAG_FLASHLIGHT_CLIPPED) &&
+		!trigger_clips(self, other))
 	{
 		return;
 	}

@@ -449,7 +449,7 @@ CM_InitBoxHull(void)
  * small BSP trees instead of being compared directly.
  */
 int
-CM_HeadnodeForBox(vec3_t mins, vec3_t maxs)
+CM_HeadnodeForBox(const vec3_t mins, const vec3_t maxs)
 {
 	if (!box_planes)
 	{

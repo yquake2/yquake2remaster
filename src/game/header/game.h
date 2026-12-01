@@ -39,9 +39,11 @@
 #define GAME_API_VERSION 4
 
 /* edict->svflags */
+#define SVF_NONE 0x00000000                 /* no serverflags */
 #define SVF_NOCLIENT 0x00000001             /* don't send entity to clients, even if it has effects */
 #define SVF_DEADMONSTER 0x00000002          /* treat as CONTENTS_DEADMONSTER for collision */
 #define SVF_MONSTER 0x00000004              /* treat as CONTENTS_MONSTER for collision */
+/* private flags */
 #define SVF_DAMAGEABLE 0x00000008
 #define SVF_PROJECTILE 0x00000010           /* entity is simple projectile, used for network optimization */
 
@@ -225,6 +227,8 @@ typedef struct
 
 	const char* (*LocalizationMessage)(const char *message, int *sound_index);
 	const char* (*LocalizationUIMessage)(const char *message, const char *default_message);
+	trace_t (*clip)(const edict_t *ent, const vec3_t start, const vec3_t mins,
+			const vec3_t maxs, const vec3_t end, int contentmask);
 } game_import_t;
 
 /* functions exported by the game subsystem */

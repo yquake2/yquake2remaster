@@ -563,6 +563,36 @@ SV_HullForEntity(edict_t *ent)
 	return CM_HeadnodeForBox(ent->mins, ent->maxs);
 }
 
+trace_t
+SV_Clip(const edict_t *ent, const vec3_t start, const vec3_t mins,
+		const vec3_t maxs, const vec3_t end, int contentmask)
+{
+	const cmodel_t *model;
+	trace_t trace;
+	int headnode;
+
+	if (!mins)
+	{
+		mins = vec3_origin;
+	}
+
+	if (!maxs)
+	{
+		maxs = vec3_origin;
+	}
+
+	model = (ent->s.modelindex >= 0 && ent->s.modelindex < MAX_MODELS) ?
+		sv.models[ent->s.modelindex] : NULL;
+	headnode = model ? model->headnode :
+		CM_HeadnodeForBox(ent->mins, ent->maxs);
+
+	trace = CM_TransformedBoxTrace(start, end, mins, maxs, headnode,
+		contentmask, ent->s.origin, ent->s.angles);
+	trace.ent = ge->edicts;
+
+	return trace;
+}
+
 static void
 SV_ClipMoveToEntities(moveclip_t *clip)
 {

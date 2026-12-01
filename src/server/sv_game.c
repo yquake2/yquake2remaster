@@ -577,6 +577,7 @@ SV_InitGameProgs(void)
 	import.linkentity = SV_LinkEdict;
 	import.unlinkentity = SV_UnlinkEdict;
 	import.BoxEdicts = SV_AreaEdicts;
+	import.clip = SV_Clip;
 	import.trace = SV_Trace;
 	import.pointcontents = SV_PointContents;
 	import.setmodel = PF_setmodel;

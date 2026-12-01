@@ -2071,7 +2071,7 @@ CTFTeam_f(edict_t *ent)
 		return;
 	}
 
-	ent->svflags = 0;
+	ent->svflags = SVF_NONE;
 	ent->flags &= ~FL_GODMODE;
 	ent->client->resp.ctf_team = desired_team;
 	ent->client->resp.ctf_state = 0;
@@ -3458,7 +3458,7 @@ CTFResetAllPlayers(void)
 		ent->client->resp.ctf_team = CTF_NOTEAM;
 		ent->client->resp.ready = false;
 
-		ent->svflags = 0;
+		ent->svflags = SVF_NONE;
 		ent->flags &= ~FL_GODMODE;
 		PutClientInServer(ent);
 	}
@@ -3884,7 +3884,7 @@ CTFGhost(edict_t *ent)
 			ent->client->resp.score = ctfgame.ghosts[i].score;
 			ent->client->resp.ctf_state = 0;
 			ctfgame.ghosts[i].ent = ent;
-			ent->svflags = 0;
+			ent->svflags = SVF_NONE;
 			ent->flags &= ~FL_GODMODE;
 			PutClientInServer(ent);
 			gi.bprintf(PRINT_HIGH, "%s has been reinstated to %s team.\n",
