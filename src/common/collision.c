@@ -1677,7 +1677,8 @@ CMod_LoadAreaPortals(const char *name, const dareaportal_t **map_areaportals, qb
 
 	if (count <= 0)
 	{
-		Com_Error(ERR_DROP, "%s: Map %s has too small areas", __func__, name);
+		Com_Error(ERR_DROP, "%s: Map %s has too small area portals",
+			__func__, name);
 		return;
 	}
 

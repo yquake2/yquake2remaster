@@ -145,7 +145,7 @@ SV_FilterPacket(const char *from)
 {
 	int i;
 	unsigned in;
-	YQ2_ALIGNAS_TYPE(unsigned) byte m[4];
+	YQ2_ALIGNAS_TYPE(unsigned) byte m[4] = {0};
 	const char *p;
 
 	if (!from)
@@ -158,8 +158,6 @@ SV_FilterPacket(const char *from)
 
 	while (*p && i < 4)
 	{
-		m[i] = 0;
-
 		while (*p >= '0' && *p <= '9')
 		{
 			m[i] = m[i] * 10 + (*p - '0');
