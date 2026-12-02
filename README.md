@@ -49,6 +49,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 * Quake 2 ReRelease:
   * SDK: <https://github.com/id-Software/quake2-rerelease-dll>
+  * Q2Pro-rerelease: <https://github.com/q2pro/q2pro-rerelease-dll>
   * Tech info: <https://bethesda.net/en/article/6NIyBxapXOurTKtF4aPiF4/enhancing-quake-ii>
   * PSX source: <https://www.moddb.com/mods/quake-ii-psx/downloads/quake-ii-psx-10-sources>
   * PSX Mod: <https://www.moddb.com/mods/quake-ii-psx>
