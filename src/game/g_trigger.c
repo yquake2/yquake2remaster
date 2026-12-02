@@ -1036,6 +1036,11 @@ hurt_touch(edict_t *self, edict_t *other, const cplane_t *plane /* unused */,
 		return;
 	}
 
+	if ((self->spawnflags & SPAWNFLAG_HURT_NO_PLAYERS) && other->client)
+	{
+		return;
+	}
+
 	if ((self->spawnflags & SPAWNFLAG_HURT_CLIPPED) &&
 		!trigger_clips(self, other))
 	{
