@@ -962,7 +962,7 @@ SP_trigger_push(edict_t *self)
  */
 
 /*
- * QUAKED trigger_hurt (.5 .5 .5) ? START_OFF TOGGLE SILENT NO_PROTECTION SLOW
+ * QUAKED trigger_hurt (.5 .5 .5) ? START_OFF TOGGLE SILENT NO_PROTECTION SLOW NO_PLAYERS NO_MONSTERS CLIPPED
  *
  * Any entity that touches this will be hurt.
  *
@@ -1026,6 +1026,12 @@ hurt_touch(edict_t *self, edict_t *other, const cplane_t *plane /* unused */,
 	}
 
 	if (!other->takedamage)
+	{
+		return;
+	}
+
+	if ((self->spawnflags & SPAWNFLAG_HURT_NO_MONSTERS) &&
+		(other->svflags & SVF_MONSTER))
 	{
 		return;
 	}
