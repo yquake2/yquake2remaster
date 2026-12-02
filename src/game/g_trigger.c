@@ -894,12 +894,14 @@ trigger_push_use(edict_t *self, edict_t *other /* unused */, edict_t *activator 
 }
 
 /*
- * QUAKED trigger_push (.5 .5 .5) ? PUSH_ONCE START_OFF SILENT
+ * QUAKED trigger_push (.5 .5 .5) ? PUSH_ONCE PUSH_PLUS SILENT START_OFF CLIP
  * Pushes the player
  * "speed"		defaults to 1000
+ * "wait"		defaults to 10, requires PUSH_PLUS
  *
  * If targeted, it will toggle on and off when used.
  *
+ * PUSH_PLUS - alternates between active and inactive periods using "wait"
  * START_OFF - toggled trigger_push begins in off setting
  * SILENT - doesn't make wind noise
  */
@@ -912,7 +914,12 @@ SP_trigger_push(edict_t *self)
 	}
 
 	InitTrigger(self);
-	windsound = gi.soundindex("misc/windfly.wav");
+
+	if (!(self->spawnflags & SPAWNFLAG_PUSH_SILENT))
+	{
+		windsound = gi.soundindex("misc/windfly.wav");
+	}
+
 	self->touch = trigger_push_touch;
 
 	if (!self->speed)
@@ -920,7 +927,7 @@ SP_trigger_push(edict_t *self)
 		self->speed = 1000;
 	}
 
-	if (self->spawnflags & SPAWNFLAG_PUSH_START_OFF)
+	if (self->spawnflags & SPAWNFLAG_PUSH_PLUS)
 	{
 		if (!self->wait)
 		{
