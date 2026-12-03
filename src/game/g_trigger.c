@@ -1279,6 +1279,19 @@ trigger_monsterjump_touch(edict_t *self, edict_t *other, const cplane_t *plane /
 }
 
 void
+trigger_monsterjump_use(edict_t *self, edict_t *other /* unused */,
+		edict_t *activator /* unused */)
+{
+	if (!self)
+	{
+		return;
+	}
+
+	self->solid = (self->solid == SOLID_NOT) ? SOLID_TRIGGER : SOLID_NOT;
+	gi.linkentity(self);
+}
+
+void
 SP_trigger_monsterjump(edict_t *self)
 {
 	if (!self)
@@ -1304,6 +1317,19 @@ SP_trigger_monsterjump(edict_t *self)
 	InitTrigger(self);
 	self->touch = trigger_monsterjump_touch;
 	self->movedir[2] = st.height;
+
+	if (self->spawnflags & SPAWNFLAG_MONSTERJUMP_TOGGLE)
+	{
+		self->use = trigger_monsterjump_use;
+	}
+
+	if (self->spawnflags & SPAWNFLAG_MONSTERJUMP_START_OFF)
+	{
+		self->use = trigger_monsterjump_use;
+		self->solid = SOLID_NOT;
+	}
+
+	gi.linkentity(self);
 }
 
 /* QUAKED trigger_flashlight (.5 .5 .5) ?
