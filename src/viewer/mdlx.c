@@ -79,6 +79,13 @@ init(const char *filename)
 		R_Printf(PRINT_ALL, "  z / c  - Rotate Z (+5 / -5)\n");
 		R_Printf(PRINT_ALL, "  x      - Next render mode\n");
 		R_Printf(PRINT_ALL, "  v / b  - Zoom out / in\n");
+		if (mem_mod->num_joints > 0 && mem_mod->ofs_baseframe_joints != 0 &&
+			mem_mod->num_weights > 0)
+		{
+			R_Printf(PRINT_ALL, "  1-8    - Select bone\n");
+			R_Printf(PRINT_ALL, "  arrows - Rotate selected bone X/Y\n");
+			R_Printf(PRINT_ALL, "  [ / ]  - Rotate selected bone Z\n");
+		}
 
 		/* Initialize OpenGL context */
 		glClearColor(0.5f, 0.5f, 0.5f, 1.0f);
@@ -109,6 +116,8 @@ main(int argc, char *argv[])
 	int running = 1;
 	static int n = 0; /* The current frame */
 	static float interp = 0.0;
+	int selected_joint = 0;
+	vec3_t *joint_angles = NULL;
 	double curent_time = 0;
 	double last_time = 0;
 
@@ -162,6 +171,16 @@ main(int argc, char *argv[])
 	}
 
 	init(argv[1]);
+	if (mem_mod->num_joints > 0 && mem_mod->ofs_baseframe_joints != 0 &&
+		mem_mod->num_weights > 0)
+	{
+		joint_angles = calloc((size_t)mem_mod->num_joints, sizeof(*joint_angles));
+		if (!joint_angles)
+		{
+			R_Printf(PRINT_ALL, "Unable to allocate viewer bone rotations\n");
+			running = 0;
+		}
+	}
 
 	if (argc > 2)
 	{
@@ -208,73 +227,105 @@ main(int argc, char *argv[])
 			else if (event.type == SDL_KEYDOWN)
 #endif
 			{
-				iskin += skin_count;
-				xrotate += 360;
-				yrotate += 360;
-				zrotate += 360;
-
-				switch (key)
+				if (joint_angles && key >= SDLK_1 && key <= SDLK_8)
 				{
-					case '0':
-						imesh++;
-						break;
-
-					case '=':
-						iskin++;
-						break;
-
-					case '-':
-						iskin--;
-						break;
-
-					case 'w':
-						xrotate += 5;
-						break;
-
-					case 's':
-						xrotate -= 5;
-						break;
-
-					case 'd':
-						yrotate += 5;
-						break;
-
-					case 'a':
-						yrotate -= 5;
-						break;
-
-					case 'z':
-						zrotate += 5;
-						break;
-
-					case 'c':
-						zrotate -= 5;
-						break;
-
-					case 'x':
-						irender++;
-						break;
-
-					case 'v':
-						zdist -= 5;
-						break;
-
-					case 'b':
-						zdist += 5;
-						break;
-
-					case 'q':
-						running = 0;
-						break;
+					const dmdx_joint_t *joints = (const dmdx_joint_t *)
+						((const byte *)mem_mod + mem_mod->ofs_joints);
+					selected_joint = (int)(key - SDLK_1);
+					if (selected_joint >= mem_mod->num_joints)
+						selected_joint = mem_mod->num_joints - 1;
+					R_Printf(PRINT_ALL, "Selected bone %d: %.63s\n",
+						selected_joint + 1, joints[selected_joint].name);
 				}
-
-				if (skin_count > 0)
+				else if (joint_angles &&
+					(key == SDLK_LEFT || key == SDLK_RIGHT ||
+					 key == SDLK_UP || key == SDLK_DOWN ||
+					 key == '[' || key == ']'))
 				{
-					iskin %= skin_count;
+					const float angle_step = 5.0f * (float)M_PI / 180.0f;
+					if (key == SDLK_LEFT)
+						joint_angles[selected_joint][1] -= angle_step;
+					else if (key == SDLK_RIGHT)
+						joint_angles[selected_joint][1] += angle_step;
+					else if (key == SDLK_UP)
+						joint_angles[selected_joint][0] -= angle_step;
+					else if (key == SDLK_DOWN)
+						joint_angles[selected_joint][0] += angle_step;
+					else if (key == '[')
+						joint_angles[selected_joint][2] -= angle_step;
+					else if (key == ']')
+						joint_angles[selected_joint][2] += angle_step;
 				}
-				xrotate %= 360;
-				yrotate %= 360;
-				zrotate %= 360;
+				else
+				{
+					iskin += skin_count;
+					xrotate += 360;
+					yrotate += 360;
+					zrotate += 360;
+
+					switch (key)
+					{
+						case '0':
+							imesh++;
+							break;
+
+						case '=':
+							iskin++;
+							break;
+
+						case '-':
+							iskin--;
+							break;
+
+						case 'w':
+							xrotate += 5;
+							break;
+
+						case 's':
+							xrotate -= 5;
+							break;
+
+						case 'd':
+							yrotate += 5;
+							break;
+
+						case 'a':
+							yrotate -= 5;
+							break;
+
+						case 'z':
+							zrotate += 5;
+							break;
+
+						case 'c':
+							zrotate -= 5;
+							break;
+
+						case 'x':
+							irender++;
+							break;
+
+						case 'v':
+							zdist -= 5;
+							break;
+
+						case 'b':
+							zdist += 5;
+							break;
+
+						case 'q':
+							running = 0;
+							break;
+					}
+
+					if (skin_count > 0)
+					{
+						iskin %= skin_count;
+					}
+					xrotate %= 360;
+					yrotate %= 360;
+					zrotate %= 360;
+				}
 			}
 		}
 
@@ -305,12 +356,13 @@ main(int argc, char *argv[])
 		glRotatef(zrotate, 0.0, 0.0, 1.0);
 
 		/* Draw the model */
-		RenderFrameItp(n, interp, mem_mod);
+		RenderFrameItp(n, interp, mem_mod, joint_angles);
 
 		SDL_GL_SwapWindow(window);
 	}
 
 	cleanup();
+	free(joint_angles);
 
 #ifdef USE_SDL3
 	SDL_GL_DestroyContext(context);

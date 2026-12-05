@@ -6,7 +6,10 @@ int skin_count = 0, iskin = 0, yrotate = 0, xrotate = -90, zrotate = -90,
 	imesh = 0, irender = 0, zdist = -150.0;
 dmdx_t *mem_mod;
 
-cvar_t *r_skeletalanimation;
+static cvar_t viewer_skeletal_animation = {
+	.value = 1.0f
+};
+cvar_t *r_skeletalanimation = &viewer_skeletal_animation;
 
 void
 R_Printf(int level, const char* msg, ...)

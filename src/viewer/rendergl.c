@@ -1,7 +1,21 @@
 #include "rendergl.h"
+#include "../common/models/mesh.h"
 
 static GLuint skins[16];
 GLuint ftex;
+
+typedef struct
+{
+	vec3_t pos;
+	vec3_t base_pos;
+	quat_t orient;
+	quat_t delta;
+} viewer_joint_pose_t;
+
+static viewer_joint_pose_t *viewer_joint_poses;
+static size_t viewer_joint_pose_count;
+static vec4_t *viewer_skeletal_vertices;
+static size_t viewer_skeletal_vertex_count;
 
 void
 upload_texture(GLubyte *pixels, int width, int height)
@@ -103,7 +117,8 @@ insert_skin(const char *name, byte *data, int width, int realwidth,
 
 static void
 RenderPacket(float interp, mem_glcmd_t *packet,
-	const daliasxframe_t *pframe1, const daliasxframe_t *pframe2)
+	const daliasxframe_t *pframe1, const daliasxframe_t *pframe2,
+	const vec4_t *skeletal_vertices)
 {
 	vec3_t v_curr, v_next, v, norm, n_curr, n_next;
 	const dxtrivertx_t *pvert1, *pvert2;
@@ -141,11 +156,19 @@ RenderPacket(float interp, mem_glcmd_t *packet,
 	v[1] = v_curr[1] + interp * (v_next[1] - v_curr[1]);
 	v[2] = v_curr[2] + interp * (v_next[2] - v_curr[2]);
 
-	glVertex3fv(v);
+	if (skeletal_vertices)
+	{
+		glVertex3fv(skeletal_vertices[packet->index]);
+	}
+	else
+	{
+		glVertex3fv(v);
+	}
 }
 
 static void
-RenderPacketWithFrame(const dmdx_t *mod, int n, float interp, int *pglcmds)
+RenderPacketWithFrame(const dmdx_t *mod, int n, float interp, int *pglcmds,
+	const vec4_t *skeletal_vertices)
 {
 	int i;
 	int num_frames = mod->num_frames;
@@ -175,11 +198,212 @@ RenderPacketWithFrame(const dmdx_t *mod, int n, float interp, int *pglcmds)
 			pframe1 = (const daliasxframe_t*)(pframes + mod->framesize * n);
 			pframe2 = (const daliasxframe_t*)(pframes + mod->framesize * ((n + 1) % num_frames));
 
-			RenderPacket(interp, packet, pframe1, pframe2);
+			RenderPacket(interp, packet, pframe1, pframe2, skeletal_vertices);
 		}
 
 		glEnd ();
 	}
+}
+
+static void
+ViewerQuatIdentity(quat_t q)
+{
+	q[0] = 0.0f;
+	q[1] = 0.0f;
+	q[2] = 0.0f;
+	q[3] = 1.0f;
+}
+
+static void
+ViewerQuatSlerp(const quat_t a, const quat_t b, float weight, quat_t out)
+{
+	float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+	quat_t adjusted_b;
+	float weight_a, weight_b;
+	int i;
+
+	if (dot < 0.0f)
+	{
+		dot = -dot;
+		for (i = 0; i < 4; ++i)
+			adjusted_b[i] = -b[i];
+	}
+	else
+	{
+		memcpy(adjusted_b, b, sizeof(adjusted_b));
+	}
+
+	if (1.0f - dot > 0.00001f)
+	{
+		const float angle = acosf(dot);
+		const float inverse_sine = 1.0f / sinf(angle);
+		weight_a = sinf((1.0f - weight) * angle) * inverse_sine;
+		weight_b = sinf(weight * angle) * inverse_sine;
+	}
+	else
+	{
+		weight_a = 1.0f - weight;
+		weight_b = weight;
+	}
+
+	for (i = 0; i < 4; ++i)
+		out[i] = weight_a * a[i] + weight_b * adjusted_b[i];
+	Quat_normalize(out);
+}
+
+static int
+ViewerSkeletalBuffers(const dmdx_t *mod)
+{
+	if ((size_t)mod->num_joints > viewer_joint_pose_count)
+	{
+		viewer_joint_pose_t *poses = realloc(viewer_joint_poses,
+			(size_t)mod->num_joints * sizeof(*poses));
+		if (!poses)
+		{
+			R_Printf(PRINT_ALL, "Unable to allocate viewer joint poses\n");
+			return 0;
+		}
+		viewer_joint_poses = poses;
+		viewer_joint_pose_count = (size_t)mod->num_joints;
+	}
+	if ((size_t)mod->num_xyz > viewer_skeletal_vertex_count)
+	{
+		vec4_t *vertices = realloc(viewer_skeletal_vertices,
+			(size_t)mod->num_xyz * sizeof(*vertices));
+		if (!vertices)
+		{
+			R_Printf(PRINT_ALL, "Unable to allocate viewer skeletal vertices\n");
+			return 0;
+		}
+		viewer_skeletal_vertices = vertices;
+		viewer_skeletal_vertex_count = (size_t)mod->num_xyz;
+	}
+	return 1;
+}
+
+static void
+ViewerBuildJointRotation(const vec3_t angles, quat_t rotation)
+{
+	static const vec3_t axis_x = {1.0f, 0.0f, 0.0f};
+	static const vec3_t axis_y = {0.0f, 1.0f, 0.0f};
+	static const vec3_t axis_z = {0.0f, 0.0f, 1.0f};
+	quat_t x, y, z, temp;
+
+	QuatAngleAxis(axis_x, angles[0], x);
+	QuatAngleAxis(axis_y, angles[1], y);
+	QuatAngleAxis(axis_z, angles[2], z);
+	QuatMultiply(y, x, temp);
+	QuatMultiply(z, temp, rotation);
+}
+
+static const vec4_t *
+ViewerBuildSkeletalVertices(const dmdx_t *mod, int frame, float interp,
+	const vec3_t *joint_angles)
+{
+	const dmdx_joint_t *joints;
+	const dmdx_weight_t *weights;
+	const dmdx_vertex_t *vertices;
+	const dmdx_baseframe_joint_t *poses, *next_poses;
+	int next_frame = (frame + 1) % mod->num_frames;
+	int i;
+	qboolean has_rotation = false;
+
+	if (!mod->num_joints || !mod->num_weights || !mod->ofs_baseframe_joints ||
+		!ViewerSkeletalBuffers(mod))
+	{
+		return NULL;
+	}
+
+	for (i = 0; i < mod->num_joints; ++i)
+	{
+		if (joint_angles[i][0] != 0.0f || joint_angles[i][1] != 0.0f ||
+			joint_angles[i][2] != 0.0f)
+		{
+			has_rotation = true;
+			break;
+		}
+	}
+	if (!has_rotation)
+	{
+		static const vec3_t move = {0.0f, 0.0f, 0.0f};
+		static const vec3_t scale = {1.0f, 1.0f, 1.0f};
+		R_LerpVerts(mod, next_frame, frame, interp, 1.0f - interp,
+			(float *)viewer_skeletal_vertices, move, scale, false);
+		return viewer_skeletal_vertices;
+	}
+
+	joints = (const dmdx_joint_t *)((const byte *)mod + mod->ofs_joints);
+	weights = (const dmdx_weight_t *)((const byte *)mod + mod->ofs_weights);
+	vertices = (const dmdx_vertex_t *)((const byte *)mod + mod->ofs_mesh_verteces);
+	poses = (const dmdx_baseframe_joint_t *)((const byte *)mod + mod->ofs_baseframe_joints)
+		+ (size_t)frame * (size_t)mod->num_joints;
+	next_poses = (const dmdx_baseframe_joint_t *)((const byte *)mod + mod->ofs_baseframe_joints)
+		+ (size_t)next_frame * (size_t)mod->num_joints;
+
+	for (i = 0; i < mod->num_joints; ++i)
+	{
+		viewer_joint_pose_t *pose = &viewer_joint_poses[i];
+		const int parent = joints[i].parent;
+		quat_t local_rotation, parent_delta, combined_rotation;
+
+		pose->base_pos[0] = poses[i].pos[0] + interp * (next_poses[i].pos[0] - poses[i].pos[0]);
+		pose->base_pos[1] = poses[i].pos[1] + interp * (next_poses[i].pos[1] - poses[i].pos[1]);
+		pose->base_pos[2] = poses[i].pos[2] + interp * (next_poses[i].pos[2] - poses[i].pos[2]);
+		VectorCopy(pose->base_pos, pose->pos);
+		ViewerQuatSlerp(poses[i].orient, next_poses[i].orient, interp, pose->orient);
+
+		if (parent >= 0 && parent < i)
+		{
+			vec3_t offset, rotated_offset;
+			VectorSubtract(pose->base_pos, viewer_joint_poses[parent].base_pos, offset);
+			Quat_rotatePoint(viewer_joint_poses[parent].delta, offset, rotated_offset);
+			VectorAdd(viewer_joint_poses[parent].pos, rotated_offset, pose->pos);
+			memcpy(parent_delta, viewer_joint_poses[parent].delta, sizeof(parent_delta));
+		}
+		else
+		{
+			ViewerQuatIdentity(parent_delta);
+		}
+
+		ViewerBuildJointRotation(joint_angles[i], local_rotation);
+		QuatMultiply(parent_delta, local_rotation, pose->delta);
+		QuatMultiply(pose->delta, pose->orient, combined_rotation);
+		Quat_normalize(combined_rotation);
+		memcpy(pose->orient, combined_rotation, sizeof(pose->orient));
+	}
+
+	for (i = 0; i < mod->num_xyz; ++i)
+	{
+		const dmdx_vertex_t *vertex = &vertices[i];
+		vec3_t result = {0.0f, 0.0f, 0.0f};
+		int k;
+
+		if (vertex->start < 0 || vertex->count < 0 ||
+			vertex->start > mod->num_weights - vertex->count)
+		{
+			R_Printf(PRINT_ALL, "Model contains an invalid vertex weight range\n");
+			return NULL;
+		}
+		for (k = 0; k < vertex->count; ++k)
+		{
+			const dmdx_weight_t *weight = &weights[vertex->start + k];
+			const viewer_joint_pose_t *pose;
+			vec3_t rotated;
+
+			if (weight->joint < 0 || weight->joint >= mod->num_joints)
+			{
+				R_Printf(PRINT_ALL, "Model contains an invalid vertex joint\n");
+				return NULL;
+			}
+			pose = &viewer_joint_poses[weight->joint];
+			Quat_rotatePoint(pose->orient, weight->pos, rotated);
+			VectorMA(result, weight->bias, rotated, result);
+			VectorMA(result, weight->bias, pose->pos, result);
+		}
+		VectorCopy(result, viewer_skeletal_vertices[i]);
+		viewer_skeletal_vertices[i][3] = 1.0f;
+	}
+	return viewer_skeletal_vertices;
 }
 
 /**
@@ -195,6 +419,12 @@ FreeModel(dmdx_t *mod)
 		/* Delete OpenGL textures */
 		glDeleteTextures(skin_count, skins);
 	}
+	free(viewer_joint_poses);
+	viewer_joint_poses = NULL;
+	viewer_joint_pose_count = 0;
+	free(viewer_skeletal_vertices);
+	viewer_skeletal_vertices = NULL;
+	viewer_skeletal_vertex_count = 0;
 }
 
 /**
@@ -203,13 +433,17 @@ FreeModel(dmdx_t *mod)
  * interp is the interpolation percent. (from 0.0 to 1.0)
  */
 void
-RenderFrameItp(int n, float interp, const dmdx_t *mod)
+RenderFrameItp(int n, float interp, const dmdx_t *mod,
+	const vec3_t *joint_angles)
 {
 	int num_mesh_nodes, i;
 	dmdxmesh_t *mesh_nodes;
+	const vec4_t *skeletal_vertices;
 
 	n += mod->num_frames;
 	n %= mod->num_frames;
+	skeletal_vertices = joint_angles ?
+		ViewerBuildSkeletalVertices(mod, n, interp, joint_angles) : NULL;
 
 	/* Enable model's texture */
 	if (skin_count)
@@ -236,7 +470,7 @@ RenderFrameItp(int n, float interp, const dmdx_t *mod)
 
 				/* pglcmds points at the start of the command list */
 				RenderPacketWithFrame(mod, n, interp,
-					pglcmds + mesh_nodes[i].ofs_glcmds);
+					pglcmds + mesh_nodes[i].ofs_glcmds, skeletal_vertices);
 			}
 			else
 			{
@@ -269,7 +503,7 @@ RenderFrameItp(int n, float interp, const dmdx_t *mod)
 						packet.s = (float)pstverts[ptri[k].index_st[j]].s / mod->skinwidth;
 						packet.t = (float)pstverts[ptri[k].index_st[j]].t / mod->skinheight;
 
-						RenderPacket(interp, &packet, pframe1, pframe2);
+						RenderPacket(interp, &packet, pframe1, pframe2, skeletal_vertices);
 					}
 
 					glEnd ();
