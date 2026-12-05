@@ -42,6 +42,7 @@
 {"killtarget", FOFS(killtarget), F_LRAWSTRING},
 {"combattarget", FOFS(combattarget), F_LRAWSTRING},
 {"message", FOFS(message), F_LSTRING},
+{"message2", FOFS(message2), F_LSTRING},
 {"team", FOFS(team), F_LSTRING},
 {"wait", FOFS(wait), F_FLOAT},
 {"delay", FOFS(delay), F_FLOAT},

@@ -406,6 +406,7 @@
 {"trigger_fogdensity", SP_trigger_fogdensity},
 {"trigger_gravity", SP_trigger_gravity},
 {"trigger_hurt", SP_trigger_hurt},
+{"trigger_coop_relay", SP_trigger_coop_relay},
 {"trigger_key", SP_trigger_key},
 {"trigger_mission_give", SP_trigger_mission_give},
 {"trigger_mission_take", SP_trigger_mission_take},

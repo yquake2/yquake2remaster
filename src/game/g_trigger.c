@@ -53,6 +53,7 @@
 #define SPAWNFLAG_MONSTERJUMP_TOGGLE 1
 #define SPAWNFLAG_MONSTERJUMP_START_OFF 2
 #define SPAWNFLAG_MONSTERJUMP_CLIPPED 4
+#define SPAWNFLAG_COOP_RELAY_AUTO_FIRE 1
 #define TRIGGER_MONSTER SPAWNFLAG_TRIGGER_MONSTER
 #define TRIGGER_NOT_PLAYER SPAWNFLAG_TRIGGER_NOT_PLAYER
 #define TRIGGER_TRIGGERED SPAWNFLAG_TRIGGER_TRIGGERED
@@ -1670,6 +1671,204 @@ SP_trigger_fog(edict_t *self)
 	}
 
 	self->touch = trigger_fog_touch;
+}
+
+/*
+ * QUAKED trigger_coop_relay (.5 .5 .5) ? AUTO_FIRE
+ *
+ * Like a trigger_relay, but all players must be touching its
+ * mins/maxs in order to fire, otherwise a message will be printed.
+ *
+ * AUTO_FIRE: check every `wait` seconds for containment instead of
+ *            requiring to be fired by something else. Frees itself after firing.
+ *
+ * "message"; message to print to the one activating the relay if
+ *            not all players are inside the bounds
+ * "message2"; message to print to players not inside the trigger
+ *            if they aren't in the bounds
+ */
+static qboolean
+trigger_coop_relay_player_ignored(edict_t *player)
+{
+	return player->health <= 0 || player->deadflag ||
+		player->movetype == MOVETYPE_NOCLIP ||
+		player->client->resp.spectator ||
+		player->s.modelindex != CUSTOM_PLAYER_MODEL;
+}
+
+static qboolean
+trigger_coop_relay_player_inside(edict_t *trigger, edict_t *player)
+{
+	int i;
+
+	for (i = 0; i < 3; i++)
+	{
+		if (player->absmax[i] <= trigger->absmin[i] ||
+			player->absmin[i] >= trigger->absmax[i])
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+static qboolean
+trigger_coop_relay_can_use(edict_t *self, edict_t *activator,
+		edict_t **inside, int *num_inside)
+{
+	qboolean can_use;
+	edict_t *player;
+	int i;
+
+	if (!coop->value)
+	{
+		return true;
+	}
+
+	can_use = true;
+	*num_inside = 0;
+
+	for (i = 1; i <= (int)maxclients->value; i++)
+	{
+		player = &g_edicts[i];
+
+		if (!player->inuse || !player->client ||
+			trigger_coop_relay_player_ignored(player))
+		{
+			continue;
+		}
+
+		if (trigger_coop_relay_player_inside(self, player))
+		{
+			inside[(*num_inside)++] = player;
+			continue;
+		}
+
+		can_use = false;
+
+		if (self->timestamp < level.time)
+		{
+			gi.centerprintf(player, self->message2);
+		}
+	}
+
+	if (!can_use && self->timestamp < level.time && activator &&
+		activator->client)
+	{
+		gi.centerprintf(activator, self->message);
+	}
+	else if (!can_use && self->timestamp < level.time)
+	{
+		for (i = 0; i < *num_inside; i++)
+		{
+			gi.centerprintf(inside[i], self->message);
+		}
+	}
+
+	if (!can_use && self->timestamp < level.time)
+	{
+		self->timestamp = level.time + 5.0;
+	}
+
+	return can_use;
+}
+
+void
+trigger_coop_relay_use(edict_t *self, edict_t *other /* unused */,
+		edict_t *activator)
+{
+	edict_t *inside[MAX_CLIENTS];
+	const char *msg;
+	int num_inside;
+
+	if (!self || !trigger_coop_relay_can_use(self, activator,
+		inside, &num_inside))
+	{
+		return;
+	}
+
+	msg = self->message;
+	self->message = NULL;
+	G_UseTargets(self, activator);
+	self->message = msg;
+}
+
+void
+trigger_coop_relay_think(edict_t *self)
+{
+	edict_t *inside[MAX_CLIENTS];
+	int num_inside;
+
+	if (!self)
+	{
+		return;
+	}
+
+	if (trigger_coop_relay_can_use(self, NULL, inside, &num_inside))
+	{
+		const char *msg;
+
+		msg = self->message;
+		self->message = NULL;
+		G_UseTargets(self, &g_edicts[1]);
+		self->message = msg;
+		G_FreeEdict(self);
+		return;
+	}
+
+	self->nextthink = level.time + self->wait;
+}
+
+void
+SP_trigger_coop_relay(edict_t *self)
+{
+	if (!self)
+	{
+		return;
+	}
+
+	if (self->targetname &&
+		(self->spawnflags & SPAWNFLAG_COOP_RELAY_AUTO_FIRE))
+	{
+		gi.dprintf("%s: targetname and AUTO_FIRE are mutually exclusive\n",
+			self->classname);
+	}
+
+	InitTrigger(self);
+
+	if (!self->message)
+	{
+		self->message = gi.LocalizationUIMessage(
+			"$g_coop_wait_for_players",
+			"All players must be present to continue...");
+	}
+
+	if (!self->message2)
+	{
+		self->message2 = gi.LocalizationUIMessage(
+			"$g_coop_players_waiting_for_you",
+			"Players are waiting for you..."
+		);
+	}
+
+	if (!self->wait)
+	{
+		self->wait = 1.0;
+	}
+
+	if (self->spawnflags & SPAWNFLAG_COOP_RELAY_AUTO_FIRE)
+	{
+		self->think = trigger_coop_relay_think;
+		self->nextthink = level.time + self->wait;
+	}
+	else
+	{
+		self->use = trigger_coop_relay_use;
+	}
+
+	self->svflags |= SVF_NOCLIENT;
+	gi.linkentity(self);
 }
 
 /*

@@ -1716,7 +1716,8 @@ struct edict_s
 	float freetime;                 /* sv.time when the object was freed */
 
 	/* only used locally in game, not by server */
-	char *message;
+	const char *message;
+	const char *message2;
 	const char *classname;
 	int spawnflags;
 
