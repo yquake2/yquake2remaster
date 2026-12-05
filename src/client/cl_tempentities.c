@@ -687,6 +687,13 @@ CL_ParseTEnt(void)
 	int magnitude;
 
 	type = MSG_ReadByte(&net_message);
+	if (type < 0)
+	{
+		Com_Error(ERR_DROP, "%s: end of message", __func__);
+		return;
+	}
+
+	type = P_TempEntityConvert(type, cls.serverProtocol);
 
 	switch (type)
 	{
@@ -1287,6 +1294,16 @@ CL_ParseTEnt(void)
 		case TE_WIDOWSPLASH:
 			MSG_ReadPos(&net_message, pos, cls.serverProtocol);
 			CL_WidowSplash(pos);
+			break;
+
+		/* Custom events: Q2Test */
+		case TE_Q2TEST_RAILTRAIL:
+			MSG_ReadPos(&net_message, pos, cls.serverProtocol);
+			MSG_ReadPos(&net_message, pos2, cls.serverProtocol);
+			/* Q2Test reads a direction but does not use it for this effect. */
+			MSG_ReadDir(&net_message, dir);
+			CL_RailTrail(pos, pos2);
+			S_StartSound(pos2, 0, 0, cl_sfx_railg, 1, ATTN_NORM, 0);
 			break;
 
 		default:

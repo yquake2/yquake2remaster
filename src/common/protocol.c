@@ -533,6 +533,54 @@ P_CmdConvert(int cmd, int protocol)
 	return cmd;
 }
 
+int
+P_TempEntityConvert(int type, int protocol)
+{
+	if (protocol == PROTOCOL_Q2TEST_VERSION)
+	{
+		static const int convert[] = {
+			-1,                   /* 0 */
+			-1,                   /* 1 */
+			TE_GUNSHOT,           /* 2 */
+			-1,                   /* 3 */
+			-1,                   /* 4 */
+			-1,                   /* 5 */
+			-1,                   /* 6 */
+			-1,                   /* 7 */
+			-1,                   /* 8 */
+			-1,                   /* 9 */
+			-1,                   /* 10 */
+			-1,                   /* 11 */
+			TE_BLOOD,             /* 12 */
+			-1,                   /* 13 */
+			TE_BLASTER,           /* 14 */
+			TE_Q2TEST_RAILTRAIL,  /* 15 */
+			TE_SHOTGUN,           /* 16 */
+			TE_ROCKET_EXPLOSION,  /* 17 */
+			TE_EXPLOSION1,        /* 18 */
+			TE_GRENADE_EXPLOSION, /* 19 */
+			TE_EXPLOSION2,        /* 20 */
+			TE_SPARKS,            /* 21 */
+			TE_SPLASH,            /* 22 */
+			TE_BUBBLETRAIL,       /* 23 */
+			TE_SCREEN_SPARKS,     /* 24 */
+			TE_SHIELD_SPARKS,     /* 25 */
+			TE_BULLET_SPARKS,     /* 26 */
+			TE_LASER_SPARKS,      /* 27 */
+			TE_PARASITE_ATTACK,   /* 28 */
+		};
+
+		if (type < 0 || type >= ARRLEN(convert))
+		{
+			return -1;
+		}
+
+		return convert[type];
+	}
+
+	return type;
+}
+
 static uint64_t
 P_EntityBitsConvertFlags(uint64_t bits, const uint64_t *convert, size_t size)
 {

@@ -1235,6 +1235,8 @@ typedef enum
 	TE_EXPLOSION2_NL,
 	/* Quake 2 RTX */
 	TE_FLARE,
+	/* Custom events: Q2Test */
+	TE_Q2TEST_RAILTRAIL,
 } temp_event_t;
 
 #define SPLASH_UNKNOWN 0
