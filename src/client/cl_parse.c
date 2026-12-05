@@ -1230,10 +1230,7 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 
 	if (flags & PS_BLEND)
 	{
-		state->blend[0] = MSG_ReadByte(&net_message) / 255.0f;
-		state->blend[1] = MSG_ReadByte(&net_message) / 255.0f;
-		state->blend[2] = MSG_ReadByte(&net_message) / 255.0f;
-		state->blend[3] = MSG_ReadByte(&net_message) / 255.0f;
+		MSG_ReadBlend(&net_message, state->blend);
 	}
 
 	if (flags & PS_FOV)
