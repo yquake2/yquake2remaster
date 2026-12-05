@@ -1889,6 +1889,17 @@ MSG_ReadKickAngles(sizebuf_t *msg_read, vec3_t kick_angles, int protocol)
 }
 
 void
+MSG_ReadBlend(sizebuf_t *msg_read, vec4_t blend)
+{
+	unsigned i;
+
+	for (i = 0; i < 4; i++)
+	{
+		blend[i] = MSG_ReadByte(msg_read) / 255.0f;
+	}
+}
+
+void
 MSG_ReadWeaponFrameAngles(sizebuf_t *msg_read, vec3_t gunoffset, vec3_t gunangles,
 	int *gunframe, int protocol)
 {

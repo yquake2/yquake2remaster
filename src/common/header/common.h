@@ -178,6 +178,7 @@ void MSG_ReadDeltaAngles(sizebuf_t *msg_read, short delta_angles[3], int protoco
 void MSG_ReadViewAngles(sizebuf_t *msg_read, vec3_t viewangles, int protocol);
 void MSG_ReadViewOffset(sizebuf_t *msg_read, vec3_t viewoffset, int protocol);
 void MSG_ReadKickAngles(sizebuf_t *msg_read, vec3_t kick_angles, int protocol);
+void MSG_ReadBlend(sizebuf_t *msg_read, vec4_t blend);
 void MSG_ReadWeaponFrameAngles(sizebuf_t *msg_read, vec3_t gunoffset, vec3_t gunangles,
 	int *gunframe, int protocol);
 void MSG_ReadDeltaUsercmd(sizebuf_t *msg_read,
