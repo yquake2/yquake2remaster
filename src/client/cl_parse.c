@@ -784,6 +784,9 @@ CL_DeltaEntity(frame_t *frame, int newnum, const entity_xstate_t *old, uint64_t 
 
 	CL_ParseDelta(old, state, newnum, bits);
 
+	state->effects = P_EntityEffectsConvert(state->effects, cls.serverProtocol);
+	state->renderfx = P_EntityRenderfxConvert(state->renderfx, cls.serverProtocol);
+
 	/* some data changes will force no lerping */
 	if ((state->modelindex != ent->current.modelindex) ||
 		(state->modelindex2 != ent->current.modelindex2) ||
@@ -1109,10 +1112,9 @@ CL_ParsePlayerstateGetStats(player_xstate_t *state, int protocol)
 }
 
 static void
-CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
+CL_ParsePlayerstateQ2RR(frame_t *oldframe, frame_t *newframe, int protocol, unsigned flags)
 {
 	player_xstate_t *state;
-	unsigned flags;
 
 	state = &newframe->playerstate;
 
@@ -1127,8 +1129,6 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 		memset(state, 0, sizeof(*state));
 		memset(newframe->origin, 0, sizeof(newframe->origin));
 	}
-
-	flags = CL_ParsePlayerstateGetFlags(protocol);
 
 	/* parse the pmove_state_t */
 	if (flags & PS_M_TYPE)
@@ -1215,10 +1215,11 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 		else
 		{
 			state->gunindex = MSG_ReadShort(&net_message);
-			if (state->gunindex < 0 || state->gunindex >= MAX_MODELS)
-			{
-				Com_Error(ERR_DROP, "%s: bad gunindex %d", __func__, state->gunindex);
-			}
+		}
+
+		if (state->gunindex < 0 || state->gunindex >= MAX_MODELS)
+		{
+			Com_Error(ERR_DROP, "%s: bad gunindex %d", __func__, state->gunindex);
 		}
 	}
 
@@ -1266,6 +1267,77 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 
 		team_id = MSG_ReadByte(&net_message);
 		Com_DPrintf("%s: team id %d\n", __func__, team_id);
+	}
+}
+
+/* Q2Test always deltas from raw baselines, same as Quake. */
+static void
+CL_ParsePlayerstateQ2Test(frame_t *newframe, int protocol, unsigned flags)
+{
+	player_xstate_t *state = &newframe->playerstate;
+
+	memset(state, 0, sizeof(*state));
+
+	MSG_ReadOrigin(&net_message, cl.frame.origin, cls.serverProtocol);
+	VectorCopy(cl.frame.origin, state->pmove.origin);
+
+	MSG_ReadViewAngles(&net_message, state->viewangles, protocol);
+	MSG_ReadDeltaAngles(&net_message, state->pmove.delta_angles, protocol);
+
+	if (cl.attractloop)
+	{
+		state->pmove.pm_type = PM_FREEZE; /* demo playback */
+	}
+
+	state->fov = 90.0f;
+	state->rdflags = 0;
+
+	if (flags & PS_WEAPONINDEX)
+	{
+		state->gunindex = MSG_ReadByte(&net_message);
+		/* unknow field */
+		MSG_ReadByte(&net_message);
+	}
+
+	if (flags & PS_WEAPONFRAME)
+	{
+		MSG_ReadWeaponFrameAngles(&net_message, state->gunoffset,
+			state->gunangles, &state->gunframe, protocol);
+	}
+
+	if (flags & PS_BLEND)
+	{
+		MSG_ReadBlend(&net_message, state->blend);
+	}
+
+	if (flags & PS_FOV)
+	{
+		state->fov = MSG_ReadByte(&net_message);
+	}
+
+	if (flags & PS_RDFLAGS)
+	{
+		state->rdflags = MSG_ReadByte(&net_message);
+	}
+
+	CL_ParsePlayerstateGetStats(state, protocol);
+}
+
+static void
+CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
+{
+	unsigned flags;
+
+	flags = CL_ParsePlayerstateGetFlags(protocol);
+	flags = P_PlayerInfoFlagsConvert(flags, protocol);
+
+	if (cls.serverProtocol == PROTOCOL_Q2TEST_VERSION)
+	{
+		CL_ParsePlayerstateQ2Test(newframe, protocol, flags);
+	}
+	else
+	{
+		CL_ParsePlayerstateQ2RR(oldframe, newframe, protocol, flags);
 	}
 }
 
@@ -1587,8 +1659,7 @@ CL_ParseServerData(void)
 	Com_DPrintf("Used %d ms frame time\n", cl.frame_msec);
 
 	if ((cl_shownet->value == 0) &&
-		((i == PROTOCOL_H2DEMO_VERSION) ||
-		 (i == PROTOCOL_Q2TEST_VERSION)))
+		((i == PROTOCOL_H2DEMO_VERSION)))
 	{
 		Com_Error(ERR_DROP, "Network protocol '%s' is currently unsupported\n",
 			CL_GetProtocolName(i));

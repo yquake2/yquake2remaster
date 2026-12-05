@@ -641,3 +641,96 @@ P_EntityBitsConvert(uint64_t bits, int protocol)
 
 	return bits;
 }
+
+unsigned
+P_PlayerInfoFlagsConvert(unsigned flags, int protocol)
+{
+	if (protocol == PROTOCOL_Q2TEST_VERSION)
+	{
+		static const uint64_t convert[] = {
+			PS_BLEND,       /* 0x0001 */
+			PS_FOV,         /* 0x0002 */
+			PS_WEAPONINDEX, /* 0x0004 */
+			PS_WEAPONFRAME, /* 0x0008 */
+			0,              /* 0x0010 */
+			0,              /* 0x0020 */
+			0,              /* 0x0040 */
+			PS_RDFLAGS,     /* 0x0080 */
+			0,              /* 0x0100 */
+			0,              /* 0x0200 */
+			0,              /* 0x0400 */
+			0,              /* 0x0800 */
+			0,              /* 0x1000 */
+			0,              /* 0x2000 */
+			0,              /* 0x4000 */
+			0,              /* 0x8000 */
+		};
+
+		return P_EntityBitsConvertFlags(
+			flags & 0xffffU, convert, ARRLEN(convert));
+	}
+
+	return flags;
+}
+
+unsigned
+P_EntityEffectsConvert(unsigned effects, int protocol)
+{
+	if (protocol == PROTOCOL_Q2TEST_VERSION)
+	{
+		static const uint64_t convert[] = {
+			EF_ROTATE,       /* 0x0001 */
+			EF_GIB,          /* 0x0002 */
+			0,               /* 0x0004 */
+			EF_BLASTER,      /* 0x0008 */
+			EF_ROCKET,       /* 0x0010 */
+			EF_GRENADE,      /* 0x0020 */
+			EF_FLIES,        /* 0x0040 */
+			0,               /* 0x0080 */
+			EF_BFG,          /* 0x0100 */
+			0,               /* 0x0200 */
+			0,               /* 0x0400 */
+			EF_ANIM01,       /* 0x0800 */
+			EF_ANIM23,       /* 0x1000 */
+			EF_ANIM01,       /* 0x2000 */
+			EF_ANIM_ALL,     /* 0x4000 */
+			EF_ANIM_ALLFAST, /* 0x8000 */
+		};
+
+		return P_EntityBitsConvertFlags(
+			effects & 0xffffU, convert, ARRLEN(convert));
+	}
+
+	return effects;
+}
+
+int
+P_EntityRenderfxConvert(int renderfx, int protocol)
+{
+	if (protocol == PROTOCOL_Q2TEST_VERSION)
+	{
+		static const uint64_t convert[] = {
+			RF_MINLIGHT,     /* 0x0001 */
+			RF_VIEWERMODEL,  /* 0x0002 */
+			RF_WEAPONMODEL,  /* 0x0004 */
+			RF_FULLBRIGHT,   /* 0x0008 */
+			RF_DEPTHHACK,    /* 0x0010 */
+			RF_TRANSLUCENT,  /* 0x0020 */
+			RF_FRAMELERP,    /* 0x0040 */
+			RF_BEAM,         /* 0x0080 */
+			0,               /* 0x0100 */
+			0,               /* 0x0200 */
+			0,               /* 0x0400 */
+			RF_GLOW,         /* 0x0800 */
+			0,               /* 0x1000 */
+			0,               /* 0x2000 */
+			0,               /* 0x4000 */
+			0,               /* 0x8000 */
+		};
+
+		return P_EntityBitsConvertFlags(
+			renderfx & 0xffffU, convert, ARRLEN(convert));
+	}
+
+	return renderfx;
+}
