@@ -92,6 +92,10 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 ### Games check videos:
 
+* 8.71RR17+:
+
+[![Check Q2Test protocol](https://img.youtube.com/vi/pLoJWe3L0Ow/hqdefault.jpg)](https://www.youtube.com/watch?v=pLoJWe3L0Ow)
+
 * 8.71RR16+:
 
 [![Check CTC/Level menu](https://img.youtube.com/vi/qsVZxdeYbsU/hqdefault.jpg)](https://www.youtube.com/watch?v=qsVZxdeYbsU)
@@ -196,7 +200,6 @@ Checked with:
 * [ ] game: code has not reset ctf flag on load saves,
 * [ ] game: check RealBoundingBox with frame box,
 * [ ] game/client: update bound box based on frame number,
-* [x] ReRelease: show whole path of map in console showed by tab,
 * [ ] ReRelease: incorrect dead animation for Arachnid,
 * [ ] ReRelease: broken fire effect for Guardian.
 * [ ] ReRelease: water in basicsjam1_ziutek,
@@ -206,7 +209,6 @@ Checked with:
 * [ ] ReRelease: support `tactile/*/*.bnvib/.wav` feedback load,
 * [ ] ReRelease: console `~` incorrectly show multibyte characters,
 * [ ] ReRelease: basicsjam1_detrohogga: fix droptofloor startsolid,
-* [x] ReRelease: mgu5m2: glitch at `-773 -911 190`,
 * [ ] gl1, gl3, gl4, vk, soft: implement direction of `CS_SHADOWLIGHTS`,
 * [ ] gl3, gl4: implement color multiplication and alpha gradient for `misc_flare`,
 * [ ] vk: fix and port `r_bloom`,
@@ -257,9 +259,14 @@ Checked with:
 * [ ] Oblivion: Add support of `weapon_rtdu`,
 * [ ] Oblivion: Add dynamic animation based on `activate` for `badass` and `floater`,
 * [ ] game: share `ired_enforce_limit`, `mine_enforce_limit`, `detpack_enforce_limit`,
+* [ ] game: fix gaps in q2test protocol (demo record view direction and throw grenade),
 * [ ] Dynamic count of entities on client.
 
 ### Next release:
+
+* [x] game: Initial support of Q2Test protocol,
+* [x] ReRelease: show whole path of map in console showed by tab,
+* [x] ReRelease: mgu5m2: glitch at `-773 -911 190`,
 
 ### Not a goal:
 
