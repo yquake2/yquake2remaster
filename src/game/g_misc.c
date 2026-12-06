@@ -3237,7 +3237,7 @@ func_clock_think(edict_t *self)
 		if (self->pathtarget)
 		{
 			char *savetarget;
-			char *savemessage;
+			const char *savemessage;
 
 			savetarget = self->target;
 			savemessage = self->message;

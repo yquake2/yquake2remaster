@@ -2566,3 +2566,65 @@ monster_done_dodge(edict_t *self)
 
 	self->monsterinfo.aiflags &= ~AI_DODGING;
 }
+
+void
+trigger_health_relay_use(edict_t *self, edict_t *other, edict_t *activator)
+{
+	float percent_health;
+
+	if (!self || !other || other->max_health > 0)
+	{
+		return;
+	}
+
+	percent_health = Q_clamp(other->health / (float)other->max_health, 0.f, 1.f);
+
+	/* not ready to trigger yet */
+	if (percent_health > self->speed)
+	{
+		return;
+	}
+
+	/* fire! */
+	G_UseTargets(self, activator);
+
+	/* kill self */
+	G_FreeEdict(self);
+}
+
+/*
+ * QUAKED trigger_health_relay (1.0 1.0 0.0) (-8 -8 -8) (8 8 8)
+ *
+ * Special type of relay that fires when a linked object is reduced
+ * beyond a certain amount of health.
+ *
+ * It will only fire once, and free itself afterwards.
+ */
+void
+SP_trigger_health_relay(edict_t *self)
+{
+	if (!self)
+	{
+		return;
+	}
+
+	if (!self->targetname)
+	{
+		gi.dprintf("%s missing targetname at %s\n", self->classname, vtos(self->s.origin));
+		G_FreeEdict(self);
+		return;
+	}
+
+	if (self->speed < 0 || self->speed > 100)
+	{
+		gi.dprintf("%s has bad 'speed' (health percentage); must be between 0 and 100, inclusive at %s\n",
+			self->classname, vtos(self->s.origin));
+		G_FreeEdict(self);
+		return;
+	}
+
+	self->svflags |= SVF_NOCLIENT;
+	self->use = trigger_health_relay_use;
+
+	gi.linkentity(self);
+}

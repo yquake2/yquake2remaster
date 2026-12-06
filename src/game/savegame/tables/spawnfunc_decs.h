@@ -309,6 +309,7 @@ void SP_trigger_flashlight( edict_t * self ) ;
 void SP_trigger_fog( edict_t * self ) ;
 void SP_trigger_fogdensity( edict_t * self ) ;
 void SP_trigger_gravity( edict_t * self ) ;
+void SP_trigger_health_relay( edict_t * self ) ;
 void SP_trigger_hurt( edict_t * self ) ;
 void SP_trigger_coop_relay( edict_t * self ) ;
 void SP_trigger_key( edict_t * self ) ;

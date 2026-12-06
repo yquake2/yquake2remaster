@@ -501,6 +501,7 @@ extern void trigger_disguise_use (edict_t *, edict_t *, edict_t *);
 extern void trigger_elevator_use (edict_t *, edict_t *, edict_t *);
 extern void trigger_enable (edict_t *, edict_t *, edict_t *);
 extern void trigger_gravity_use (edict_t *, edict_t *, edict_t *);
+extern void trigger_health_relay_use (edict_t *, edict_t *, edict_t *);
 extern void trigger_key_use (edict_t *, edict_t *, edict_t *);
 extern void trigger_monsterjump_use (edict_t *, edict_t *, edict_t *);
 extern void trigger_push_use (edict_t *, edict_t *, edict_t *);

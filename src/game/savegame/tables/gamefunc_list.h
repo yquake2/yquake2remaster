@@ -542,6 +542,7 @@ static const fnlist_entry_t fnentries_use[] =
 	{"trigger_elevator_use", (byte *)trigger_elevator_use},
 	{"trigger_enable", (byte *)trigger_enable},
 	{"trigger_gravity_use", (byte *)trigger_gravity_use},
+	{"trigger_health_relay_use", (byte *)trigger_health_relay_use},
 	{"trigger_key_use", (byte *)trigger_key_use},
 	{"trigger_monsterjump_use", (byte *)trigger_monsterjump_use},
 	{"trigger_push_use", (byte *)trigger_push_use},
