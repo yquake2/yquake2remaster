@@ -1414,12 +1414,16 @@ MegaHealth_think(edict_t *self)
 qboolean
 Pickup_Health(edict_t *ent, edict_t *other)
 {
+	int health_flags, count;
+
 	if (!ent || !other)
 	{
 		return false;
 	}
 
-	if (!(ent->style & HEALTH_IGNORE_MAX))
+	health_flags = (ent->style ? ent->style : ent->item->tag);
+
+	if (!(health_flags & HEALTH_IGNORE_MAX))
 	{
 		if (other->health >= other->max_health)
 		{
@@ -1432,9 +1436,11 @@ Pickup_Health(edict_t *ent, edict_t *other)
 		return false;
 	}
 
-	other->health += ent->count;
+	count = ent->count ? ent->count : ent->item->quantity;
 
-	if ((other->health > 250) && (ent->count > 25))
+	other->health += count;
+
+	if ((other->health > 250) && (count > 25))
 	{
 		other->health = 250;
 	}
@@ -2157,7 +2163,7 @@ droptofloor(edict_t *ent)
 
 	if (tr.startsolid)
 	{
-		if (strcmp(ent->classname, "foodcube") == 0)
+		if (strcmp(ent->classname, "item_foodcube") == 0)
 		{
 			VectorCopy(ent->s.origin, tr.endpos);
 			ent->velocity[2] = 0;
@@ -4368,24 +4374,51 @@ static const gitem_t gameitemlist[] = {
 		NULL,
 	},
 
+	/*
+	 * QUAKED item_health (.3 .3 1) (-16 -16 -16) (16 16 16) TRIGGER_SPAWN
+	 */
 	{
-		NULL,
+		"item_health",
 		Pickup_Health,
 		NULL,
 		NULL,
 		NULL,
 		"items/pkup.wav",
-		NULL, 0,
+		"models/items/healing/medium/tris.md2", 0,
 		NULL,
 		"i_health",
 		"Health",
 		3,
-		0,
+		10,
 		NULL,
 		0,
 		0,
 		NULL,
 		0,
+		"items/s_health.wav items/n_health.wav items/l_health.wav items/m_health.wav"
+	},
+
+	/*
+	* QUAKED item_health_small (.3 .3 1) (-16 -16 -16) (16 16 16) TRIGGER_SPAWN
+	*/
+	{
+		"item_health_small",
+		Pickup_Health,
+		NULL,
+		NULL,
+		NULL,
+		"items/pkup.wav",
+		"models/items/healing/stimpack/tris.md2", 0,
+		NULL,
+		"i_health",
+		"Health",
+		3,
+		2,
+		NULL,
+		0,
+		0,
+		NULL,
+		HEALTH_IGNORE_MAX,
 		"items/s_health.wav items/n_health.wav items/l_health.wav items/m_health.wav"
 	},
 
@@ -4555,53 +4588,6 @@ gitem_t itemlist[MAX_ITEMS];
 size_t itemlist_len = ARRLEN(gameitemlist) - 1;
 
 /*
- * QUAKED item_health (.3 .3 1) (-16 -16 -16) (16 16 16) TRIGGER_SPAWN
- */
-void
-SP_item_health(edict_t *self)
-{
-	if (!self)
-	{
-		return;
-	}
-
-	if (deathmatch->value && ((int)dmflags->value & DF_NO_HEALTH))
-	{
-		G_FreeEdict(self);
-		return;
-	}
-
-	self->model = "models/items/healing/medium/tris.md2";
-	self->count = 10;
-	SpawnItem(self, FindItem("Health"));
-	gi.soundindex("items/n_health.wav");
-}
-
-/*
- * QUAKED item_health_small (.3 .3 1) (-16 -16 -16) (16 16 16) TRIGGER_SPAWN
- */
-void
-SP_item_health_small(edict_t *self)
-{
-	if (!self)
-	{
-		return;
-	}
-
-	if (deathmatch->value && ((int)dmflags->value & DF_NO_HEALTH))
-	{
-		G_FreeEdict(self);
-		return;
-	}
-
-	self->model = "models/items/healing/stimpack/tris.md2";
-	self->count = 2;
-	SpawnItem(self, FindItem("Health"));
-	self->style = HEALTH_IGNORE_MAX;
-	gi.soundindex("items/s_health.wav");
-}
-
-/*
  * QUAKED item_health_large (.3 .3 1) (-16 -16 -16) (16 16 16) TRIGGER_SPAWN
  */
 void
@@ -4717,7 +4703,7 @@ SP_item_foodcube(edict_t *self)
 	self->spawnflags |= DROPPED_ITEM;
 	self->style = HEALTH_IGNORE_MAX;
 	gi.soundindex("items/s_health.wav");
-	self->classname = "foodcube";
+	self->classname = "item_foodcube";
 }
 
 void

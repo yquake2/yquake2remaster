@@ -220,8 +220,6 @@ Checked with:
 * [ ] ReRelease: Add support of `info_world_text`,
 * [ ] ReRelease: Add support of `target_healthbar`,
 * [ ] ReRelease: Add support of `target_poi`,
-* [ ] ReRelease: Add support of `trigger_coop_relay`,
-* [ ] ReRelease: Add support of `trigger_health_relay`,
 * [ ] ReRelease: single player support,
 * [ ] ReRelease: support effects and additional flags when possible,
 * [ ] ReRelease: modified game code support with removed KEX only related code.
@@ -264,6 +262,8 @@ Checked with:
 
 ### Next release:
 
+* [x] ReRelease: Add support of `trigger_coop_relay`,
+* [x] ReRelease: Add support of `trigger_health_relay`,
 * [x] game: Initial support of Q2Test protocol,
 * [x] ReRelease: show whole path of map in console showed by tab,
 * [x] ReRelease: mgu5m2: glitch at `-773 -911 190`,
