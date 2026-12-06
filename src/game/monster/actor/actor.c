@@ -647,7 +647,7 @@ target_actor_touch(edict_t *self, edict_t *other, const cplane_t *plane, const c
 
 	if (!(self->spawnflags & (SPAWNFLAG_TARGET_ACTOR_SHOOT | SPAWNFLAG_TARGET_ACTOR_ATTACK)) && (self->pathtarget))
 	{
-		char *savetarget;
+		const char *savetarget;
 
 		savetarget = self->target;
 		self->target = self->pathtarget;

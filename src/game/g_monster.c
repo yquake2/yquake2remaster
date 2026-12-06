@@ -1743,6 +1743,18 @@ object_spawn(edict_t *self)
 	gi.linkentity(self);
 }
 
+static void
+M_ProcessPain(edict_t *self)
+{
+	if (self->healthtarget)
+	{
+		const char *target = self->target;
+		self->target = self->healthtarget;
+		G_UseTargets(self, self->enemy);
+		self->target = target;
+	}
+}
+
 void
 monster_think(edict_t *self)
 {
@@ -1750,6 +1762,8 @@ monster_think(edict_t *self)
 	{
 		return;
 	}
+
+	M_ProcessPain(self);
 
 	M_MoveFrame(self);
 
@@ -1935,12 +1949,16 @@ monster_death_use(edict_t *self)
 		self->target = self->deathtarget;
 	}
 
-	if (!self->target)
+	if (self->target)
 	{
-		return;
+		G_UseTargets(self, self->enemy);
 	}
 
-	G_UseTargets(self, self->enemy);
+	if (self->healthtarget)
+	{
+		self->target = self->healthtarget;
+		G_UseTargets(self, self->enemy);
+	}
 }
 
 /* ================================================================== */
@@ -2572,7 +2590,7 @@ trigger_health_relay_use(edict_t *self, edict_t *other, edict_t *activator)
 {
 	float percent_health;
 
-	if (!self || !other || other->max_health > 0)
+	if (!self || !other || other->max_health <= 0)
 	{
 		return;
 	}
@@ -2625,6 +2643,4 @@ SP_trigger_health_relay(edict_t *self)
 
 	self->svflags |= SVF_NOCLIENT;
 	self->use = trigger_health_relay_use;
-
-	gi.linkentity(self);
 }

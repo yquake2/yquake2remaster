@@ -1724,14 +1724,15 @@ struct edict_s
 	float timestamp;
 
 	float angle;					/* set in qe3, -1 = up, -2 = down */
-	char *target;
+	const char *target;
 	const char *targetname;
-	char *killtarget;
+	const char *killtarget;
 	char *team;
-	char *pathtarget;
-	char *deathtarget;
-	char *combattarget;
-	char *itemtarget; /* extra target string used by dynamic lights */
+	const char *pathtarget;
+	const char *deathtarget;
+	const char *combattarget;
+	const char *itemtarget; /* extra target string used by dynamic lights */
+	const char *healthtarget;
 	edict_t *target_ent;
 
 	float speed, accel, decel;

@@ -41,6 +41,7 @@
 {"deathtarget", FOFS(deathtarget), F_LRAWSTRING},
 {"killtarget", FOFS(killtarget), F_LRAWSTRING},
 {"combattarget", FOFS(combattarget), F_LRAWSTRING},
+{"healthtarget", FOFS(healthtarget), F_LRAWSTRING},
 {"message", FOFS(message), F_LSTRING},
 {"message2", FOFS(message2), F_LSTRING},
 {"team", FOFS(team), F_LSTRING},
