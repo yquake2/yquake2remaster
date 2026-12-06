@@ -798,10 +798,18 @@ trigger_push_touch(edict_t *self, edict_t *other, const cplane_t *plane /* unuse
 }
 
 /*
- * QUAKED trigger_push (.5 .5 .5) ? PUSH_ONCE
+ * QUAKED trigger_push (.5 .5 .5) ? PUSH_ONCE PUSH_PLUS SILENT START_OFF CLIP
+ *
  * Pushes the player
  *
  * "speed"		defaults to 1000
+ * "wait"		defaults to 10, requires PUSH_PLUS
+ *
+ * If targeted, it will toggle on and off when used.
+ *
+ * PUSH_PLUS - alternates between active and inactive periods using "wait"
+ * START_OFF - toggled trigger_push begins in off setting
+ * SILENT - doesn't make wind noise
  */
 static void
 trigger_effect(edict_t *self)
@@ -894,18 +902,6 @@ trigger_push_use(edict_t *self, edict_t *other /* unused */, edict_t *activator 
 	gi.linkentity(self);
 }
 
-/*
- * QUAKED trigger_push (.5 .5 .5) ? PUSH_ONCE PUSH_PLUS SILENT START_OFF CLIP
- * Pushes the player
- * "speed"		defaults to 1000
- * "wait"		defaults to 10, requires PUSH_PLUS
- *
- * If targeted, it will toggle on and off when used.
- *
- * PUSH_PLUS - alternates between active and inactive periods using "wait"
- * START_OFF - toggled trigger_push begins in off setting
- * SILENT - doesn't make wind noise
- */
 void
 SP_trigger_push(edict_t *self)
 {
@@ -1155,6 +1151,7 @@ trigger_gravity_use(edict_t *self, edict_t *other /* unused */, edict_t *activat
 
 /*
  * QUAKED trigger_gravity (.5 .5 .5) ?
+ *
  * Changes the touching entites gravity to
  * the value of "gravity".  1.0 is standard
  * gravity for the level.
