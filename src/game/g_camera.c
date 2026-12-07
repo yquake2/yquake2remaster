@@ -504,8 +504,6 @@ RemoteView_ClientPostFrame(edict_t *ent)
 void
 RemoteView_Begin(edict_t *ent, edict_t *viewent)
 {
-	(void)viewent;
-
 	if (!ent || !ent->client)
 	{
 		return;
