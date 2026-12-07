@@ -68,6 +68,7 @@ BSPX_LightGridSingleValue(const bspxlightgrid_t *grid, const lightstyle_t *light
 		//no hdr support
 		for (i = 0; i < 4; i++)
 		{
+			const float *rgb;
 			int j;
 
 			if (samp->map[i].style == ((byte)(~0u)))
@@ -75,9 +76,11 @@ BSPX_LightGridSingleValue(const bspxlightgrid_t *grid, const lightstyle_t *light
 				break;	//no more
 			}
 
+			rgb = lightstyles[samp->map[i].style].rgb;
+
 			for (j = 0; j < 3; j++)
 			{
-				res_diffuse[j] += samp->map[i].rgb[j] * lightstyles[samp->map[i].style].rgb[j] / 255.0;
+				res_diffuse[j] += samp->map[i].rgb[j] * rgb[j];
 			}
 		}
 	}
@@ -108,7 +111,8 @@ BSPX_LightGridValue(const bspxlightgrid_t *grid, const lightstyle_t *lightstyles
 		return;
 	}
 
-	VectorScale(res_diffuse, 1.0/s, res_diffuse);	//average the successful ones
+	/* average the successful ones, and bring the byte samples to 0..1 */
+	VectorScale(res_diffuse, 1.0f / (s * 255.0f), res_diffuse);
 }
 
 static int
