@@ -1,3 +1,5 @@
+Thread in fm load, sort entitities
+
 # Yamagi Quake II Remaster
 
 [![Coverity Scan](https://img.shields.io/coverity/scan/31780)](https://scan.coverity.com/projects/yquake2-yquake2remaster)
