@@ -3301,7 +3301,7 @@ SP_monster_soldier_x(edict_t *self)
 
 	self->s.modelindex = gi.modelindex("models/monsters/soldier/tris.md2");
 	monster_soldier_fix(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	VectorSet(self->mins, -16, -16, -24);
 	VectorSet(self->maxs, 16, 16, 32);
 	self->movetype = MOVETYPE_STEP;
@@ -3448,7 +3448,7 @@ SP_monster_soldier_h(edict_t *self)
 	}
 
 	self->s.modelindex = gi.modelindex("models/monsters/soldierh/tris.md2");
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	VectorSet(self->mins, -16, -16, -24);
 	VectorSet(self->maxs, 16, 16, 32);
 	self->movetype = MOVETYPE_STEP;

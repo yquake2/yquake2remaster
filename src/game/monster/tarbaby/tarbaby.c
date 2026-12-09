@@ -270,7 +270,7 @@ SP_monster_tarbaby(edict_t *self)
 	self->die = tarbaby_die;
 	self->pain = monster_dynamic_pain_noanim;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

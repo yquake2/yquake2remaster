@@ -999,6 +999,6 @@ SP_monster_mutant(edict_t *self)
 
 	self->monsterinfo.currentmove = &mutant_move_stand;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	walkmonster_start(self);
 }

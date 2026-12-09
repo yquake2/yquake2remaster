@@ -1169,7 +1169,7 @@ SP_monster_turret(edict_t *self)
 	self->monsterinfo.checkattack = turret_checkattack;
 
 	self->monsterinfo.aiflags |= AI_MANUAL_STEERING;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	self->gravity = 0;
 
 	VectorCopy(self->s.angles, self->offset);

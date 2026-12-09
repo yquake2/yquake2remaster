@@ -596,7 +596,7 @@ SP_monster_gladiator(edict_t *self)
 
 	gi.linkentity(self);
 	self->monsterinfo.currentmove = &gladiator_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	walkmonster_start(self);
 }

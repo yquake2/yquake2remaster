@@ -462,7 +462,7 @@ SP_monster_ogre(edict_t *self)
 	self->pain = ogre_pain;
 	self->die = ogre_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

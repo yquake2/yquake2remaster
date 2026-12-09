@@ -336,7 +336,7 @@ SP_monster_wizard(edict_t *self)
 	self->pain = wizard_pain;
 	self->die = wizard_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	flymonster_start(self);

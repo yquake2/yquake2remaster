@@ -516,7 +516,7 @@ SP_monster_enforcer(edict_t *self)
 	self->pain = enforcer_pain;
 	self->die = enforcer_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

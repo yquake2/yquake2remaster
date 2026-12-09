@@ -1166,7 +1166,7 @@ SP_monster_brain(edict_t *self)
 	gi.linkentity(self);
 
 	brain_stand(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	walkmonster_start(self);
 }

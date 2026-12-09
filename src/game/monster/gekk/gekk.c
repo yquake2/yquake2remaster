@@ -1927,7 +1927,7 @@ SP_monster_gekk(edict_t *self)
 
 	self->monsterinfo.currentmove = &gekk_move_stand;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	walkmonster_start(self);
 }
 

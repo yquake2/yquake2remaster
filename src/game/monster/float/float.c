@@ -852,7 +852,7 @@ SP_monster_floater(edict_t *self)
 		self->monsterinfo.currentmove = &floater_move_stand2;
 	}
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	flymonster_start(self);
 }

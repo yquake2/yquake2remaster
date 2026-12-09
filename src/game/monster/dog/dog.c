@@ -348,7 +348,7 @@ SP_monster_dog(edict_t *self)
 	self->pain = dog_pain;
 	self->die = dog_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

@@ -1544,7 +1544,7 @@ SP_monster_carrier(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &carrier_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	CarrierPrecache();
 

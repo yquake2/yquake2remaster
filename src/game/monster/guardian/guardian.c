@@ -674,7 +674,7 @@ SP_monster_guardian(edict_t *self)
 	self->health = 2500 * st.health_multiplier;
 	self->gib_health = -200;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	self->mass = 850;
 

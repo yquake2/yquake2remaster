@@ -945,7 +945,7 @@ SP_monster_supertank(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &supertank_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	if (self->spawnflags & SPAWNFLAG_SUPERTANK_POWERSHIELD)
 	{

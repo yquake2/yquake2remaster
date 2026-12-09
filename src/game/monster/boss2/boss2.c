@@ -919,7 +919,7 @@ SP_monster_boss2(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &boss2_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	flymonster_start(self);
 }

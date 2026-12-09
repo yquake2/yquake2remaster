@@ -34,7 +34,7 @@ SP_monster_alienship1(edict_t *self)
 
 	monster_dynamic_setinfo(self);
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	flymonster_start(self);

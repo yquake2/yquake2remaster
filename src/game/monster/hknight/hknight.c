@@ -514,7 +514,7 @@ SP_monster_hknight(edict_t *self)
 	self->pain = hknight_pain;
 	self->die = hknight_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

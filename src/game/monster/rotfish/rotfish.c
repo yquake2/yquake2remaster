@@ -233,7 +233,7 @@ SP_monster_rotfish(edict_t *self)
 	self->pain = rotfish_pain;
 	self->die = rotfish_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	swimmonster_start(self);

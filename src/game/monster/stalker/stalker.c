@@ -1485,7 +1485,7 @@ SP_monster_stalker(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &stalker_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	self->monsterinfo.aiflags |= AI_WALK_WALLS;
 

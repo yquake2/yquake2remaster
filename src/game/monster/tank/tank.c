@@ -1341,17 +1341,17 @@ SP_monster_tank(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &tank_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
 
 	if (strcmp(self->classname, "monster_tank_stand") == 0)
 	{
-		self->monsterinfo.scale = MODEL_SCALE * 1.5f;
+		self->monsterinfo.scale = MODEL_SCALE * 1.5f * ED_SpawnScale();
 		self->use = Use_Boss3;
 		self->think = tank_stand_think;
 		self->nextthink = level.time + FRAMETIME;
 	}
 	else
 	{
+		self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 		walkmonster_start(self);
 	}
 

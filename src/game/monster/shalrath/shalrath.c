@@ -374,7 +374,7 @@ SP_monster_shalrath(edict_t *self)
 	self->pain = shalrath_pain;
 	self->die = shalrath_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

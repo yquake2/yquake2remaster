@@ -808,7 +808,7 @@ SP_monster_berserk(edict_t *self)
 	self->monsterinfo.blocked = berserk_blocked;
 
 	self->monsterinfo.currentmove = &berserk_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	gi.linkentity(self);
 

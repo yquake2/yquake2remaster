@@ -993,7 +993,7 @@ SP_monster_flyer(edict_t *self)
 	gi.linkentity(self);
 
 	flyer_stand_int(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	flymonster_start(self);
 }
@@ -1053,7 +1053,7 @@ SP_monster_kamikaze(edict_t *self)
 	gi.linkentity(self);
 
 	flyer_stand_int(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	flymonster_start(self);
 }

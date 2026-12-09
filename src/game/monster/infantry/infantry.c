@@ -1141,7 +1141,7 @@ SP_monster_infantry(edict_t *self)
 	gi.linkentity(self);
 
 	infantry_stand(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	walkmonster_start(self);
 }

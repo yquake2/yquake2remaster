@@ -1330,6 +1330,7 @@ void fire_doppleganger(edict_t *ent, vec3_t start, vec3_t aimdir);
 
 /* g_spawn.c */
 gitem_t *GetDynamicItems(int *count);
+float ED_SpawnScale(void);
 void ED_CallSpawn(edict_t *ent);
 void DynamicResetSpawnModels(edict_t *self);
 char *ED_NewString(const char *string, qboolean raw, unsigned short tag);

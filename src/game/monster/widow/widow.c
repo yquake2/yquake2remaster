@@ -1908,7 +1908,7 @@ SP_monster_widow(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &widow_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	WidowPrecache();
 	WidowCalcSlots(self);

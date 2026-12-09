@@ -377,7 +377,7 @@ SP_monster_demon(edict_t *self)
 	self->pain = demon_pain;
 	self->die = demon_die;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

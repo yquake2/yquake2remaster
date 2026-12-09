@@ -879,7 +879,7 @@ SP_monster_boss5(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &boss5_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	self->monsterinfo.power_armor_type = POWER_ARMOR_SHIELD;
 	self->monsterinfo.power_armor_power = 400;

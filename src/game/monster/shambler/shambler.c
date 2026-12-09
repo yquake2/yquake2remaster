@@ -696,7 +696,7 @@ SP_monster_shambler(edict_t* self)
 	}
 
 	shambler_stand(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	walkmonster_start(self);
 }

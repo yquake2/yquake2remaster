@@ -83,6 +83,11 @@ static int nstaticentities;
 static void
 DynamicSpawnSetScale(edict_t *self)
 {
+	if (!st.scale[0])
+	{
+		st.scale[0] = 1;
+	}
+
 	/* copy to other parts if zero */
 	if (!st.scale[1])
 	{
@@ -94,8 +99,29 @@ DynamicSpawnSetScale(edict_t *self)
 		st.scale[2] = st.scale[0];
 	}
 
+	self->monsterinfo.scale = (
+		st.scale[0] + st.scale[1] + st.scale[2]
+	) / 3;
+
 	/* Copy to entity scale field */
 	VectorCopy(st.scale, self->rrs.scale);
+}
+
+float
+ED_SpawnScale(void)
+{
+	float scale;
+
+	scale = (
+		st.scale[0] + st.scale[1] + st.scale[2]
+	) / 3;
+
+	if (!scale)
+	{
+		scale = 1.0;
+	}
+
+	return scale;
 }
 
 /*
@@ -266,23 +292,15 @@ DynamicSpawnUpdate(edict_t *self, dynamicentity_t *data)
 		self->gib = DynamicSpawnGibFromName(self->gibtype);
 	}
 
-	/* has updated scale */
-	if (st.scale[0] || st.scale[1] || st.scale[2])
+	/* has no updated scale */
+	if (!st.scale[0] && !st.scale[1] && !st.scale[2])
 	{
-		DynamicSpawnSetScale(self);
+		VectorCopy(st.scale, self->rrs.scale);
 	}
-	else
-	{
-		VectorCopy(data->scale, self->rrs.scale);
-	}
+
+	DynamicSpawnSetScale(self);
 
 	self->rrs.alpha = 1.0;
-
-	self->monsterinfo.scale = (
-		data->scale[0] +
-		data->scale[1] +
-		data->scale[2]
-	) / 3;
 
 	self->monsterinfo.run_dist = data->run_speed;
 	self->monsterinfo.walk_dist = data->walk_speed;
@@ -606,14 +624,7 @@ ED_CallSpawn(edict_t *ent)
 	/* No dynamic description */
 	if (dyn_id < 0)
 	{
-		if (st.scale[0])
-		{
-			DynamicSpawnSetScale(ent);
-		}
-		else
-		{
-			VectorSet(ent->rrs.scale, 1.0, 1.0, 1.0);
-		}
+		DynamicSpawnSetScale(ent);
 	}
 
 	/* check item spawn functions */

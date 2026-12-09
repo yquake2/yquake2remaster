@@ -2023,7 +2023,7 @@ SP_monster_medic(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &medic_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	walkmonster_start(self);
 

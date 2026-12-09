@@ -585,7 +585,7 @@ SP_monster_kigrax(edict_t *self)
 	self->monsterinfo.melee = kigrax_melee;
 	self->monsterinfo.sight = kigrax_sight;
 	self->monsterinfo.search = kigrax_search;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	gi.linkentity(self);
 

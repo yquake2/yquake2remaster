@@ -541,7 +541,7 @@ SP_monster_badass(edict_t *self)
 	self->monsterinfo.sight = badass_sight;
 
 	gi.linkentity(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	walkmonster_start(self);
 	self->monsterinfo.currentmove = &badass_move_idle_closed;
 }

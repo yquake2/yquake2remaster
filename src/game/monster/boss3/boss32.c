@@ -1164,7 +1164,7 @@ SP_monster_makron(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &makron_move_sight;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	walkmonster_start(self);
 }

@@ -1005,7 +1005,7 @@ SP_monster_hover(edict_t *self)
 	gi.linkentity(self);
 
 	hover_stand(self);
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	flymonster_start(self);
 

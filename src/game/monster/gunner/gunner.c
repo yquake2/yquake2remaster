@@ -1374,7 +1374,7 @@ SP_monster_gunner(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &gunner_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	self->monsterinfo.blindfire = true;
 	walkmonster_start(self);
@@ -1443,7 +1443,7 @@ SP_monster_guncmdr(edict_t *self)
 	gi.linkentity(self);
 
 	self->monsterinfo.currentmove = &gunner_move_stand;
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	self->monsterinfo.blindfire = true;
 	walkmonster_start(self);

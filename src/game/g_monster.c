@@ -1990,8 +1990,6 @@ monster_get_scale(edict_t *self)
 static qboolean
 monster_start(edict_t *self)
 {
-	float scale;
-
 	if (!self)
 	{
 		return false;
@@ -2051,18 +2049,25 @@ monster_start(edict_t *self)
 
 	if (ai_model_scale->value > 0)
 	{
+		float scale;
+
 		scale = ai_model_scale->value;
 		VectorSet(self->rrs.scale, scale, scale, scale);
+		self->monsterinfo.scale *= scale;
 	}
 
-	scale = monster_get_scale(self);
-
 	/* non default scale */
-	if (scale != 1.0)
+	if (monster_get_scale(self) != self->monsterinfo.scale)
 	{
-		self->monsterinfo.scale *= scale;
-		self->mass *= scale;
+		VectorSet(self->rrs.scale,
+			self->monsterinfo.scale,
+			self->monsterinfo.scale,
+			self->monsterinfo.scale);
+	}
 
+	if (self->monsterinfo.scale != 1.0)
+	{
+		self->mass *= self->monsterinfo.scale;
 		monster_sync_scale_mins_maxs(self);
 	}
 

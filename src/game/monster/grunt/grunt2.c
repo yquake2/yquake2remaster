@@ -34,7 +34,7 @@ SP_monster_grunt2(edict_t *self)
 
 	monster_dynamic_setinfo(self);
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 	gi.linkentity(self);
 
 	walkmonster_start(self);

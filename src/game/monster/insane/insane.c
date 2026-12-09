@@ -994,7 +994,7 @@ SP_misc_insane(edict_t *self)
 
 	self->monsterinfo.currentmove = &insane_move_stand_normal;
 
-	self->monsterinfo.scale = MODEL_SCALE;
+	self->monsterinfo.scale = MODEL_SCALE * ED_SpawnScale();
 
 	if (self->spawnflags & SPAWNFLAG_INSANE_CRUCIFIED) /* Crucified ? */
 	{
