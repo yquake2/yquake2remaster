@@ -279,9 +279,9 @@ DynamicSpawnUpdate(edict_t *self, dynamicentity_t *data)
 	self->rrs.alpha = 1.0;
 
 	self->monsterinfo.scale = (
-		data->scale[0] +
-		data->scale[1] +
-		data->scale[2]
+		self->rrs.scale[0] +
+		self->rrs.scale[1] +
+		self->rrs.scale[2]
 	) / 3;
 
 	self->monsterinfo.run_dist = data->run_speed;
@@ -606,7 +606,7 @@ ED_CallSpawn(edict_t *ent)
 	/* No dynamic description */
 	if (dyn_id < 0)
 	{
-		if (st.scale[0])
+		if (st.scale[0] || st.scale[1] || st.scale[2])
 		{
 			DynamicSpawnSetScale(ent);
 		}

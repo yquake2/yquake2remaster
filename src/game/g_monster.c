@@ -1013,10 +1013,11 @@ M_FixStuckMonster(edict_t *self)
 
 	if (tr.startsolid)
 	{
-		gi.dprintf("%s: %s stuck in solid at %s\n",
+		gi.dprintf("%s: %s stuck in solid at %s with scale %.2f\n",
 				__func__,
 				self->classname,
-				vtos(self->s.origin));
+				vtos(self->s.origin),
+				(self->rrs.scale[0] + self->rrs.scale[1] + self->rrs.scale[2]) / 3.0);
 	}
 }
 
