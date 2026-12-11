@@ -185,6 +185,8 @@ SP_obj_material(edict_t *self)
 		self->takedamage = DAMAGE_YES;
 	}
 
+	monster_sync_scale_mins_maxs(self);
+
 	if (!(self->spawnflags & OBJ_STOPMOVE))
 	{
 		self->movetype = MOVETYPE_STEP;
@@ -1658,5 +1660,8 @@ SP_obj_fishhead2(edict_t *self)
 	self->movetype = MOVETYPE_NONE;
 	self->solid = SOLID_BBOX;
 	self->clipmask = MASK_MONSTERSOLID;
+
+	monster_sync_scale_mins_maxs(self);
+
 	gi.linkentity(self);
 }
