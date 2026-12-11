@@ -40,7 +40,7 @@ jobs:
         7z x -ir!"dhewm3-libs-master/i686-w64-mingw32/*" -xr!"dhewm3-libs-master/i686-w64-mingw32/share/*" dhewm3libs.zip
         # vulkan
         curl -o vulkan_headers.zip https://codeload.github.com/KhronosGroup/Vulkan-Headers/zip/refs/heads/master
-        unzip vulkan_headers.zip "Vulkan-Headers-master/include/**"
+        7z x vulkan_headers.zip "Vulkan-Headers-master/include/**"
         cp -rv Vulkan-Headers-master/include/* dhewm3-libs-master/i686-w64-mingw32/include/
     - name: Check out repository code
       uses: actions/checkout@v7
@@ -128,7 +128,7 @@ jobs:
         7z x -ir!"dhewm3-libs-master/x86_64-w64-mingw32/*" -xr!"dhewm3-libs-master/x86_64-w64-mingw32/share/*" dhewm3libs.zip
         # vulkan
         curl -o vulkan_headers.zip https://codeload.github.com/KhronosGroup/Vulkan-Headers/zip/refs/heads/master
-        unzip vulkan_headers.zip "Vulkan-Headers-master/include/**"
+        7z x vulkan_headers.zip "Vulkan-Headers-master/include/**"
         cp -rv Vulkan-Headers-master/include/* dhewm3-libs-master/x86_64-w64-mingw32/include/
     - name: Check out repository code
       uses: actions/checkout@v7
