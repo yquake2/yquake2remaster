@@ -2,11 +2,11 @@
 
 # ----
 
-CURLVER="8.23.0"
+CURLVER="8.24.0"
 OPENALSOFTVER="1.25.2"
-SDL3VER="3.4.20"
+SDL3VER="3.4.22"
 VULKANSDKVER="1.4.363.0"
-W64DEVKITVER="2.11.0"
+W64DEVKITVER="2.12.0"
 
 # ----
 
@@ -71,7 +71,12 @@ if [ $? -ne 0 ] ; then
 	error "Couldn't download openal-soft"
 fi
 cd $WRKDIR/buildenv/dep
-unzip $WRKDIR/download/openal-soft.zip
+command -v 7z >/dev/null
+if [ $? -eq 0 ] ; then
+	7z x $WRKDIR/download/openal-soft.zip
+else
+	unzip $WRKDIR/download/openal-soft.zip
+fi
 cd -
 mv $WRKDIR/buildenv/dep/openal-soft-$OPENALSOFTVER-bin $WRKDIR/buildenv/dep/openal-soft
 

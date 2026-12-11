@@ -197,8 +197,9 @@ CL_RequestNextDownload(void)
 					{
 						/* not an alias model */
 						FS_FreeFile(precache_model);
-						precache_model = 0;
+						precache_model = NULL;
 						precache_model_skin = 0;
+
 						precache_check++;
 						continue;
 					}
@@ -207,9 +208,12 @@ CL_RequestNextDownload(void)
 
 					if (LittleLong(pheader->version) != ALIAS_VERSION)
 					{
-						precache_check++;
+						FS_FreeFile(precache_model);
+						precache_model = NULL;
 						precache_model_skin = 0;
-						continue; /* couldn't load it */
+
+						precache_check++;
+						continue;
 					}
 				}
 
@@ -231,7 +235,7 @@ CL_RequestNextDownload(void)
 				if (precache_model)
 				{
 					FS_FreeFile(precache_model);
-					precache_model = 0;
+					precache_model = NULL;
 				}
 
 				precache_model_skin = 0;
