@@ -231,6 +231,8 @@ void Info_Print(const char *s);
 #define PROTOCOL_R97_VERSION 34
 /* Heretic 2 Release Demos */
 #define PROTOCOL_H2DEMO_VERSION 51
+#define H2_REMOTE_ID_NONE (-1)
+#define H2_FM_NODE_NO_DRAW 0x10
 /* ReRelease demo files */
 #define PROTOCOL_RR22_VERSION 2022
 /* ReRelease network protocol */
