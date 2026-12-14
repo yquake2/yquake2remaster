@@ -919,6 +919,8 @@ extern void fd_secret_move1 (edict_t *);
 extern void fd_secret_move3 (edict_t *);
 extern void fd_secret_move5 (edict_t *);
 extern void fd_secret_move6 (edict_t *);
+extern void plat2_hit_bottom (edict_t *);
+extern void plat2_hit_top (edict_t *);
 extern void plat_go_up (edict_t *);
 extern void plat_hit_bottom (edict_t *);
 extern void plat_hit_top (edict_t *);

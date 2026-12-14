@@ -1088,6 +1088,8 @@ static const fnlist_entry_t fnentries_mv_end[] =
 	{"fd_secret_move3", (byte *)fd_secret_move3},
 	{"fd_secret_move5", (byte *)fd_secret_move5},
 	{"fd_secret_move6", (byte *)fd_secret_move6},
+	{"plat2_hit_bottom", (byte *)plat2_hit_bottom},
+	{"plat2_hit_top", (byte *)plat2_hit_top},
 	{"plat_go_up", (byte *)plat_go_up},
 	{"plat_hit_bottom", (byte *)plat_hit_bottom},
 	{"plat_hit_top", (byte *)plat_hit_top},
