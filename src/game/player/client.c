@@ -30,22 +30,9 @@
 
 static edict_t *pm_passent;
 
-/*
- * The ugly as hell coop spawnpoint fixup function.
- * While coop was planed by id, it wasn't part of
- * the initial release and added later with patch
- * to version 2.00. The spawnpoints in some maps
- * were SNAFU, some have wrong targets and some
- * no name at all. Fix this by matching the coop
- * spawnpoint target names to the nearest named
- * single player spot.
- */
 void
-SP_FixCoopSpots(edict_t *self)
+SP_FixXatrixCoopSpots(edict_t *self)
 {
-	edict_t *spot;
-	vec3_t d;
-
 	if (!self)
 	{
 		return;
@@ -66,6 +53,28 @@ SP_FixCoopSpots(edict_t *self)
 			self = NULL;
 			return;
 		}
+	}
+}
+
+/*
+ * The ugly as hell coop spawnpoint fixup function.
+ * While coop was planed by id, it wasn't part of
+ * the initial release and added later with patch
+ * to version 2.00. The spawnpoints in some maps
+ * were SNAFU, some have wrong targets and some
+ * no name at all. Fix this by matching the coop
+ * spawnpoint target names to the nearest named
+ * single player spot.
+ */
+void
+SP_FixCoopSpots(edict_t *self)
+{
+	edict_t *spot;
+	vec3_t d;
+
+	if (!self)
+	{
+		return;
 	}
 
 	spot = NULL;
@@ -227,7 +236,7 @@ SP_info_player_start(edict_t *self)
 	}
 
 	/* Fix coop spawn points */
-	SP_FixCoopSpots(self);
+	SP_FixXatrixCoopSpots(self);
 }
 
 /*
