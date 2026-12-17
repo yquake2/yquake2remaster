@@ -119,7 +119,6 @@ DynamicResetSpawnModels(edict_t *self)
 void
 DynamicSpawnRemoveUnexistedModels(edict_t *self)
 {
-	const dmdxframegroup_t * frames;
 	int num;
 
 	if (self->s.modelindex &&

@@ -1870,6 +1870,7 @@ SP_trigger_coop_relay(edict_t *self)
 
 /*
  * QUAKED trigger_fogdensity (.5 .5 .5) ?
+ *
  * Heretic 2: Sets r_fog_density
  *
  * target: Fog density (.01 - .0001)
@@ -1886,7 +1887,7 @@ trigger_fogdensity_touch(edict_t *self, edict_t *other, const cplane_t *plane /*
 		return;
 	}
 
-	density = (float)strtod(self->target, (char **)NULL) * 10;
+	density = (float)strtod(self->target, (char **)NULL) * 100;
 	other->client->pers.wanted_fog[0] = density;
 	other->client->pers.wanted_fog[4] = 1.0;
 	for (i = 0; i < 3; i++)
