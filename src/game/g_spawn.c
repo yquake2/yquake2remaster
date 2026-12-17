@@ -116,6 +116,34 @@ DynamicResetSpawnModels(edict_t *self)
 	self->s.modelindex3 = 0;
 }
 
+void
+DynamicSpawnRemoveUnexistedModels(edict_t *self)
+{
+	const dmdxframegroup_t * frames;
+	int num;
+
+	if (self->s.modelindex &&
+		(!gi.GetModelInfo(self->s.modelindex, &num, NULL, NULL) ||
+		 !num))
+	{
+		self->s.modelindex = 0;
+	}
+
+	if (self->s.modelindex2 &&
+		(!gi.GetModelInfo(self->s.modelindex2, &num, NULL, NULL) ||
+		 !num))
+	{
+		self->s.modelindex2 = 0;
+	}
+
+	if (self->s.modelindex3 &&
+		(!gi.GetModelInfo(self->s.modelindex3, &num, NULL, NULL) ||
+		 !num))
+	{
+		self->s.modelindex3 = 0;
+	}
+}
+
 static gibtype_t
 DynamicSpawnGibFromName(const char *gib_type)
 {

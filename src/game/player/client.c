@@ -50,7 +50,6 @@ SP_FixXatrixCoopSpots(edict_t *self)
 		if (self->s.number == 292)
 		{
 			G_FreeEdict(self);
-			self = NULL;
 			return;
 		}
 	}
@@ -233,6 +232,11 @@ SP_info_player_start(edict_t *self)
 		/* invoke one of our gross, ugly, disgusting hacks */
 		self->think = SP_CreateCoopSpots;
 		self->nextthink = level.time + FRAMETIME;
+	}
+
+	if (!coop->value)
+	{
+		return;
 	}
 
 	/* Fix coop spawn points */

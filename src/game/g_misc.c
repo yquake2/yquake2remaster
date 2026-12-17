@@ -3431,6 +3431,7 @@ SP_misc_teleporter(edict_t *ent)
 	edict_t *trig;
 
 	gi.setmodel(ent, "models/objects/dmspot/tris.md2");
+	DynamicSpawnRemoveUnexistedModels(ent);
 	ent->s.skinnum = 1;
 	if (level.is_n64 || ent->spawnflags & SPAWNFLAG_TEMEPORTER_N64_EFFECT)
 	{
@@ -3486,6 +3487,7 @@ SP_misc_teleporter_dest(edict_t *ent)
 	}
 
 	gi.setmodel(ent, "models/objects/dmspot/tris.md2");
+	DynamicSpawnRemoveUnexistedModels(ent);
 	ent->s.skinnum = 0;
 	ent->solid = SOLID_BBOX;
 	VectorSet(ent->mins, -32, -32, -24);
