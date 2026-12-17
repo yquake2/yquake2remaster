@@ -75,6 +75,7 @@ static const char *svc_strings[] = {
 
 	/* Heretic 2 */
 	"svc_levelmsg_centerprint",
+	"svc_captionprint",
 	"svc_changecdtrack",
 	"svc_framenum",
 };
@@ -2906,6 +2907,7 @@ CL_ParseServerMessage(void)
 
 			/* Heretic 2 */
 			case svc_levelmsg_centerprint:
+			case svc_captionprint: /* subtitles */
 				{
 					const char *sound = NULL;
 

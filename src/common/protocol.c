@@ -506,7 +506,7 @@ P_CmdConvert(int cmd, int protocol)
 			-1, /* svc_gamemsg_centerprint */
 			-1, /* svc_gamemsgvar_centerprint */
 			svc_levelmsg_centerprint,
-			-1, /* svc_captionprint */
+			svc_captionprint,
 			-1, /* svc_obituary */
 			svc_download,
 			svc_playerinfo,
