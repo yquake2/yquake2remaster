@@ -1494,6 +1494,10 @@ typedef struct
 	pmove_state_t pmove;        /* for prediction */
 
 	vec3_t viewangles;          /* for fixed views */
+	vec3_t remote_viewangles;
+	vec3_t remote_vieworigin;
+	int remote_id;
+	short viewheight;
 	vec3_t viewoffset;          /* add to pmovestate->origin */
 	vec3_t kick_angles;         /* add to view direction to get render angles */
 								/* set by weapon kicks, pain effects, etc */
