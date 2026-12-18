@@ -973,6 +973,54 @@ CL_CalcViewValues(void)
 		}
 	}
 
+	if (cls.serverProtocol == PROTOCOL_H2DEMO_VERSION && frame->valid &&
+		ps->remote_id != H2_REMOTE_ID_NONE)
+	{
+		const player_xstate_t *remote_ops = ops;
+
+		if (ps->remote_id != ops->remote_id)
+		{
+			remote_ops = ps;
+		}
+
+		for (i = 0; i < 3; i++)
+		{
+			cl.refdef.vieworg[i] = (remote_ops->remote_vieworigin[i] +
+				(ps->remote_vieworigin[i] - remote_ops->remote_vieworigin[i]) *
+				lerp) * 0.125f;
+			cl.refdef.viewangles[i] = LerpAngle(remote_ops->remote_viewangles[i],
+				ps->remote_viewangles[i], lerp);
+		}
+	}
+	else if (cls.serverProtocol == PROTOCOL_H2DEMO_VERSION && frame->valid)
+	{
+		static const vec3_t camera_mins = {-3.0f, -3.0f, -3.0f};
+		static const vec3_t camera_maxs = {3.0f, 3.0f, 3.0f};
+		vec3_t player_origin, forward, up, focus, camera;
+		float viewheight;
+		trace_t trace;
+
+		for (i = 0; i < 3; i++)
+		{
+			player_origin[i] = (oldframe->origin[i] +
+				(frame->origin[i] - oldframe->origin[i]) * lerp) * 0.125f;
+		}
+
+		viewheight = ops->viewheight + (ps->viewheight - ops->viewheight) * lerp;
+		AngleVectors(cl.refdef.viewangles, forward, NULL, up);
+		VectorMA(player_origin, viewheight + 16.0f, up, focus);
+		VectorMA(focus, -126.0f, forward, camera);
+
+		trace = CM_BoxTrace(focus, camera, camera_mins, camera_maxs, 0,
+			MASK_SOLID);
+		if (trace.fraction < 1.0f)
+		{
+			VectorCopy(trace.endpos, camera);
+		}
+
+		VectorCopy(camera, cl.refdef.vieworg);
+	}
+
 	AngleVectors(cl.refdef.viewangles, cl.v_forward, cl.v_right, cl.v_up);
 
 	/* interpolate field of view */
