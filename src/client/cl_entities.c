@@ -399,7 +399,11 @@ CL_AddPacketEntities(const frame_t *frame)
 
 		if (s1->number == cl.playernum + 1)
 		{
-			ent.flags |= RF_VIEWERMODEL;
+			/* Player model */
+			if (cls.serverProtocol != PROTOCOL_H2DEMO_VERSION)
+			{
+				ent.flags |= RF_VIEWERMODEL;
+			}
 
 			if (effects & EF_FLAG1)
 			{
@@ -421,7 +425,10 @@ CL_AddPacketEntities(const frame_t *frame)
 				V_AddLight(ent.origin, 225, -1.0f, -1.0f, -1.0f);
 			}
 
-			continue;
+			if (cls.serverProtocol != PROTOCOL_H2DEMO_VERSION)
+			{
+				continue;
+			}
 		}
 
 		/* if set to invisible, skip */
