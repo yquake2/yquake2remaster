@@ -207,13 +207,12 @@ R_CombineBlendWithFog(float *v_blend, qboolean native_fog)
 	{
 		float fog_density;
 
-		fog_density = r_newrefdef.fog.density * 10;
-
-		v_blend[3]  += fog_density;
+		fog_density = Q_min(r_newrefdef.fog.density * 10, 0.5);
 
 		v_blend[0] += (r_newrefdef.fog.red / 255.0) * fog_density;
 		v_blend[1] += (r_newrefdef.fog.green / 255.0) * fog_density;
 		v_blend[2] += (r_newrefdef.fog.blue / 255.0) * fog_density;
+		v_blend[3] += fog_density;
 	}
 
 	/* height fog */
