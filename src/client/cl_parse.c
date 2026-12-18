@@ -1043,7 +1043,18 @@ CL_ParsePlayerstateGetFlags(int protocol)
 	}
 
 	flags = (unsigned short)flag_short;
-	if (cls.serverProtocol != PROTOCOL_Q2TEST_VERSION && flags & PS_MOREBITS)
+	if (cls.serverProtocol == PROTOCOL_H2DEMO_VERSION)
+	{
+		/* Heretic 2 Demo always has 3 mask bytes of future flags, instead direct flgs usage */
+		flag_short = MSG_ReadByte(&net_message);
+		if (flag_short == -1)
+		{
+			Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
+		}
+
+		flags |= (unsigned short)flag_short << 16;
+	}
+	else if (cls.serverProtocol != PROTOCOL_Q2TEST_VERSION && flags & PS_MOREBITS)
 	{
 		flag_short = MSG_ReadShort(&net_message);
 		if (flag_short == -1)
