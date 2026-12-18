@@ -318,6 +318,602 @@ CL_ParseEntityBits(uint64_t *bits)
 	}
 }
 
+typedef struct
+{
+	const char *name;
+	byte argument_size;
+} h2_effect_t;
+
+static const h2_effect_t h2_effects[] = {
+	{ "FX_REMOVE_EFFECTS", 2 },
+	{ "FX_TEST", 0 },
+	{ "FX_EXPLOSION1", 0 },
+	{ "FX_EXPLOSION2", 0 },
+	{ "FX_SPLASH", 1 },
+	{ "FX_GIB_TRAIL", 0 },
+	{ "FX_BLOOD", 3 },
+	{ "FX_BLOOD_TRAIL", 1 },
+	{ "FX_LINKEDBLOOD", 2 },
+	{ "FX_SPARKS", 1 },
+	{ "FX_PLAYER_TELEPORT_IN", 0 },
+	{ "FX_PICKUP_HEALTH", 0 },
+	{ "FX_PICKUP_WEAPON", 1 },
+	{ "FX_PICKUP_DEFENSE", 1 },
+	{ "FX_PICKUP_PUZZLE", 7 },
+	{ "FX_PICKUP_AMMO", 1 },
+	{ "FX_WEAPON_FLYINGFIST", 4 },
+	{ "FX_WEAPON_FLYINGFISTEXPLODE", 1 },
+	{ "FX_SPELL_BLUERING", 0 },
+	{ "FX_SPELL_METEORBARRIER", 0 },
+	{ "FX_SPELL_METEORBARRIER1", 0 },
+	{ "FX_SPELL_METEORBARRIER2", 0 },
+	{ "FX_SPELL_METEORBARRIER3", 0 },
+	{ "FX_SPELL_METEORBARRIER_TRAVEL", 0 },
+	{ "FX_SPELL_METEORBARRIEREXPLODE", 1 },
+	{ "FX_SPELL_LIGHTNINGSHIELD", 0 },
+	{ "FX_WEAPON_SPHERE", 2 },
+	{ "FX_WEAPON_SPHEREGLOWBALLS", 2 },
+	{ "FX_WEAPON_SPHEREEXPLODE", 2 },
+	{ "FX_WEAPON_SPHEREPOWER", 4 },
+	{ "FX_WEAPON_SPHEREPLAYEREXPLODE", 2 },
+	{ "FX_WEAPON_MAGICMISSILE", 4 },
+	{ "FX_WEAPON_MAGICMISSILEEXPLODE", 1 },
+	{ "FX_WEAPON_BLAST", 14 },
+	{ "FX_WEAPON_REDRAINMISSILE", 4 },
+	{ "FX_WEAPON_REDRAIN", 0 },
+	{ "FX_WEAPON_REDRAINGLOW", 1 },
+	{ "FX_WEAPON_MACEBALL", 0 },
+	{ "FX_WEAPON_MACEBALLBOUNCE", 1 },
+	{ "FX_WEAPON_MACEBALLEXPLODE", 1 },
+	{ "FX_WEAPON_PHOENIXMISSILE", 4 },
+	{ "FX_WEAPON_PHOENIXEXPLODE", 5 },
+	{ "FX_SPELL_MORPHMISSILE", 2 },
+	{ "FX_SPELL_MORPHMISSILE_INITIAL", 13 },
+	{ "FX_SPELL_MORPHEXPLODE", 1 },
+	{ "FX_WEAPON_FIREWAVE", 4 },
+	{ "FX_WEAPON_FIREWAVEWORM", 4 },
+	{ "FX_WEAPON_FIREBURST", 4 },
+	{ "FX_WEAPON_RIPPEREXPLODE", 23 },
+	{ "FX_WATER_ENTRYSPLASH", 2 },
+	{ "FX_WATER_RIPPLES", 0 },
+	{ "FX_WATER_WAKE", 9 },
+	{ "FX_BUBBLER", 1 },
+	{ "FX_SCORCHMARK", 1 },
+	{ "FX_DEBRIS", 4 },
+	{ "FX_FLESH_DEBRIS", 3 },
+	{ "FX_SHADOW", 4 },
+	{ "FX_ANIMATE", 9 },
+	{ "FX_FOUNTAIN", 9 },
+	{ "FX_WATERFALLBASE", 3 },
+	{ "FX_DRIPPER", 2 },
+	{ "FX_MIST", 1 },
+	{ "FX_PLAGUEMIST", 7 },
+	{ "FX_PLAGUEMISTEXPLODE", 1 },
+	{ "FX_SPELLHANDS", 1 },
+	{ "FX_LENSFLARE", 7 },
+	{ "FX_STAFF", 2 },
+	{ "FX_SPOO", 0 },
+	{ "FX_HALO", 0 },
+	{ "FX_REMOTE_CAMERA", 2 },
+	{ "FX_WEAPON_HELLBOLT", 4 },
+	{ "FX_WEAPON_HELLBOLTEXPLODE", 1 },
+	{ "FX_WEAPON_HELLSTAFF_POWER", 5 },
+	{ "FX_WEAPON_HELLSTAFF_POWER_BURN", 4 },
+	{ "FX_SPELL_CHANGE", 2 },
+	{ "FX_STAFF_CREATE", 0 },
+	{ "FX_STAFF_CREATEPOOF", 0 },
+	{ "FX_STAFF_REMOVE", 0 },
+	{ "FX_DUST_PUFF", 0 },
+	{ "FX_FIRE", 1 },
+	{ "FX_SOUND", 4 },
+	{ "FX_PICKUP", 0 },
+	{ "FX_HITPUFF", 2 },
+	{ "FX_DUST", 3 },
+	{ "FX_ENVSMOKE", 5 },
+	{ "FX_SPOO_SPLAT", 1 },
+	{ "FX_BODYPART", 7 },
+	{ "FX_PLAYER_TELEPORT_OUT", 0 },
+	{ "FX_PLAYER_PERSISTANT", 0 },
+	{ "FX_PLAYER_TORCH", 0 },
+	{ "FX_TOME_OF_POWER", 0 },
+	{ "FX_FIRE_ON_ENTITY", 3 },
+	{ "FX_FLAREUP", 0 },
+	{ "FX_SHRINE_PLAYER", 1 },
+	{ "FX_SHRINE_MANA", 0 },
+	{ "FX_SHRINE_LUNGS", 0 },
+	{ "FX_SHRINE_LIGHT", 0 },
+	{ "FX_SHRINE_REFLECT", 0 },
+	{ "FX_SHRINE_ARMOR", 0 },
+	{ "FX_SHRINE_HEALTH", 0 },
+	{ "FX_SHRINE_STAFF", 0 },
+	{ "FX_SHRINE_GHOST", 0 },
+	{ "FX_SHRINE_SPEED", 0 },
+	{ "FX_SHRINE_POWERUP", 0 },
+	{ "FX_ROPE", 23 },
+	{ "FX_FIREHANDS", 1 },
+	{ "FX_SHRINE_BALL", 2 },
+	{ "FX_SHRINE_BALL_EXPLODE", 2 },
+	{ "FX_OGLE_HITPUFF", 6 },
+	{ "FX_HP_MISSILE", 7 },
+	{ "FX_I_EFFECTS", 7 },
+	{ "FX_CHICKEN_EXPLODE", 0 },
+	{ "FX_FLAMETHROWER", 5 },
+	{ "FX_TELEPORT_PAD", 0 },
+	{ "FX_QUAKE", 3 },
+	{ "FX_LIGHTNING", 8 },
+	{ "FX_POWER_LIGHTNING", 7 },
+	{ "FX_BUBBLE", 0 },
+	{ "FX_TPORTSMOKE", 0 },
+	{ "FX_WATER_PARTICLES", 0 },
+	{ "FX_M_EFFECTS", 7 },
+	{ "FX_HP_STAFF", 3 },
+	{ "FX_WATER_BUBBLE", 0 },
+	{ "FX_MAGIC_PORTAL", 8 },
+	{ "FX_TB_EFFECTS", 7 },
+	{ "FX_TEST_BBOX", 12 },
+	{ "FX_THROWWEAPON", 7 },
+	{ "FX_SSITHRA_ARROW", 7 },
+	{ "FX_PE_SPELL", 7 },
+	{ "FX_LIGHTNING_HIT", 4 },
+	{ "FX_FOOTSTEP", 0 },
+	{ "FX_FALLSHORT", 0 },
+	{ "FX_WEAPON_STAFF_STRIKE", 2 },
+	{ "FX_ARMOR_HIT", 1 },
+	{ "FX_BARREL_EXPLODE", 0 },
+	{ "FX_CWATCHER", 7 },
+	{ "FX_CORPSE_REMOVE", 0 },
+	{ "FX_SHOW_LEADER", 0 },
+	{ "FX_TORNADO", 0 },
+	{ "FX_TORNADO_BALL", 0 },
+	{ "FX_TORNADO_BALL_EXPLODE", 0 },
+	{ "FX_FOOT_TRAIL", 0 },
+	{ "FX_BLOCK_SPARKS", 1 },
+	{ "FX_CROSSHAIR", 0 },
+	{ "FX_COMPASS", 0 },
+};
+
+static uint64_t h2_logged_unsupported_effects[3];
+extern void CL_ExplosionParticles(const vec3_t org);
+extern void CL_TeleportParticles(const vec3_t org);
+
+static qboolean
+H2_SkipEffectArguments(sizebuf_t *message, int bytes)
+{
+	if (bytes < 0 || bytes > message->cursize - message->readcount)
+	{
+		Com_Error(ERR_DROP, "%s: truncated H2 effect arguments", __func__);
+		return false;
+	}
+
+	message->readcount += bytes;
+	return true;
+}
+
+static void
+CL_ParseH2ClientEffects(sizebuf_t *message)
+{
+	int count = MSG_ReadByte(message);
+	int i;
+
+	if (count < 0 || count > 128)
+	{
+		Com_Error(ERR_DROP, "%s: invalid H2 effect count %d", __func__, count);
+		return;
+	}
+
+	for (i = 0; i < count; i++)
+	{
+		const int effect_low = MSG_ReadByte(message);
+		const int effect_high = MSG_ReadByte(message);
+		int effect;
+		int flags = 0;
+		int event_id;
+		vec3_t origin = {0.0f, 0.0f, 0.0f};
+		vec3_t direction = {0.0f, 0.0f, 1.0f};
+		const char *name;
+
+		if (effect_low < 0 || effect_high < 0)
+		{
+			Com_Error(ERR_DROP, "%s: truncated H2 effect id", __func__);
+			return;
+		}
+		effect = effect_low | (effect_high << 8);
+
+		if (effect & 0x4000)
+		{
+			event_id = MSG_ReadByte(message);
+			effect &= ~0x4000;
+			if (event_id < 0)
+			{
+				Com_Error(ERR_DROP, "%s: truncated H2 effect event id", __func__);
+				return;
+			}
+		}
+
+		if (effect & 0x8000)
+		{
+			flags = MSG_ReadByte(message);
+			effect &= ~0x8000;
+			if (flags < 0)
+			{
+				Com_Error(ERR_DROP, "%s: truncated H2 effect flags", __func__);
+				return;
+			}
+		}
+
+		if (flags & 0x0a)
+		{
+			const int owner = (flags & 0x04) ? MSG_ReadShort(message) :
+				MSG_ReadByte(message);
+			if (owner < 0)
+			{
+				Com_Error(ERR_DROP, "%s: truncated H2 effect owner", __func__);
+				return;
+			}
+		}
+
+		if (!(flags & 0x01))
+		{
+			MSG_ReadPos(message, origin, cls.serverProtocol);
+		}
+
+		if (message->readcount > message->cursize)
+		{
+			Com_Error(ERR_DROP, "%s: truncated H2 effect origin", __func__);
+			return;
+		}
+
+		if (effect < 0 || effect >= ARRLEN(h2_effects))
+		{
+			Com_Error(ERR_DROP, "%s: unsupported H2 effect id %d; cannot decode payload",
+				__func__, effect);
+			return;
+		}
+
+		if (!H2_SkipEffectArguments(message, h2_effects[effect].argument_size))
+		{
+			return;
+		}
+
+		name = h2_effects[effect].name;
+		switch (effect)
+		{
+			case 2:
+			case 3:
+			case 134:
+				CL_ExplosionParticles(origin);
+				break;
+			case 5:
+			case 6:
+			case 7:
+			case 8:
+				CL_ParticleEffect(origin, direction, 0xff2020ff, 0xff8020ff, 16);
+				break;
+			case 82:
+			case 9:
+			case 142:
+			case 133:
+				CL_ParticleEffect(origin, direction, 0xffffff00, 0xffffa000, 16);
+				break;
+			case 10:
+			case 87:
+			case 113:
+			case 118:
+				CL_TeleportParticles(origin);
+				break;
+			case 4:
+			case 49:
+			case 52:
+			case 117:
+			case 119:
+			case 122:
+				CL_ParticleEffect(origin, direction, 0xffa06040, 0xffe0c080, 12);
+				break;
+			default:
+				if (!(h2_logged_unsupported_effects[effect >> 6] &
+					(1ULL << (effect & 63))))
+				{
+					h2_logged_unsupported_effects[effect >> 6] |=
+						1ULL << (effect & 63);
+					Com_Printf("Heretic II demo: decoded %s; no Quake II visual analogue\n",
+						name);
+				}
+				break;
+		}
+
+		if (message->readcount > message->cursize)
+		{
+			Com_Error(ERR_DROP, "%s: malformed H2 effect %s", __func__, name);
+			return;
+		}
+	}
+}
+
+static void
+CL_ParseH2SizedEffects(void)
+{
+	sizebuf_t effects;
+	int size = MSG_ReadShort(&net_message);
+
+	if (size < 0 || size > net_message.cursize - net_message.readcount)
+	{
+		Com_Error(ERR_DROP, "%s: invalid H2 effect block size %d", __func__, size);
+		return;
+	}
+
+	effects.data = net_message.data + net_message.readcount;
+	effects.maxsize = size;
+	effects.cursize = size;
+	effects.readcount = 0;
+
+	CL_ParseH2ClientEffects(&effects);
+
+	if (effects.readcount > effects.cursize)
+	{
+		Com_Error(ERR_DROP, "%s: H2 effect block overread", __func__);
+		return;
+	}
+
+	if (effects.readcount != effects.cursize)
+	{
+		Com_Printf("Heretic II demo: skipped %d trailing bytes in a sized client-effect block\n",
+			effects.cursize - effects.readcount);
+	}
+
+	net_message.readcount += size;
+}
+
+static qboolean
+H2_SkipEntityBytes(int count)
+{
+	if (count < 0 || count > net_message.cursize - net_message.readcount)
+	{
+		Com_Error(ERR_DROP, "%s: truncated Heretic II entity data", __func__);
+		return false;
+	}
+	net_message.readcount += count;
+	return true;
+}
+
+static qboolean
+H2_ReadClientEffects(void)
+{
+	int count = MSG_ReadByte(&net_message);
+	int size;
+
+	if (count < 0)
+	{
+		Com_Error(ERR_DROP, "%s: truncated Heretic II entity effects", __func__);
+		return false;
+	}
+	if (count & 0x80)
+	{
+		count &= ~0x80;
+		size = MSG_ReadShort(&net_message);
+	}
+	else
+	{
+		size = MSG_ReadByte(&net_message);
+	}
+	if (count == 0)
+		return true;
+	if (size <= 0)
+	{
+		Com_Error(ERR_DROP, "%s: invalid Heretic II entity effects length", __func__);
+		return false;
+	}
+	return H2_SkipEntityBytes(size);
+}
+
+#define H2_FM_NODE_NO_DRAW 0x10
+
+static qboolean
+H2_ReadFlexModelInfo(entity_xstate_t *state)
+{
+	int usage = MSG_ReadByte(&net_message);
+	int i;
+
+	if (usage < 0)
+	{
+		Com_Error(ERR_DROP, "%s: truncated Heretic II FlexModel state", __func__);
+		return false;
+	}
+	if (usage & 0x80)
+	{
+		const int high = MSG_ReadByte(&net_message);
+		if (high < 0)
+		{
+			Com_Error(ERR_DROP, "%s: truncated Heretic II FlexModel state", __func__);
+			return false;
+		}
+		usage += high << 8;
+	}
+	for (i = 1; i < 16; i++)
+	{
+		const int bit = i < 8 ? i - 1 : i;
+		int fields, j;
+
+		if (!(usage & (1 << bit)))
+			continue;
+		fields = MSG_ReadByte(&net_message);
+		if (fields < 0)
+		{
+			Com_Error(ERR_DROP, "%s: truncated Heretic II FlexModel node", __func__);
+			return false;
+		}
+		for (j = 0; j < 8; j++)
+		{
+			if (fields & (1 << j))
+			{
+				if (j == 6)
+				{
+					const int node_flags = MSG_ReadByte(&net_message);
+
+					if (node_flags < 0)
+					{
+						Com_Error(ERR_DROP, "%s: truncated Heretic II FlexModel node flags", __func__);
+						return false;
+					}
+
+					if (node_flags & H2_FM_NODE_NO_DRAW)
+						state->rr_mesh |= 1u << i;
+					else
+						state->rr_mesh &= ~(1u << i);
+				}
+				else if (!H2_SkipEntityBytes(1))
+				{
+					return false;
+				}
+			}
+		}
+	}
+	return net_message.readcount <= net_message.cursize;
+}
+
+static qboolean
+H2_ReadJoints(void)
+{
+	int flags;
+
+	do
+	{
+		flags = MSG_ReadByte(&net_message);
+		if (flags < 0)
+		{
+			Com_Error(ERR_DROP, "%s: truncated Heretic II joint data", __func__);
+			return false;
+		}
+		if (flags)
+		{
+			if (MSG_ReadByte(&net_message) < 0)
+			{
+				Com_Error(ERR_DROP, "%s: truncated Heretic II joint index", __func__);
+				return false;
+			}
+			if (!H2_SkipEntityBytes(((flags & 1) != 0) +
+				((flags & 2) != 0) + ((flags & 4) != 0)))
+				return false;
+		}
+	} while (flags);
+	return true;
+}
+
+static void
+CL_ParseH2Delta(const entity_xstate_t *from, entity_xstate_t *to,
+	int number, uint64_t bits)
+{
+	int i;
+
+	if (from)
+		*to = *from;
+	else
+	{
+		memset(to, 0, sizeof(*to));
+		to->scale[0] = to->scale[1] = to->scale[2] = 1.0f;
+	}
+	to->number = number;
+
+	if (bits & (1ULL << 22))
+	{
+		to->modelindex = MSG_ReadByte(&net_message);
+		if (to->modelindex == QII97_PLAYER_MODEL)
+			to->modelindex = CUSTOM_PLAYER_MODEL;
+	}
+	if (bits & (1ULL << 31))
+		H2_SkipEntityBytes(6);
+	if (bits & (1ULL << 0))
+		to->frame = MSG_ReadByte(&net_message);
+	if (bits & (1ULL << 1))
+		to->frame = MSG_ReadShort(&net_message);
+	if (bits & (1ULL << 20) || bits & (1ULL << 21))
+	{
+		if (bits & (1ULL << 20) && bits & (1ULL << 21))
+			to->skinnum = MSG_ReadLong(&net_message);
+		else if (bits & (1ULL << 21))
+			to->skinnum = MSG_ReadShort(&net_message);
+		else
+			to->skinnum = MSG_ReadByte(&net_message);
+	}
+	if (bits & (1ULL << 32))
+		MSG_ReadByte(&net_message);
+	if (bits & (1ULL << 23))
+	{
+		const float scale = MSG_ReadByte(&net_message) * 0.01f;
+		to->scale[0] = to->scale[1] = to->scale[2] = scale;
+	}
+	if (bits & (1ULL << 8) || bits & (1ULL << 9))
+	{
+		if (bits & (1ULL << 8) && (bits & (1ULL << 9)))
+			MSG_ReadLong(&net_message);
+		else if (bits & (1ULL << 9))
+			MSG_ReadShort(&net_message);
+		else
+			MSG_ReadByte(&net_message);
+		to->effects = 0;
+	}
+	if (bits & (1ULL << 10) || bits & (1ULL << 11))
+	{
+		if (bits & (1ULL << 10) && (bits & (1ULL << 11)))
+			MSG_ReadLong(&net_message);
+		else if (bits & (1ULL << 11))
+			MSG_ReadShort(&net_message);
+		else
+			MSG_ReadByte(&net_message);
+		to->renderfx = 0;
+	}
+	if (bits & (1ULL << 2))
+	{
+		to->origin[0] = MSG_ReadCoord(&net_message, cls.serverProtocol);
+		to->origin[1] = MSG_ReadCoord(&net_message, cls.serverProtocol);
+	}
+	if (bits & (1ULL << 3))
+		to->origin[2] = MSG_ReadCoord(&net_message, cls.serverProtocol);
+	for (i = 0; i < 3; i++)
+	{
+		if (bits & (1ULL << (4 + i)))
+		{
+			to->angles[i] = MSG_ReadAngle(&net_message, cls.serverProtocol);
+		}
+	}
+	if (bits & (1ULL << 28))
+	{
+		for (i = 0; i < 3; i++)
+			to->old_origin[i] = MSG_ReadCoord(&net_message, cls.serverProtocol);
+	}
+	if (bits & (1ULL << 24))
+	{
+		to->sound = MSG_ReadByte(&net_message);
+		MSG_ReadByte(&net_message);
+	}
+	if (bits & (1ULL << 25))
+		to->solid = MSG_ReadShort(&net_message);
+	if (bits & (1ULL << 33))
+		H2_SkipEntityBytes(12);
+	if (bits & (1ULL << 13))
+		H2_ReadFlexModelInfo(to);
+	if (bits & (1ULL << 12))
+		H2_ReadClientEffects();
+	if (bits & (1ULL << 26))
+	{
+		H2_ReadJoints();
+	}
+	if (bits & (1ULL << 7))
+	{
+		H2_SkipEntityBytes(2);
+	}
+	for (i = 16; i <= 19; i++)
+	{
+		if (bits & (1ULL << i))
+		{
+			H2_SkipEntityBytes(1);
+		}
+	}
+	if (bits & (1ULL << 27))
+		H2_SkipEntityBytes(3);
+	if (bits & (1ULL << 29))
+		H2_SkipEntityBytes(1);
+}
+
 /*
  * Can go from either a baseline or a previous packet_entity
  */
@@ -326,6 +922,12 @@ CL_ParseDelta(const entity_xstate_t *from, entity_xstate_t *to, int number, uint
 {
 	static const entity_xstate_t es_nullstate = {0};
 	entity_xstate_t dummy;
+
+	if (cls.serverProtocol == PROTOCOL_H2DEMO_VERSION)
+	{
+		CL_ParseH2Delta(from, to, number, bits);
+		return;
+	}
 
 	if (!from)
 	{
@@ -922,7 +1524,10 @@ CL_ParsePacketEntities(const frame_t *oldframe, frame_t *newframe)
 			}
 		}
 
-		if (bits & U_REMOVE)
+		if ((cls.serverProtocol == PROTOCOL_H2DEMO_VERSION &&
+				bits & (1ULL << 14)) ||
+			(cls.serverProtocol != PROTOCOL_H2DEMO_VERSION &&
+				(bits & U_REMOVE)))
 		{
 			/* the entity present in oldframe is not in the current frame */
 			if (cl_shownet->value == 3)
@@ -1027,6 +1632,329 @@ CL_ParsePacketEntities(const frame_t *oldframe, frame_t *newframe)
 			oldnum = oldstate->number;
 		}
 	}
+}
+
+static qboolean
+H2_PlayerStateFlag(const byte *flags, int bit)
+{
+	return (flags[bit >> 3] & (1 << (bit & 7))) != 0;
+}
+
+static qboolean
+H2_SkipPlayerStateBytes(int count)
+{
+	if (count < 0 || count > net_message.cursize - net_message.readcount)
+	{
+		Com_Error(ERR_DROP, "%s: truncated Heretic II player state", __func__);
+		return false;
+	}
+
+	net_message.readcount += count;
+	return true;
+}
+
+#define H2_REMOTE_ID_NONE (-1)
+
+typedef struct
+{
+	qboolean valid;
+	int serverframe;
+	/* Keep wire values separate from the normalized render state. */
+	vec3_t viewangles;
+	vec3_t remote_viewangles;
+	vec3_t remote_vieworigin;
+	int remote_id;
+	short viewheight;
+} h2_playerstate_t;
+
+static h2_playerstate_t h2_playerstates[UPDATE_BACKUP];
+
+static void
+CL_ParseH2Playerstate(frame_t *oldframe, frame_t *newframe, unsigned flags)
+{
+	byte h2_flags[17] = {0};
+	player_xstate_t *state = &newframe->playerstate;
+	h2_playerstate_t h2state = {0};
+	frame_t *previous;
+	int i;
+
+	h2state.remote_id = H2_REMOTE_ID_NONE;
+	if (oldframe)
+	{
+		const h2_playerstate_t *oldh2 =
+			&h2_playerstates[newframe->deltaframe & UPDATE_MASK];
+
+		*state = oldframe->playerstate;
+		VectorCopy(oldframe->origin, newframe->origin);
+		if (oldh2->valid && oldh2->serverframe == newframe->deltaframe)
+		{
+			h2state = *oldh2;
+		}
+		else if (newframe->valid)
+		{
+			Com_Error(ERR_DROP, "%s: missing Heretic II player-state baseline", __func__);
+			return;
+		}
+	}
+	else
+	{
+		memset(state, 0, sizeof(*state));
+		memset(newframe->origin, 0, sizeof(newframe->origin));
+	}
+
+	for (i = 0; i < 17; i++)
+	{
+		if (flags & (1 << i))
+		{
+			int value = MSG_ReadByte(&net_message);
+			if (value < 0)
+			{
+				Com_Error(ERR_DROP, "%s: truncated Heretic II player-state flags", __func__);
+				return;
+			}
+			h2_flags[i] = (byte)value;
+		}
+	}
+
+	if (H2_PlayerStateFlag(h2_flags, 16))
+		state->pmove.pm_type = MSG_ReadByte(&net_message);
+	if (cl.attractloop)
+		state->pmove.pm_type = PM_FREEZE;
+
+	if (H2_PlayerStateFlag(h2_flags, 3))
+	{
+		/* Should be short, 0.125 somewhere else */
+		state->pmove.origin[0] = MSG_ReadShort(&net_message);
+		state->pmove.origin[1] = MSG_ReadShort(&net_message);
+	}
+
+	if (H2_PlayerStateFlag(h2_flags, 4))
+	{
+		/* Should be short, 0.125 somewhere else */
+		state->pmove.origin[2] = MSG_ReadShort(&net_message);
+	}
+
+	if (H2_PlayerStateFlag(h2_flags, 5))
+	{
+		state->pmove.velocity[0] = MSG_ReadShort(&net_message);
+		state->pmove.velocity[1] = MSG_ReadShort(&net_message);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 6))
+		state->pmove.velocity[2] = MSG_ReadShort(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 17))
+		state->pmove.pm_time = MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 18))
+		state->pmove.pm_flags = MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 19))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 20))
+		state->pmove.gravity = MSG_ReadShort(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 21))
+	{
+		MSG_ReadDeltaAngles(&net_message, state->pmove.delta_angles, PROTOCOL_H2DEMO_VERSION);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 125))
+		H2_SkipPlayerStateBytes(6);
+
+	if (H2_PlayerStateFlag(h2_flags, 0))
+	{
+		MSG_ReadViewAngles(&net_message, h2state.viewangles, PROTOCOL_H2DEMO_VERSION);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 22))
+	{
+		for (i = 0; i < 3; i++)
+			h2state.remote_viewangles[i] = MSG_ReadAngle16(&net_message);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 23))
+	{
+		for (i = 0; i < 3; i++)
+			h2state.remote_vieworigin[i] = (float)MSG_ReadShort(&net_message);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 24))
+		h2state.remote_id = MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 25))
+		h2state.viewheight = MSG_ReadShort(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 26))
+		H2_SkipPlayerStateBytes(6);
+	if (H2_PlayerStateFlag(h2_flags, 27))
+		state->fov = (float)MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 28))
+		state->rdflags = MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 10))
+		MSG_ReadShort(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 30))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 29))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 31))
+		MSG_ReadShort(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 32))
+		MSG_ReadShort(&net_message);
+
+	for (i = 0; i < 48; i++)
+	{
+		if (H2_PlayerStateFlag(h2_flags, 73 + i))
+			state->stats[i] = MSG_ReadShort(&net_message);
+	}
+
+	if (H2_PlayerStateFlag(h2_flags, 33))
+		H2_SkipPlayerStateBytes(12);
+	if (H2_PlayerStateFlag(h2_flags, 34))
+	{
+		const int item_count = MSG_ReadByte(&net_message);
+		if (item_count < 0 || !H2_SkipPlayerStateBytes(item_count * 2))
+		{
+			Com_Error(ERR_DROP, "%s: invalid Heretic II inventory delta", __func__);
+			return;
+		}
+	}
+	if (H2_PlayerStateFlag(h2_flags, 35))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 11) && H2_PlayerStateFlag(h2_flags, 12))
+		H2_SkipPlayerStateBytes(12);
+	if (H2_PlayerStateFlag(h2_flags, 36))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 37))
+		MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 39))
+		MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 38))
+		MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 40))
+		MSG_ReadFloat(&net_message);
+	for (i = 41; i <= 44; i++)
+	{
+		if (H2_PlayerStateFlag(h2_flags, i))
+			MSG_ReadFloat(&net_message);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 7))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 45))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 46))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 47))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 48))
+		MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 72))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 14))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 8))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 1))
+		H2_SkipPlayerStateBytes(2);
+	if (H2_PlayerStateFlag(h2_flags, 2))
+		H2_SkipPlayerStateBytes(2);
+	if (H2_PlayerStateFlag(h2_flags, 49))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 50))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 15))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 9))
+		MSG_ReadByte(&net_message);
+
+	for (i = 51; i <= 63; i++)
+	{
+		if (H2_PlayerStateFlag(h2_flags, i))
+			H2_SkipPlayerStateBytes(1);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 124))
+		MSG_ReadByte(&net_message);
+	for (i = 64; i <= 66; i++)
+	{
+		if (H2_PlayerStateFlag(h2_flags, i))
+			H2_SkipPlayerStateBytes(i == 66 ? 2 : 1);
+	}
+	if (H2_PlayerStateFlag(h2_flags, 67))
+		MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 68))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 69))
+		MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 70))
+		MSG_ReadFloat(&net_message);
+
+	MSG_ReadFloat(&net_message); /* leveltime is always present */
+	if (H2_PlayerStateFlag(h2_flags, 13))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 126))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 127))
+		MSG_ReadFloat(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 71))
+		MSG_ReadLong(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 128))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 122))
+		MSG_ReadByte(&net_message);
+	if (H2_PlayerStateFlag(h2_flags, 123))
+		MSG_ReadLong(&net_message);
+
+	VectorCopy(state->pmove.origin, newframe->origin);
+
+	if (h2state.remote_id == H2_REMOTE_ID_NONE)
+	{
+		vec3_t forward, up;
+
+		AngleVectors(h2state.viewangles, forward, NULL, up);
+		VectorScale(up, h2state.viewheight + 16.0f, state->viewoffset);
+		VectorMA(state->viewoffset, -63.0f, forward, state->viewoffset);
+		VectorCopy(h2state.viewangles, state->viewangles);
+	}
+	else
+	{
+		for (i = 0; i < 3; i++)
+		{
+			state->viewoffset[i] = (h2state.remote_vieworigin[i] -
+				newframe->origin[i]) * 0.125f;
+		}
+		VectorCopy(h2state.remote_viewangles, state->viewangles);
+	}
+
+	previous = &cl.frames[(newframe->serverframe - 1) & UPDATE_MASK];
+
+	if (newframe->valid && previous->valid &&
+		previous->serverframe == newframe->serverframe - 1)
+	{
+		const h2_playerstate_t *previous_h2 =
+			&h2_playerstates[previous->serverframe & UPDATE_MASK];
+		qboolean snap;
+
+		if (!previous_h2->valid || previous_h2->serverframe != previous->serverframe)
+		{
+			Com_Error(ERR_DROP, "%s: missing previous Heretic II player state", __func__);
+			return;
+		}
+
+		snap = previous_h2->remote_id != h2state.remote_id;
+		if (!snap && h2state.remote_id != H2_REMOTE_ID_NONE)
+		{
+			for (i = 0; i < 3; i++)
+			{
+				if (abs(previous->origin[i] - newframe->origin[i]) > 256 * 8)
+				{
+					snap = true;
+					break;
+				}
+			}
+		}
+
+		if (snap)
+		{
+			/* Make the existing renderer interpolate from the new camera. */
+			VectorCopy(newframe->origin, previous->origin);
+			VectorCopy(state->viewoffset, previous->playerstate.viewoffset);
+			VectorCopy(state->viewangles, previous->playerstate.viewangles);
+		}
+	}
+
+	state->pmove.pm_flags |= PMF_NO_PREDICTION;
+	h2state.serverframe = newframe->serverframe;
+	h2state.valid = newframe->valid;
+	h2_playerstates[newframe->serverframe & UPDATE_MASK] = h2state;
 }
 
 static unsigned
@@ -1358,6 +2286,10 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 	{
 		CL_ParsePlayerstateQ2Test(newframe, protocol, flags);
 	}
+	else if (cls.serverProtocol == PROTOCOL_H2DEMO_VERSION)
+	{
+		CL_ParseH2Playerstate(oldframe, newframe, flags);
+	}
 	else
 	{
 		CL_ParsePlayerstateQ2RR(oldframe, newframe, protocol, flags);
@@ -1646,6 +2578,7 @@ CL_ParseServerData(void)
 
 	/* wipe the client_state_t struct */
 	CL_ClearState();
+	memset(h2_playerstates, 0, sizeof(h2_playerstates));
 	cls.state = ca_connected;
 
 	/* parse protocol version number */
@@ -1743,14 +2676,6 @@ CL_ParseBaseline(void)
 
 	newnum = CL_ParseEntityBits(&bits);
 	ent = CL_AllocEntity(newnum);
-
-	if ((cl_shownet->value == 0) &&
-		((cls.serverProtocol == PROTOCOL_H2DEMO_VERSION)))
-	{
-		Com_Error(ERR_DROP, "Network protocol '%s' is currently unsupported\n",
-			CL_GetProtocolName(cls.serverProtocol));
-		return;
-	}
 
 	CL_ParseDelta(NULL, ent ? &ent->baseline : NULL, newnum, bits);
 }
@@ -2739,6 +3664,21 @@ CL_ParseServerMessage(void)
 			}
 		}
 
+		if (cls.serverProtocol == PROTOCOL_H2DEMO_VERSION)
+		{
+			switch (cmd)
+			{
+				case 3: /* svc_client_effect */
+					CL_ParseH2ClientEffects(&net_message);
+					continue;
+
+				case 28: /* svc_demo_client_effect */
+				case 29: /* svc_special_client_effect */
+					CL_ParseH2SizedEffects();
+					continue;
+			}
+		}
+
 		cmd = P_CmdConvert(cmd, cls.serverProtocol);
 
 		CL_ShowNetCmd(cmd);
@@ -2747,8 +3687,10 @@ CL_ParseServerMessage(void)
 		switch (cmd)
 		{
 			default:
-				Com_Error(ERR_DROP, "%s: Illegible server message 0x%02x\n",
-					__func__, cmd);
+				Com_Error(ERR_FATAL,
+					"%s: Illegible server message 0x%02x at %d of %d\n",
+					__func__, cmd, net_message.readcount - 1,
+					net_message.cursize);
 				return;
 
 			case svc_nop:
