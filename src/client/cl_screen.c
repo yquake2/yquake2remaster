@@ -1601,8 +1601,11 @@ SCR_ExecuteLayoutString(char *s)
 				image = cl.configstrings[CS_IMAGES + value];
 				if (*image)
 				{
+					int w, h;
+
+					Draw_GetPicSize(&w, &h, image);
 					SCR_AddDirtyPoint(x, y);
-					SCR_AddDirtyPoint(x + 31 * scale, y + 31 * scale);
+					SCR_AddDirtyPoint(x + (w - 1) * scale, y + (h - 1) * scale);
 					Draw_PicScaled(x, y, image, scale);
 				}
 			}
