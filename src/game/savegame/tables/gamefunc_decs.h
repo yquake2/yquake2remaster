@@ -394,6 +394,7 @@ extern void loogie_touch (edict_t *, edict_t *, const cplane_t *, const csurface
 extern void magic_touch (edict_t *, edict_t *, const cplane_t *, const csurface_t *);
 extern void misc_drip_touch (edict_t *, edict_t *, const cplane_t *, const csurface_t *);
 extern void misc_rain_touch (edict_t *, edict_t *, const cplane_t *, const csurface_t *);
+extern void misc_remote_camera_touch (edict_t *, edict_t *, const cplane_t *, const csurface_t *);
 extern void misc_update_spawner_touch (edict_t *, edict_t *, const cplane_t *, const csurface_t *);
 extern void misc_viper_bomb_touch (edict_t *, edict_t *, const cplane_t *, const csurface_t *);
 extern void mutant_jump_touch (edict_t *, edict_t *, const cplane_t *, const csurface_t *);
@@ -468,6 +469,7 @@ extern void misc_flare_use (edict_t *, edict_t *, edict_t *);
 extern void misc_hologram_infinity_use (edict_t *, edict_t *, edict_t *);
 extern void misc_nuke_core_use (edict_t *, edict_t *, edict_t *);
 extern void misc_player_mannequin_use (edict_t *, edict_t *, edict_t *);
+extern void misc_remote_camera_use (edict_t *, edict_t *, edict_t *);
 extern void misc_satellite_dish_use (edict_t *, edict_t *, edict_t *);
 extern void misc_screenfader_use (edict_t *, edict_t *, edict_t *);
 extern void misc_strogg_ship_use (edict_t *, edict_t *, edict_t *);
