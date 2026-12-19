@@ -446,6 +446,9 @@ it's `+set busywait 0` (setting the `busywait` cvar) and `-portable`
   to `2` the gun is drawn regardless of the FOV. This is the default
   in Yamagi Quake II.
 
+* **cl_muzzleflashes**: If set to `0`, first-person weapon muzzle flash
+  models are hidden. Defaults to `1`.
+
 * **fov**: Sets the field of view.
 
 * **r_gunfov**: The weapons are rendered with a custom field of view,
