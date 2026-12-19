@@ -470,6 +470,9 @@ typedef struct
 	int distance;
 	int height;
 	char *noise;
+	char *noise_start;
+	char *noise_middle;
+	char *noise_end;
 	float pausetime;
 	char *item;
 	char *gravity;
