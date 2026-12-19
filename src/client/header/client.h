@@ -129,6 +129,32 @@ typedef struct {
 	cl_shadow_light_t light;
 } cl_shadowdef_t;
 
+typedef enum
+{
+	MFLASH_MACHN,
+	MFLASH_SHOTG2,
+	MFLASH_SHOTG,
+	MFLASH_ROCKET,
+	MFLASH_RAIL,
+	MFLASH_LAUNCH,
+	MFLASH_ETF_RIFLE,
+	MFLASH_DIST,
+	MFLASH_BOOMER,
+	MFLASH_BLAST,
+	MFLASH_BFG,
+	MFLASH_BEAMER,
+	MFLASH_TOTAL
+} cl_muzzlefx_t;
+
+typedef struct
+{
+	struct model_s	*model;
+	vec3_t		offset;
+	float		scale;
+	float		roll;
+	int		time;
+} cl_weapon_muzzle_t;
+
 /* the client_state_t structure is wiped
    completely at every server map change */
 typedef struct
@@ -209,6 +235,8 @@ typedef struct
 
 	/* client-side shadowdef array */
 	cl_shadowdef_t	shadowdefs[MAX_SHADOW_LIGHTS];
+
+	cl_weapon_muzzle_t weapon_muzzle;
 } client_state_t;
 
 extern	client_state_t	cl;
@@ -567,6 +595,9 @@ unsigned VID_PaletteColor(byte color);
 
 void CL_RegisterTEntSounds(void);
 void CL_RegisterTEntModels(void);
+void CL_RegisterWeaponMuzzleModels(void);
+void CL_AddWeaponMuzzleFX(int entnum, cl_muzzlefx_t fx, const vec3_t offset,
+	float scale);
 void CL_SmokeAndFlash(vec3_t origin);
 
 void CL_CheckPredictionError(void);

@@ -299,6 +299,7 @@ CL_RegisterTEntModels(void)
 	}
 	cl_mod_lightning = R_RegisterModel("models/proj/lightning/tris.md2");
 	cl_mod_heatbeam = R_RegisterModel("models/proj/beam/tris.md2");
+	CL_RegisterWeaponMuzzleModels();
 }
 
 /*

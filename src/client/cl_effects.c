@@ -33,6 +33,60 @@ extern struct model_s *cl_mod_flash;
 
 extern cparticle_t *active_particles, *free_particles;
 
+static struct model_s *cl_mod_muzzles[MFLASH_TOTAL];
+static cvar_t *cl_muzzleflashes;
+
+static const char *const cl_muzzle_names[MFLASH_TOTAL] =
+{
+	[MFLASH_MACHN] = "v_machn",
+	[MFLASH_SHOTG2] = "v_shotg2",
+	[MFLASH_SHOTG] = "v_shotg",
+	[MFLASH_ROCKET] = "v_rocket",
+	[MFLASH_RAIL] = "v_rail",
+	[MFLASH_LAUNCH] = "v_launch",
+	[MFLASH_ETF_RIFLE] = "v_etf_rifle",
+	[MFLASH_DIST] = "v_dist",
+	[MFLASH_BOOMER] = "v_boomer",
+	[MFLASH_BLAST] = "v_blast",
+	[MFLASH_BFG] = "v_bfg",
+	[MFLASH_BEAMER] = "v_beamer"
+};
+
+void
+CL_RegisterWeaponMuzzleModels(void)
+{
+	int i;
+
+	cl_muzzleflashes = Cvar_Get("cl_muzzleflashes", "1", 0);
+
+	for (i = 0; i < MFLASH_TOTAL; i++)
+	{
+		char name[MAX_QPATH];
+
+		Com_sprintf(name, sizeof(name), "models/weapons/%s/flash/tris.md2",
+			cl_muzzle_names[i]);
+		cl_mod_muzzles[i] = R_RegisterModel(name);
+	}
+}
+
+void
+CL_AddWeaponMuzzleFX(int entnum, cl_muzzlefx_t fx, const vec3_t offset,
+	float scale)
+{
+	if (entnum != cl.playernum + 1 || !cl_muzzleflashes->value ||
+		fx < 0 || fx >= MFLASH_TOTAL || !cl_mod_muzzles[fx])
+	{
+		return;
+	}
+
+	cl.weapon_muzzle.model = cl_mod_muzzles[fx];
+	cl.weapon_muzzle.scale = scale;
+	cl.weapon_muzzle.roll = (fx == MFLASH_MACHN || fx == MFLASH_BEAMER) ?
+		randk() % 360 : 0;
+	VectorCopy(offset, cl.weapon_muzzle.offset);
+	cl.weapon_muzzle.time = cl.time;
+}
+
 void
 CL_AddMuzzleFlash(void)
 {
@@ -58,6 +112,11 @@ CL_AddMuzzleFlash(void)
 	{
 		Com_Error(ERR_DROP, "%s: unexpected message end", __func__);
 		return;
+	}
+
+	if (i == cl.playernum + 1)
+	{
+		cl.weapon_muzzle.model = NULL;
 	}
 
 	silenced = weapon & MZ_SILENCED;
@@ -106,6 +165,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[2] = 0;
 			S_StartSound(NULL, i, CHAN_WEAPON,
 				S_RegisterSound("weapons/blastf1a.wav"), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_BLAST,
+				(const vec3_t) { 27.0f, 7.4f, -6.6f }, 8.0f);
 			break;
 		case MZ_BLUEHYPERBLASTER:
 			dl->color[0] = 0;
@@ -120,6 +181,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[2] = 0;
 			S_StartSound(NULL, i, CHAN_WEAPON,
 				S_RegisterSound("weapons/hyprbf1a.wav"), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_BLAST,
+				(const vec3_t) { 23.5f, 6.0f, -6.0f }, 9.0f);
 			break;
 		case MZ_MACHINEGUN:
 			dl->color[0] = 1;
@@ -129,6 +192,8 @@ CL_AddMuzzleFlash(void)
 				(randk() % 5) + 1);
 			S_StartSound(NULL, i, CHAN_WEAPON, S_RegisterSound(
 						soundname), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_MACHN,
+				(const vec3_t) { 29.0f, 9.7f, -8.0f }, 12.0f);
 			break;
 		case MZ_SHOTGUN:
 			dl->color[0] = 1;
@@ -138,6 +203,8 @@ CL_AddMuzzleFlash(void)
 				S_RegisterSound("weapons/shotgf1b.wav"), volume, ATTN_NORM, 0);
 			S_StartSound(NULL, i, CHAN_AUTO,
 				S_RegisterSound("weapons/shotgr1b.wav"), volume, ATTN_NORM, 0.1f);
+			CL_AddWeaponMuzzleFX(i, MFLASH_SHOTG,
+				(const vec3_t) { 26.5f, 8.6f, -9.5f }, 12.0f);
 			break;
 		case MZ_SSHOTGUN:
 			dl->color[0] = 1;
@@ -145,6 +212,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[2] = 0;
 			S_StartSound(NULL, i, CHAN_WEAPON,
 				S_RegisterSound("weapons/sshotf1b.wav"), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_SHOTG2,
+				(const vec3_t) { 25.0f, 7.0f, -5.5f }, 12.0f);
 			break;
 		case MZ_CHAINGUN1:
 			dl->radius = 200.0f + (randk() & 31);
@@ -155,6 +224,8 @@ CL_AddMuzzleFlash(void)
 				(randk() % 5) + 1);
 			S_StartSound(NULL, i, CHAN_WEAPON, S_RegisterSound(
 						soundname), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_MACHN,
+				(const vec3_t) { 29.0f, 9.7f, -10.0f }, 12.0f);
 			break;
 		case MZ_CHAINGUN2:
 			dl->radius = 225.0f + (randk() & 31);
@@ -170,6 +241,8 @@ CL_AddMuzzleFlash(void)
 				(randk() % 5) + 1);
 			S_StartSound(NULL, i, CHAN_WEAPON, S_RegisterSound(
 						soundname), volume, ATTN_NORM, 0.05);
+			CL_AddWeaponMuzzleFX(i, MFLASH_MACHN,
+				(const vec3_t) { 29.0f, 9.7f, -10.0f }, 16.0f);
 			break;
 		case MZ_CHAINGUN3:
 			dl->radius = 250.0f + (randk() & 31);
@@ -189,6 +262,8 @@ CL_AddMuzzleFlash(void)
 				(randk() % 5) + 1);
 			S_StartSound(NULL, i, CHAN_WEAPON, S_RegisterSound(
 						soundname), volume, ATTN_NORM, 0.066f);
+			CL_AddWeaponMuzzleFX(i, MFLASH_MACHN,
+				(const vec3_t) { 29.0f, 9.7f, -10.0f }, 20.0f);
 			break;
 		case MZ_RAILGUN:
 			dl->color[0] = 0.5;
@@ -196,6 +271,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[2] = 1.0;
 			S_StartSound(NULL, i, CHAN_WEAPON,
 				S_RegisterSound("weapons/railgf1a.wav"), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_RAIL,
+				(const vec3_t) { 20.0f, 5.2f, -7.0f }, 12.0f);
 			break;
 		case MZ_ROCKET:
 			dl->color[0] = 1;
@@ -205,6 +282,8 @@ CL_AddMuzzleFlash(void)
 				S_RegisterSound("weapons/rocklf1a.wav"), volume, ATTN_NORM, 0);
 			S_StartSound(NULL, i, CHAN_AUTO,
 				S_RegisterSound("weapons/rocklr1b.wav"), volume, ATTN_NORM, 0.1f);
+			CL_AddWeaponMuzzleFX(i, MFLASH_ROCKET,
+				(const vec3_t) { 20.8f, 5.0f, -11.0f }, 10.0f);
 			break;
 		case MZ_GRENADE:
 			dl->color[0] = 1;
@@ -214,6 +293,8 @@ CL_AddMuzzleFlash(void)
 				S_RegisterSound("weapons/grenlf1a.wav"), volume, ATTN_NORM, 0);
 			S_StartSound(NULL, i, CHAN_AUTO,
 				S_RegisterSound("weapons/grenlr1b.wav"), volume, ATTN_NORM, 0.1f);
+			CL_AddWeaponMuzzleFX(i, MFLASH_LAUNCH,
+				(const vec3_t) { 18.0f, 6.0f, -6.5f }, 9.0f);
 			break;
 		case MZ_BFG:
 			dl->color[0] = 0;
@@ -224,6 +305,8 @@ CL_AddMuzzleFlash(void)
 			break;
 		case MZ_BFG2:
 			VectorSet(dl->color, 0, 1, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_BFG,
+				(const vec3_t) { 18.0f, 8.0f, -7.5f }, 16.0f);
 			break;
 
 		case MZ_LOGIN:
@@ -262,6 +345,8 @@ CL_AddMuzzleFlash(void)
 			break;
 		case MZ_PHALANX2:
 			VectorSet(dl->color, 1, 0.5f, 0.5f);
+			CL_AddWeaponMuzzleFX(i, MFLASH_ROCKET,
+				(const vec3_t) { 18.0f, 10.0f, -6.0f }, 9.0f);
 			break;
 		case MZ_IONRIPPER:
 			dl->color[0] = 1;
@@ -269,6 +354,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[2] = 0.5;
 			S_StartSound(NULL, i, CHAN_WEAPON,
 				S_RegisterSound("weapons/rippfire.wav"), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_BOOMER,
+				(const vec3_t) { 24.0f, 3.8f, -5.5f }, 15.0f);
 			break;
 		case MZ_PROX:
 			VectorSet(dl->color, 1, 0.5f, 0);
@@ -276,6 +363,8 @@ CL_AddMuzzleFlash(void)
 				S_RegisterSound("weapons/grenlf1a.wav"), volume, ATTN_NORM, 0);
 			S_StartSound(NULL, i, CHAN_AUTO,
 				S_RegisterSound("weapons/proxlr1a.wav"), volume, ATTN_NORM, 0.1f);
+			CL_AddWeaponMuzzleFX(i, MFLASH_LAUNCH,
+				(const vec3_t) { 18.0f, 6.0f, -6.5f }, 9.0f);
 			break;
 		case MZ_ETF_RIFLE:
 			dl->color[0] = 0.9f;
@@ -283,6 +372,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[2] = 0;
 			S_StartSound(NULL, i, CHAN_WEAPON,
 				S_RegisterSound("weapons/nail1.wav"), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_ETF_RIFLE,
+				(const vec3_t) { 24.0f, 5.25f, -5.5f }, 4.0f);
 			break;
 		case MZ_SHOTGUN2:
 			dl->color[0] = 1;
@@ -296,6 +387,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[1] = 1;
 			dl->color[2] = 0;
 			dl->die = cl.time + 100;
+			CL_AddWeaponMuzzleFX(i, MFLASH_BEAMER,
+				(const vec3_t) { 18.0f, 6.0f, -8.5f }, 16.0f);
 			break;
 		case MZ_BLASTER2:
 			dl->color[0] = 0;
@@ -311,6 +404,8 @@ CL_AddMuzzleFlash(void)
 			dl->color[2] = -1;
 			S_StartSound(NULL, i, CHAN_WEAPON,
 				S_RegisterSound("weapons/disint2.wav"), volume, ATTN_NORM, 0);
+			CL_AddWeaponMuzzleFX(i, MFLASH_DIST,
+				(const vec3_t) { 18.0f, 6.0f, -6.5f }, 10.0f);
 			break;
 		case MZ_NUKE1:
 			dl->color[0] = 1;

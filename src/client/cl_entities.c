@@ -845,6 +845,38 @@ CL_AddViewWeapon(player_xstate_t *ps, player_xstate_t *ops)
 	gun.backlerp = 1.0f - cl.lerpfrac;
 	VectorCopy(gun.origin, gun.oldorigin); /* don't lerp at all */
 	V_AddEntity(&gun);
+
+	if (!cl.weapon_muzzle.model)
+	{
+		return;
+	}
+
+	if (cl.time - cl.weapon_muzzle.time > 50)
+	{
+		cl.weapon_muzzle.model = NULL;
+		return;
+	}
+
+	gun.flags = RF_FULLBRIGHT | RF_DEPTHHACK | RF_WEAPONMODEL | RF_TRANSLUCENT;
+	gun.alpha = 1.0f;
+	gun.model = cl.weapon_muzzle.model;
+	gun.skinnum = 0;
+	VectorSet(gun.scale, cl.weapon_muzzle.scale, cl.weapon_muzzle.scale,
+		cl.weapon_muzzle.scale);
+	gun.backlerp = 0.0f;
+	gun.frame = 0;
+	gun.oldframe = 0;
+
+	vec3_t forward, right, up;
+	AngleVectors(gun.angles, forward, right, up);
+	VectorMA(gun.origin, cl.weapon_muzzle.offset[0], forward, gun.origin);
+	VectorMA(gun.origin, cl.weapon_muzzle.offset[1], right, gun.origin);
+	VectorMA(gun.origin, cl.weapon_muzzle.offset[2], up, gun.origin);
+	VectorCopy(gun.origin, gun.oldorigin);
+
+	VectorCopy(cl.refdef.viewangles, gun.angles);
+	gun.angles[2] += cl.weapon_muzzle.roll;
+	V_AddEntity(&gun);
 }
 
 /*
