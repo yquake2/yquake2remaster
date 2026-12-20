@@ -59,7 +59,7 @@ static int commander_sound_hook_heal;
 static int commander_sound_hook_retract;
 static int commander_sound_spawn;
 
-char *reinforcements[] = {
+static const char *reinforcements[] = {
 	"monster_soldier_light",  /* 0 */
 	"monster_soldier",        /* 1 */
 	"monster_soldier_ss",     /* 2 */
@@ -69,7 +69,7 @@ char *reinforcements[] = {
 	"monster_gladiator"       /* 6 */
 };
 
-vec3_t reinforcement_mins[] = {
+static const vec3_t reinforcement_mins[] = {
 	{-16, -16, -24},
 	{-16, -16, -24},
 	{-16, -16, -24},
@@ -79,7 +79,7 @@ vec3_t reinforcement_mins[] = {
 	{-32, -32, -24}
 };
 
-vec3_t reinforcement_maxs[] = {
+static const vec3_t reinforcement_maxs[] = {
 	{16, 16, 32},
 	{16, 16, 32},
 	{16, 16, 32},
@@ -89,7 +89,7 @@ vec3_t reinforcement_maxs[] = {
 	{32, 32, 64}
 };
 
-vec3_t reinforcement_position[] = {
+static const vec3_t reinforcement_position[] = {
 	{80, 0, 0},
 	{40, 60, 0},
 	{40, -60, 0},
@@ -1571,7 +1571,6 @@ medic_spawngrows(edict_t *self)
 static void
 medic_finish_spawn(edict_t *self)
 {
-	edict_t *ent;
 	vec3_t f, r, offset, startpoint, spawnpoint;
 	int summonStr;
 	int count;
@@ -1603,9 +1602,53 @@ medic_finish_spawn(edict_t *self)
 
 	for (count = 0; count < num_summoned; count++)
 	{
+		edict_t *ent;
 		int inc;
 
 		inc = count + (count % 2); /* 0, 2, 2, 4, 4 */
+
+		if (self->reinforcements && self->reinforcements[0])
+		{
+			/* could be: monster_soldier_lasergun 1;monster_soldier_hypergun 2 */
+			char *reinforcements_str, *curr;
+			int ent_count;
+
+			ent_count = 0;
+			reinforcements_str = curr = strdup(self->reinforcements);
+			while (curr)
+			{
+				qboolean found = false;
+				const char *token;
+
+				/* name */
+				token = COM_Parse(&curr);
+				if (!strcmp(token, reinforcements[summonStr - inc]))
+				{
+					found = true;
+				}
+
+				/* count skip*/
+				token = COM_Parse(&curr);
+				if (found)
+				{
+					ent_count = (int)strtol(token, (char **)NULL, 10);
+					break;
+				}
+
+				/* end */
+				if (strcmp(COM_Parse(&curr), ";"))
+				{
+					break;
+				}
+			}
+
+			free(reinforcements_str);
+			if (ent_count > num_summoned)
+			{
+				continue;
+			}
+		}
+
 		VectorCopy(reinforcement_position[count], offset);
 
 		M_ProjectFlashSource(self, offset, f, r, startpoint);
@@ -1632,7 +1675,6 @@ medic_finish_spawn(edict_t *self)
 		{
 			continue;
 		}
-
 
 		if (ent->think)
 		{

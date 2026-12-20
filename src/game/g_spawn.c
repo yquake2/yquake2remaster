@@ -1881,7 +1881,7 @@ SP_worldspawn(edict_t *ent)
  */
 
 static edict_t *
-CreateMonster(vec3_t origin, vec3_t angles, const char *classname)
+CreateMonster(const vec3_t origin, const vec3_t angles, const char *classname)
 {
 	edict_t *newEnt;
 
@@ -1960,8 +1960,8 @@ CreateFlyMonster(vec3_t origin, vec3_t angles, vec3_t mins,
 }
 
 edict_t *
-CreateGroundMonster(vec3_t origin, vec3_t angles, vec3_t entMins,
-		vec3_t entMaxs, const char *classname, int height)
+CreateGroundMonster(const vec3_t origin, const vec3_t angles, const vec3_t entMins,
+		const vec3_t entMaxs, const char *classname, int height)
 {
 	edict_t *newEnt;
 	vec3_t mins, maxs;

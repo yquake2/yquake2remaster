@@ -1345,8 +1345,8 @@ void P_SetAnimGroup(edict_t *ent, const char *animname,
 	int firstframe, int lastframe, int select);
 edict_t *CreateFlyMonster(vec3_t origin, vec3_t angles, vec3_t mins,
 		vec3_t maxs, const char *classname);
-edict_t *CreateGroundMonster(vec3_t origin, vec3_t angles, vec3_t entMins,
-		vec3_t entMaxs, const char *classname, int height);
+edict_t *CreateGroundMonster(const vec3_t origin, const vec3_t angles, const vec3_t entMins,
+		const vec3_t entMaxs, const char *classname, int height);
 qboolean FindSpawnPoint(vec3_t startpoint, const vec3_t mins, const vec3_t maxs,
 		vec3_t spawnpoint, float maxMoveUp);
 qboolean CheckSpawnPoint(const vec3_t origin, const vec3_t mins, const vec3_t maxs);
@@ -1853,8 +1853,9 @@ struct edict_s
 	int hint_chain_id;
 	float lastMoveTime;
 
-	/* Original entity structure, for fiture reparse custom fields */
+	/* Original entity structure, for future reparse custom fields */
 	const char *ent_str;
+	const char *reinforcements;
 
 	/* Fog stuff */
 	edictfog_t fog;

@@ -100,6 +100,7 @@
 {"bmodel_anim_alt_nowrap", FOFS(bmodel_anim.alt_nowrap), F_INT},
 {"bmodel_anim_alternate", FOFS(bmodel_anim.alternate), F_INT},
 {"materialtype", FOFS(gibtype), F_LSTRING},
+{"reinforcements", FOFS(reinforcements), F_LRAWSTRING},
 {"goalentity", FOFS(goalentity), F_EDICT, FFL_NOSPAWN},
 {"movetarget", FOFS(movetarget), F_EDICT, FFL_NOSPAWN},
 {"enemy", FOFS(enemy), F_EDICT, FFL_NOSPAWN},
