@@ -273,9 +273,7 @@ SP_func_door_secret2(edict_t *ent)
 		return;
 	}
 
-	ent->moveinfo.sound_start = gi.soundindex("doors/dr1_strt.wav");
-	ent->moveinfo.sound_middle = gi.soundindex("doors/dr1_mid.wav");
-	ent->moveinfo.sound_end = gi.soundindex("doors/dr1_end.wav");
+	G_SetMoveinfoSounds(ent, "doors/dr1_strt.wav", "doors/dr1_mid.wav", "doors/dr1_end.wav");
 
 	if (!ent->dmg)
 	{

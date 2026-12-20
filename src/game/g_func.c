@@ -128,6 +128,40 @@ void plat_go_down(edict_t *ent);
  * =========================================================
  */
 
+/* support routine for setting moveinfo sounds */
+static int
+G_GetMoveinfoSoundIndex(edict_t *self, const char *default_value, const char *wanted_value)
+{
+	if (!wanted_value)
+	{
+		if (default_value)
+		{
+			return gi.soundindex(default_value);
+		}
+
+		return 0;
+	}
+	else if (!*wanted_value || *wanted_value == '0' || *wanted_value == ' ')
+	{
+		return 0;
+	}
+
+	return gi.soundindex(wanted_value);
+}
+
+void
+G_SetMoveinfoSounds(edict_t *self, const char *default_start, const char *default_middle, const char *default_end)
+{
+	if (!self)
+	{
+		return;
+	}
+
+	self->moveinfo.sound_start = G_GetMoveinfoSoundIndex(self, default_start, st.noise_start);
+	self->moveinfo.sound_middle = G_GetMoveinfoSoundIndex(self, default_middle, st.noise_middle);
+	self->moveinfo.sound_end = G_GetMoveinfoSoundIndex(self, default_end, st.noise_end);
+}
+
 /* Support routines for movement (changes in origin using velocity) */
 
 void
@@ -973,9 +1007,7 @@ SP_func_plat(edict_t *ent)
 	VectorCopy(ent->pos2, ent->moveinfo.end_origin);
 	VectorCopy(ent->s.angles, ent->moveinfo.end_angles);
 
-	ent->moveinfo.sound_start = gi.soundindex("plats/pt1_strt.wav");
-	ent->moveinfo.sound_middle = gi.soundindex("plats/pt1_mid.wav");
-	ent->moveinfo.sound_end = gi.soundindex("plats/pt1_end.wav");
+	G_SetMoveinfoSounds(ent, "plats/pt1_strt.wav", "plats/pt1_mid.wav", "plats/pt1_end.wav");
 }
 
 static void
@@ -1540,9 +1572,7 @@ SP_func_plat2(edict_t *ent)
 	VectorCopy(ent->pos2, ent->moveinfo.end_origin);
 	VectorCopy(ent->s.angles, ent->moveinfo.end_angles);
 
-	ent->moveinfo.sound_start = gi.soundindex("plats/pt1_strt.wav");
-	ent->moveinfo.sound_middle = gi.soundindex("plats/pt1_mid.wav");
-	ent->moveinfo.sound_end = gi.soundindex("plats/pt1_end.wav");
+	G_SetMoveinfoSounds(ent, "plats/pt1_strt.wav", "plats/pt1_mid.wav", "plats/pt1_end.wav");
 }
 
 /* ==================================================================== */
@@ -1995,7 +2025,11 @@ SP_func_button(edict_t *ent)
 
 	if (ent->sounds != 1)
 	{
-		ent->moveinfo.sound_start = gi.soundindex("switches/butn2.wav");
+		G_SetMoveinfoSounds(ent, "switches/butn2.wav", NULL, NULL);
+	}
+	else
+	{
+		G_SetMoveinfoSounds(ent, NULL, NULL, NULL);
 	}
 
 	if (!ent->speed)
@@ -2701,9 +2735,11 @@ SP_func_door(edict_t *ent)
 
 	if (ent->sounds != 1)
 	{
-		ent->moveinfo.sound_start = gi.soundindex("doors/dr1_strt.wav");
-		ent->moveinfo.sound_middle = gi.soundindex("doors/dr1_mid.wav");
-		ent->moveinfo.sound_end = gi.soundindex("doors/dr1_end.wav");
+		G_SetMoveinfoSounds(ent, "doors/dr1_strt.wav", "doors/dr1_mid.wav", "doors/dr1_end.wav");
+	}
+	else
+	{
+		G_SetMoveinfoSounds(ent, NULL, NULL, NULL);
 	}
 
 	G_SetMovedir(ent->s.angles, ent->movedir);
@@ -2960,9 +2996,11 @@ SP_func_door_rotating(edict_t *ent)
 
 	if (ent->sounds != 1)
 	{
-		ent->moveinfo.sound_start = gi.soundindex("doors/dr1_strt.wav");
-		ent->moveinfo.sound_middle = gi.soundindex("doors/dr1_mid.wav");
-		ent->moveinfo.sound_end = gi.soundindex("doors/dr1_end.wav");
+		G_SetMoveinfoSounds(ent, "doors/dr1_strt.wav", "doors/dr1_mid.wav", "doors/dr1_end.wav");
+	}
+	else
+	{
+		G_SetMoveinfoSounds(ent, NULL, NULL, NULL);
 	}
 
 	/* if it starts open, switch the positions */
@@ -3096,12 +3134,12 @@ SP_func_water(edict_t *self)
 	switch (self->sounds)
 	{
 		default:
+			G_SetMoveinfoSounds(self, NULL, NULL, NULL);
 			break;
 
 		case 1: /* water */
 		case 2: /* lava */
-			self->moveinfo.sound_start = gi.soundindex("world/mov_watr.wav");
-			self->moveinfo.sound_end = gi.soundindex("world/stp_watr.wav");
+			G_SetMoveinfoSounds(self, "world/mov_watr.wav", NULL, "world/stp_watr.wav");
 			break;
 	}
 
@@ -4038,9 +4076,7 @@ SP_func_door_secret(edict_t *ent)
 		return;
 	}
 
-	ent->moveinfo.sound_start = gi.soundindex("doors/dr1_strt.wav");
-	ent->moveinfo.sound_middle = gi.soundindex("doors/dr1_mid.wav");
-	ent->moveinfo.sound_end = gi.soundindex("doors/dr1_end.wav");
+	G_SetMoveinfoSounds(ent, "doors/dr1_strt.wav", "doors/dr1_mid.wav", "doors/dr1_end.wav");
 
 	ent->movetype = MOVETYPE_PUSH;
 	ent->solid = SOLID_BSP;
@@ -4285,7 +4321,7 @@ SP_rotating_light(edict_t *self)
 
 	if (self->spawnflags & SPAWNFLAG_ROTATING_LIGHT_ALARM)
 	{
-		self->moveinfo.sound_start = gi.soundindex("misc/alarm.wav");
+		G_SetMoveinfoSounds(self, "misc/alarm.wav", NULL, NULL);
 	}
 
 	gi.linkentity(self);

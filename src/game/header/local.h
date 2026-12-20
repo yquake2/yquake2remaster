@@ -481,7 +481,10 @@ typedef struct
 	float maxpitch;
 
 	/* RR22/RR23 */
-	char *achievement;
+	const char *achievement;
+	const char *noise_start;
+	const char *noise_middle;
+	const char *noise_end;
 
 	/* misc_flare */
 	float radius;
@@ -1187,6 +1190,7 @@ void HelpComputerMessage(edict_t *ent);
 void InventoryMessage(edict_t *ent);
 
 /* g_func.c */
+void G_SetMoveinfoSounds(edict_t *self, const char *default_start, const char *default_middle, const char *default_end);
 void Move_Calc(edict_t *ent, vec3_t dest, void (*func)(edict_t *));
 
 /* g_pweapon.c */
