@@ -132,7 +132,6 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 * [ ] ReRelease: support `tactile/*/*.bnvib/.wav` feedback load,
 * [ ] ReRelease: console `~` incorrectly show multibyte characters,
 * [ ] ReRelease: basicsjam1_detrohogga: fix droptofloor startsolid,
-* [ ] ReRelease: incorrect fire with non Rogue assets `weapon_plasmabeam`,
 * [ ] gl1, gl3, gl4, vk, soft: implement direction of `CS_SHADOWLIGHTS`,
 * [ ] gl3, gl4: implement color multiplication and alpha gradient for `misc_flare`,
 * [ ] vk: fix and port `r_bloom`,
@@ -186,6 +185,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 ### Next release:
 
+* [x] ReRelease: incorrect fire with non Rogue assets `weapon_plasmabeam`,
 * [x] ReRelease: Add support of `trigger_coop_relay`,
 * [x] ReRelease: Add support of `trigger_health_relay`,
 * [x] game: Initial support of Q2Test protocol,

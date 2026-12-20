@@ -592,6 +592,8 @@ static const replacement_t replacements[] = {
 	/* grenade */
 	{"models/objects/grenade4/tris", "models/objects/grenade/tris"},
 	{"models/objects/grenade3/tris", "models/objects/grenade2/tris"},
+	/* beamer */
+	{"models/weapons/v_beamer2/tris", "models/weapons/v_beamer/tris"},
 	/* DoD vs Daikatana */
 	{"models/weapons/ammo/g_bolt", "models/e3/wa_bolt"},
 	/* q2test */
