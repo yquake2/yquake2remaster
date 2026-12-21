@@ -594,6 +594,13 @@ static const replacement_t replacements[] = {
 	{"models/objects/grenade3/tris", "models/objects/grenade2/tris"},
 	/* beamer */
 	{"models/weapons/v_beamer2/tris", "models/weapons/v_beamer/tris"},
+	/* flashes */
+	{"models/weapons/v_chain/flash/tris", "models/weapons/v_machn/flash/tris"},
+	{"models/weapons/v_plaunch/flash/tris", "models/weapons/v_launch/flash/tris"},
+	{"models/weapons/v_hyperb/flash/tris", "models/weapons/v_blast/flash/tris"},
+	{"models/weapons/v_beamer2/flash/tris", "models/weapons/v_beamer/flash/tris"},
+	{"models/weapons/v_shotx/flash/tris", "models/weapons/v_rocket/flash/tris"},
+	{"models/weapons/v_disint/flash/tris", "models/weapons/v_dist/flash/tris"},
 	/* DoD vs Daikatana */
 	{"models/weapons/ammo/g_bolt", "models/e3/wa_bolt"},
 	/* q2test */

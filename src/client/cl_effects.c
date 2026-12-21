@@ -33,6 +33,107 @@ extern struct model_s *cl_mod_flash;
 
 extern cparticle_t *active_particles, *free_particles;
 
+static void
+CL_AddWeaponMuzzleFX(int entnum, int weapon)
+{
+	float roll = 0, scale;
+	vec3_t offset;
+
+	if (entnum != cl.playernum + 1)
+	{
+		return;
+	}
+
+	switch(weapon)
+	{
+		case MZ_BLASTER:
+			VectorSet(offset, 27.0f, 7.4f, -6.6f);
+			scale = 8.0f;
+			break;
+		case MZ_HYPERBLASTER:
+			VectorSet(offset, 23.5f, 6.0f, -6.0f);
+			scale = 9.0f;
+			break;
+		case MZ_MACHINEGUN:
+			VectorSet(offset, 29.0f, 9.7f, -8.0f);
+			scale = 12.0f;
+			roll = frandk() * 360;
+			break;
+		case MZ_SHOTGUN:
+			VectorSet(offset, 26.5f, 8.6f, -9.5f);
+			scale = 12.0f;
+			break;
+		case MZ_SSHOTGUN:
+			VectorSet(offset, 25.0f, 7.0f, -5.5f);
+			scale = 12.0f;
+			break;
+		case MZ_CHAINGUN1:
+			VectorSet(offset, 29.0f, 9.7f, -10.0f);
+			roll = frandk() * 360;
+			scale = 12.0f;
+			break;
+		case MZ_CHAINGUN2:
+			VectorSet(offset, 29.0f, 9.7f, -10.0f);
+			roll = frandk() * 360;
+			scale = 16.0f;
+			break;
+		case MZ_CHAINGUN3:
+			VectorSet(offset, 29.0f, 9.7f, -10.0f);
+			roll = frandk() * 360;
+			scale = 20.0f;
+			break;
+		case MZ_RAILGUN:
+			VectorSet(offset, 20.0f, 5.2f, -7.0f);
+			scale = 12.0f;
+			break;
+		case MZ_ROCKET:
+			VectorSet(offset, 20.8f, 5.0f, -11.0f);
+			scale = 10.0f;
+			break;
+		case MZ_GRENADE:
+			VectorSet(offset, 18.0f, 6.0f, -6.5f);
+			scale = 9.0f;
+			break;
+		case MZ_BFG2:
+			VectorSet(offset, 18.0f, 8.0f, -7.5f);
+			scale = 16.0f;
+			break;
+		case MZ_PHALANX2:
+			VectorSet(offset, 18.0f, 10.0f, -6.0f);
+			scale = 9.0f;
+			break;
+		case MZ_IONRIPPER:
+			VectorSet(offset, 24.0f, 3.8f, -5.5f);
+			scale = 15.0f;
+			break;
+		case MZ_PROX:
+			VectorSet(offset, 18.0f, 6.0f, -6.5f);
+			scale = 9.0f;
+			break;
+		case MZ_ETF_RIFLE:
+			VectorSet(offset, 24.0f, 5.25f, -5.5f);
+			scale = 4.0f;
+			break;
+		case MZ_HEATBEAM:
+			VectorSet(offset, 18.0f, 6.0f, -8.5f);
+			scale = 16.0f;
+			break;
+		case MZ_TRACKER:
+			VectorSet(offset, 18.0f, 6.0f, -6.5f);
+			roll = frandk() * 360;
+			scale = 10.0f;
+			break;
+		default:
+			cl.weapon_muzzle.time = 0;
+			return;
+	}
+
+	cl.weapon_muzzle.scale = scale;
+	cl.weapon_muzzle.roll = roll;
+	VectorCopy(offset, cl.weapon_muzzle.offset);
+	cl.weapon_muzzle.time = cl.time;
+}
+
 void
 CL_AddMuzzleFlash(void)
 {
@@ -97,6 +198,8 @@ CL_AddMuzzleFlash(void)
 	{
 		volume = 1;
 	}
+
+	CL_AddWeaponMuzzleFX(i, weapon);
 
 	switch (weapon)
 	{

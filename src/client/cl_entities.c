@@ -806,6 +806,24 @@ CL_AddViewWeapon(player_xstate_t *ps, player_xstate_t *ops)
 	else
 	{
 		gun.model = cl.model_draw[ps->gunindex];
+		if (gun.model && ps->gunindex != muzzle_model_index)
+		{
+			size_t str_len;
+
+			muzzle_model_index = ps->gunindex;
+
+			str_len = strlen(cl.configstrings[CS_MODELS + ps->gunindex]);
+			if (str_len < (MAX_CONFIGSTRING - 6) && /* enough space for flash */
+				!strcmp("/tris.md2",
+					cl.configstrings[CS_MODELS + ps->gunindex] + str_len - 9))
+			{
+				char flash_model[MAX_CONFIGSTRING];
+
+				memcpy(flash_model, cl.configstrings[CS_MODELS + ps->gunindex], str_len - 9);
+				memcpy(flash_model + str_len - 9, "/flash/tris.md2", 16);
+				muzzle_model = R_RegisterModel(flash_model);
+			}
+		}
 	}
 
 	if (!gun.model)
@@ -844,6 +862,37 @@ CL_AddViewWeapon(player_xstate_t *ps, player_xstate_t *ops)
 	gun.flags = RF_MINLIGHT | RF_DEPTHHACK | RF_WEAPONMODEL;
 	gun.backlerp = 1.0f - cl.lerpfrac;
 	VectorCopy(gun.origin, gun.oldorigin); /* don't lerp at all */
+	V_AddEntity(&gun);
+
+	if (!muzzle_model)
+	{
+		return;
+	}
+
+	if (cl.time - cl.weapon_muzzle.time > 50)
+	{
+		return;
+	}
+
+	gun.flags = RF_FULLBRIGHT | RF_DEPTHHACK | RF_WEAPONMODEL | RF_TRANSLUCENT;
+	gun.alpha = 1.0f;
+	gun.model = muzzle_model;
+	gun.skinnum = 0;
+	VectorSet(gun.scale, cl.weapon_muzzle.scale, cl.weapon_muzzle.scale,
+		cl.weapon_muzzle.scale);
+	gun.backlerp = 0.0f;
+	gun.frame = 0;
+	gun.oldframe = 0;
+
+	vec3_t forward, right, up;
+	AngleVectors(gun.angles, forward, right, up);
+	VectorMA(gun.origin, cl.weapon_muzzle.offset[0], forward, gun.origin);
+	VectorMA(gun.origin, cl.weapon_muzzle.offset[1], right, gun.origin);
+	VectorMA(gun.origin, cl.weapon_muzzle.offset[2], up, gun.origin);
+	VectorCopy(gun.origin, gun.oldorigin);
+
+	VectorCopy(cl.refdef.viewangles, gun.angles);
+	gun.angles[2] += cl.weapon_muzzle.roll;
 	V_AddEntity(&gun);
 }
 

@@ -30,6 +30,8 @@
 /* development tools for weapons */
 int gun_frame;
 struct model_s *gun_model;
+struct model_s *muzzle_model = NULL;
+int muzzle_model_index = -1;
 
 cvar_t *crosshair;
 cvar_t *crosshair_3d;

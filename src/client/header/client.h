@@ -129,6 +129,14 @@ typedef struct {
 	cl_shadow_light_t light;
 } cl_shadowdef_t;
 
+typedef struct
+{
+	vec3_t offset;
+	float scale;
+	float roll;
+	float time;
+} cl_weapon_muzzle_t;
+
 /* the client_state_t structure is wiped
    completely at every server map change */
 typedef struct
@@ -209,6 +217,8 @@ typedef struct
 
 	/* client-side shadowdef array */
 	cl_shadowdef_t	shadowdefs[MAX_SHADOW_LIGHTS];
+
+	cl_weapon_muzzle_t weapon_muzzle;
 } client_state_t;
 
 extern	client_state_t	cl;
@@ -550,9 +560,10 @@ void CL_Download_f(void);
 void CL_DownloadFileName(char *dest, int destlen, char *fn);
 void CL_ParseDownload(void);
 
-extern	int			gun_frame;
-
-extern	struct model_s	*gun_model;
+extern int gun_frame;
+extern struct model_s *gun_model;
+extern struct model_s *muzzle_model;
+extern int muzzle_model_index;
 
 void V_Init(void);
 void V_RenderView(float stereo_separation);
