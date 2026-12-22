@@ -1669,14 +1669,6 @@ CL_ParseServerData(void)
 
 	Com_DPrintf("Used %d ms frame time\n", cl.frame_msec);
 
-	if ((cl_shownet->value == 0) &&
-		((i == PROTOCOL_H2DEMO_VERSION)))
-	{
-		Com_Error(ERR_DROP, "Network protocol '%s' is currently unsupported\n",
-			CL_GetProtocolName(i));
-		return;
-	}
-
 	/* game directory */
 	str = MSG_ReadString(&net_message);
 	Q_strlcpy(cl.gamedir, str, sizeof(cl.gamedir));
@@ -1733,6 +1725,14 @@ CL_ParseBaseline(void)
 
 	newnum = CL_ParseEntityBits(&bits);
 	ent = CL_AllocEntity(newnum);
+
+	if ((cl_shownet->value == 0) &&
+		((cls.serverProtocol == PROTOCOL_H2DEMO_VERSION)))
+	{
+		Com_Error(ERR_DROP, "Network protocol '%s' is currently unsupported\n",
+			CL_GetProtocolName(cls.serverProtocol));
+		return;
+	}
 
 	CL_ParseDelta(NULL, ent ? &ent->baseline : NULL, newnum, bits);
 }
