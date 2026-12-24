@@ -1508,6 +1508,7 @@ typedef struct
 	int rdflags;                /* refdef flags */
 
 	short stats[MAX_XSTATS];     /* fast status bar updates */
+	vec3_t mins, maxs;
 } player_xstate_t;
 
 /* Fog */

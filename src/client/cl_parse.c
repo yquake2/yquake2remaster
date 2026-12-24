@@ -1053,7 +1053,7 @@ CL_ParsePlayerstateGetFlags(int protocol)
 
 		flags |= (unsigned short)flag_short << 16;
 	}
-	else if (cls.serverProtocol != PROTOCOL_Q2TEST_VERSION && flags & PS_MOREBITS)
+	else if (cls.serverProtocol != PROTOCOL_Q2TEST_VERSION && (flags & PS_MOREBITS))
 	{
 		flag_short = MSG_ReadShort(&net_message);
 		if (flag_short == -1)
@@ -1279,6 +1279,12 @@ CL_ParsePlayerstateQ2RR(frame_t *oldframe, frame_t *newframe, int protocol, unsi
 		team_id = MSG_ReadByte(&net_message);
 		Com_DPrintf("%s: team id %d\n", __func__, team_id);
 	}
+
+	if ((protocol == PROTOCOL_VERSION) && (flags & PS_MINS_MAXS))
+	{
+		MSG_ReadPos(&net_message, state->mins, protocol);
+		MSG_ReadPos(&net_message, state->maxs, protocol);
+	}
 }
 
 /* Q2Test always deltas from raw baselines, same as Quake. */
@@ -1349,6 +1355,12 @@ CL_ParsePlayerstate(frame_t *oldframe, frame_t *newframe, int protocol)
 	else
 	{
 		CL_ParsePlayerstateQ2RR(oldframe, newframe, protocol, flags);
+	}
+
+	if (protocol != PROTOCOL_VERSION)
+	{
+		VectorSet(newframe->playerstate.mins, -16, -16, -24); /* PLAYER_MINS */
+		VectorSet(newframe->playerstate.maxs, 16, 16, 32); /* PLAYER_MAXS */
 	}
 }
 
@@ -1897,31 +1909,6 @@ CL_LoadClientinfo(clientinfo_t *ci, char *s)
 		ci->model = NULL;
 		ci->weaponmodel[0] = NULL;
 		return;
-	}
-
-	VectorClear(ci->maxs);
-	VectorClear(ci->mins);
-
-	if (strlen(model_filename) > 4)
-	{
-		const dmdxframegroup_t *frames;
-		int num, i;
-
-		frames = Mod_GetModelInfo(model_filename, &num, NULL, NULL);
-
-		if (frames)
-		{
-			for (i = 0; i < num; i++)
-			{
-				if (!strcmp(frames[i].name, "stand") ||
-				    !strcmp(frames[i].name, "idle"))
-				{
-					VectorCopy(frames[i].maxs, ci->maxs);
-					VectorCopy(frames[i].mins, ci->mins);
-					break;
-				}
-			}
-		}
 	}
 }
 

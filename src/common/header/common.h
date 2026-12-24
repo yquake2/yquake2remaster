@@ -350,6 +350,7 @@ enum clc_ops_e
 #define PS_MOREBITS (1 << 15)
 #define PS_DAMAGE_BLEND (1 << 16)
 #define PS_TEAM_ID (1 << 17)
+#define PS_MINS_MAXS (1 << 18)
 
 /*============================================== */
 

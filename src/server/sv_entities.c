@@ -283,11 +283,31 @@ SV_WritePlayerstateToClient(client_frame_t *from, client_frame_t *to,
 		pflags |= PS_WEAPONFRAME;
 	}
 
+	if ((protocol == PROTOCOL_VERSION) && (
+		(ps->mins[0] != ops->mins[0]) ||
+		(ps->mins[1] != ops->mins[1]) ||
+		(ps->mins[2] != ops->mins[2]) ||
+		(ps->maxs[0] != ops->maxs[0]) ||
+		(ps->maxs[1] != ops->maxs[1]) ||
+		(ps->maxs[2] != ops->maxs[2])
+	))
+	{
+		pflags |= PS_MINS_MAXS;
+	}
+
 	pflags |= PS_WEAPONINDEX;
+	if (pflags & 0xffff0000)
+	{
+		pflags |= PS_MOREBITS;
+	}
 
 	/* write it */
 	MSG_WriteByte(msg, svc_playerinfo);
-	MSG_WriteShort(msg, pflags);
+	MSG_WriteShort(msg, pflags & 0xffff);
+	if (pflags & PS_MOREBITS)
+	{
+		MSG_WriteShort(msg, (unsigned)pflags >> 16);
+	}
 
 	/* write the pmove_state_t */
 	if (pflags & PS_M_TYPE)
@@ -425,6 +445,12 @@ SV_WritePlayerstateToClient(client_frame_t *from, client_frame_t *to,
 				MSG_WriteShort(msg, ps->stats[i]);
 			}
 		}
+	}
+
+	if ((protocol == PROTOCOL_VERSION) && (pflags & PS_MINS_MAXS))
+	{
+		MSG_WritePos(msg, ps->mins, protocol);
+		MSG_WritePos(msg, ps->maxs, protocol);
 	}
 }
 
@@ -626,6 +652,9 @@ SV_BuildClientFrame(client_t *client)
 		memcpy(&frame->ps.stats, &clent->client->ps_rrstats,
 			sizeof(clent->client->ps_rrstats));
 	}
+
+	VectorCopy(clent->mins, frame->ps.mins);
+	VectorCopy(clent->maxs, frame->ps.maxs);
 
 	fatpvs = SV_FatPVS(org, &fatpvs_size);
 	clientphs = CM_ClusterPHS(clientcluster, &phs_size);
