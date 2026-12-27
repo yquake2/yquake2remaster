@@ -1338,7 +1338,7 @@ SCR_ExecuteLayoutString(char *s)
 
 			sprintf(block, "%3d %3d %-12.12s", score, ping, ci->name);
 
-			Draw_StringScaled(x, y, scale, value == cl.playernum, token);
+			Draw_StringScaled(x, y, scale, value == cl.playernum, block);
 
 			continue;
 		}
