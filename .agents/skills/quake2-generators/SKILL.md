@@ -1,11 +1,10 @@
 ---
 name: quake2-generators
 description: A skill for running Yamagi Quake II savegame code generators (mmgen, fngen, mmproto, mmtable, fngenprotos, fngentables scripts). Use it when the user asks to update serialization, generate function tables, edict_t pointers, or mmove_t pointers.
-
+---
 ## Scope & Rules
 - **Root Repository Only:** These generators should be run **only** for the root repository (`src/game`). Missionpack sub-repositories (such as `missionpacks/ctf`, `missionpacks/rogue`, `missionpacks/xatrix`) must be kept without changes regarding these generators.
 - **Sorted Spawn Functions:** Ensure that spawn function definitions and table entries in `src/game/savegame/tables/spawnfunc_list.h` and `src/game/savegame/tables/spawnfunc_decs.h` are kept sorted alphabetically.
----
 
 ## References
 - [`stuff/mmgen/README.md`](../../stuff/mmgen/README.md)
