@@ -259,34 +259,31 @@ static void
 RE_Draw_StretchPicImplementation(int x, int y, int w, int h, const image_t *pic)
 {
 	int height, skip, pic_height, pic_width;
+	int clip_left, clip_top, width;
 	const byte *pic_pixels, *source;
 	byte *dest;
 
-	if ((x < 0) ||
-		(x + w > vid_buffer_width) ||
-		(y + h > vid_buffer_height))
+	if (w <= 0 || h <= 0)
 	{
-		Com_Printf("%s: bad coordinates %dx%d[%dx%d]",
-			__func__, x, y, w, h);
 		return;
 	}
 
-	VID_DamageBuffer(x, y);
-	VID_DamageBuffer(x + w, y + h);
+	clip_left = Q_max(0, -x);
+	clip_top = Q_max(0, -y);
+	width = Q_min(w - clip_left, vid_buffer_width - x - clip_left);
+	height = Q_min(h - clip_top, vid_buffer_height - y - clip_top);
 
-	height = h;
-	if (y < 0)
+	if (width <= 0 || height <= 0)
 	{
-		skip = -y;
-		height += y;
-		y = 0;
-	}
-	else
-	{
-		skip = 0;
+		return;
 	}
 
-	dest = vid_buffer + y * vid_buffer_width + x;
+	VID_DamageBuffer(x + clip_left, y + clip_top);
+	VID_DamageBuffer(x + clip_left + width - 1,
+			y + clip_top + height - 1);
+
+	skip = clip_top;
+	dest = vid_buffer + (y + clip_top) * vid_buffer_width + x + clip_left;
 
 	pic_height = h;
 	pic_width = w;
@@ -303,7 +300,7 @@ RE_Draw_StretchPicImplementation(int x, int y, int w, int h, const image_t *pic)
 				int sv;
 
 				sv = (skip + v) * pic_height / h;
-				memcpy (dest, pic_pixels + sv*pic_width, w);
+				memcpy(dest, pic_pixels + sv * pic_width + clip_left, width);
 			}
 		}
 		else
@@ -319,9 +316,9 @@ RE_Draw_StretchPicImplementation(int x, int y, int w, int h, const image_t *pic)
 
 				sv = (skip + v) * pic_height/h;
 				source = pic_pixels + sv*pic_width;
-				f = 0;
+				f = (clip_left * pic_width << SHIFT16XYZ) / w;
 				fstep = (pic_width << SHIFT16XYZ) / w;
-				for (u = 0; u < w; u++)
+				for (u = 0; u < width; u++)
 				{
 					dest[u] = source[f>>16];
 					f += fstep;
@@ -340,7 +337,7 @@ RE_Draw_StretchPicImplementation(int x, int y, int w, int h, const image_t *pic)
 					{
 						// go to next line
 						dest += vid_buffer_width;
-						memcpy (dest, dest_orig, w);
+						memcpy(dest, dest_orig, width);
 					}
 
 					// skip updated lines
@@ -351,46 +348,24 @@ RE_Draw_StretchPicImplementation(int x, int y, int w, int h, const image_t *pic)
 	}
 	else
 	{
-		source = pic_pixels;
+		int v;
 
-		if (h == pic_height && w == pic_width)
+		for (v = 0; v < height; v++, dest += vid_buffer_width)
 		{
-			int v;
+			int f, fstep, u, sv;
 
-			for (v = 0; v < pic_height; v++)
+			sv = (skip + v) * pic_height / h;
+			source = pic_pixels + sv * pic_width;
+			f = (clip_left * pic_width << SHIFT16XYZ) / w;
+			fstep = (pic_width << SHIFT16XYZ) / w;
+
+			for (u = 0; u < width; u++)
 			{
-				int u;
-
-				for (u = 0; u < pic_width; u++)
+				if (source[f >> SHIFT16XYZ] != TRANSPARENT_COLOR)
 				{
-					if (source[u] != TRANSPARENT_COLOR)
-						dest[u] = source[u];
+					dest[u] = source[f >> SHIFT16XYZ];
 				}
-				dest += vid_buffer_width;
-				source += pic_width;
-			}
-		}
-		else
-		{
-			int v;
-
-			for (v = 0; v < height; v++, dest += vid_buffer_width)
-			{
-				int f, fstep, u, sv;
-
-				sv = (skip + v) * pic_height/h;
-				source = pic_pixels + sv*pic_width;
-				f = 0;
-				fstep = (pic_width << SHIFT16XYZ) / w;
-
-				for (u = 0; u < w; u++)
-				{
-					if (source[f>>16] != TRANSPARENT_COLOR)
-					{
-						dest[u] = source[f>>16];
-					}
-					f += fstep;
-				}
+				f += fstep;
 			}
 		}
 	}
