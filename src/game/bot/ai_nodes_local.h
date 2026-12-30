@@ -74,10 +74,12 @@ typedef struct
 	int			ent_nodes_end;
 
 	int			num_items;			// number of items known to navigation code
-	nav_item_t	items[MAX_EDICTS];	//keeps track of items related to nodes
+	int			item_capacity;
+	nav_item_t	*items;				// keeps track of items related to nodes
 
 	int			num_ents;
-	nav_ents_t	ents[MAX_EDICTS];	//plats, etc
+	int			ent_capacity;
+	nav_ents_t	*ents;				// platforms, etc.
 } ai_navigation_t;
 
 extern ai_navigation_t	nav;

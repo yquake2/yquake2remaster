@@ -655,12 +655,6 @@ AITools_EraseNodes(void)
 {
 	AI_CleanNodesAndLinks();
 
-	nav.num_ents = 0;
-	memset(nav.ents, 0, sizeof(nav_ents_t) * MAX_EDICTS);
-
-	nav.num_items = 0;
-	memset(nav.items, 0, sizeof(nav_item_t) * MAX_EDICTS);
-
 	nav.loaded = false;
 }
 
@@ -679,10 +673,7 @@ AITools_InitEditnodes(void)
 		}
 
 		nav.num_ents = 0;
-		memset(nav.ents, 0, sizeof(nav_ents_t) * MAX_EDICTS);
-
 		nav.num_items = 0;
-		memset(nav.items, 0, sizeof(nav_item_t) * MAX_EDICTS);
 		nav.loaded = false;
 
 		Com_Printf("Navigation nodes have reloaded\n");

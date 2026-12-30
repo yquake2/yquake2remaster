@@ -44,6 +44,62 @@ ai_navigation_t	nav;
 nav_plink_t *pLinks;
 nav_node_t *nodes;
 
+static void *
+AI_ReserveNavigationEntries(void *entries, int used, int additional,
+	int *capacity, size_t entry_size)
+{
+	size_t required, new_capacity, limit;
+	void *new_entries;
+
+	if (used < 0 || additional < 0 || entry_size == 0)
+	{
+		gi.error("%s: invalid navigation entry count", __func__);
+	}
+	limit = INT_MAX / entry_size;
+	required = (size_t)used + (size_t)additional;
+	if (required > limit)
+	{
+		gi.error("%s: navigation table exceeds allocation limits", __func__);
+	}
+	if (required <= (size_t)*capacity)
+	{
+		return entries;
+	}
+
+	new_capacity = *capacity ? (size_t)*capacity : 64;
+	while (new_capacity < required)
+	{
+		new_capacity = new_capacity > limit / 2 ? limit : new_capacity * 2;
+	}
+
+	new_entries = gi.TagMalloc((int)(new_capacity * entry_size), TAG_GAME);
+	if (used > 0 && entries)
+	{
+		memcpy(new_entries, entries, (size_t)used * entry_size);
+	}
+	if (entries)
+	{
+		gi.TagFree(entries);
+	}
+
+	*capacity = (int)new_capacity;
+	return new_entries;
+}
+
+static void
+AI_ReserveItems(int additional)
+{
+	nav.items = AI_ReserveNavigationEntries(nav.items, nav.num_items,
+		additional, &nav.item_capacity, sizeof(*nav.items));
+}
+
+static void
+AI_ReserveEntities(int additional)
+{
+	nav.ents = AI_ReserveNavigationEntries(nav.ents, nav.num_ents,
+		additional, &nav.ent_capacity, sizeof(*nav.ents));
+}
+
 void
 AI_ReserveNodes(int additional)
 {
@@ -439,6 +495,7 @@ AI_AddNode_Platform(edict_t *ent)
 		return INVALID;		//only team master will drop the nodes
 	}
 	AI_ReserveNodes(2);
+	AI_ReserveEntities(2);
 
 	plat_dist = ent->pos1[2] - ent->pos2[2]; //jabot092(2)
 
@@ -578,7 +635,11 @@ AI_CreateNodesForEntities(void)
 	int node;
 
 	nav.num_ents = 0;
-	memset(nav.ents, 0, sizeof(nav_ents_t) * MAX_EDICTS);
+	AI_ReserveEntities(0);
+	if (nav.ents)
+	{
+		memset(nav.ents, 0, (size_t)nav.ent_capacity * sizeof(*nav.ents));
+	}
 
 	/* Add special entities */
 	for (ent = g_edicts; ent < &g_edicts[game.maxentities]; ent++)
@@ -612,7 +673,11 @@ AI_CreateNodesForEntities(void)
 
 	// game items (I want all them on top of the nodes array)
 	nav.num_items = 0;
-	memset( nav.items, 0, sizeof(nav_item_t) * MAX_EDICTS );
+	AI_ReserveItems(0);
+	if (nav.items)
+	{
+		memset(nav.items, 0, (size_t)nav.item_capacity * sizeof(*nav.items));
+	}
 
 	for (ent = g_edicts; ent < &g_edicts[game.maxentities]; ent++)
 	{
@@ -664,6 +729,7 @@ AI_CreateNodesForEntities(void)
 
 		if (node != INVALID)
 		{
+			AI_ReserveItems(1);
 			nav.items[nav.num_items].node = node;
 			nav.items[nav.num_items].ent = ent;
 			nav.items[nav.num_items].item = item_index;
@@ -1068,6 +1134,20 @@ AI_CleanNodesAndLinks(void)
 	}
 	nodes = NULL;
 	pLinks = NULL;
+	if (nav.items)
+	{
+		gi.TagFree(nav.items);
+	}
+	if (nav.ents)
+	{
+		gi.TagFree(nav.ents);
+	}
+	nav.items = NULL;
+	nav.ents = NULL;
+	nav.num_items = 0;
+	nav.num_ents = 0;
+	nav.item_capacity = 0;
+	nav.ent_capacity = 0;
 	nav.num_nodes = 0;
 	nav.node_capacity = 0;
 	nav.ent_nodes_start = 0;

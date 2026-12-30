@@ -66,8 +66,22 @@ main(void)
 	AI_ReserveNodes(5000);
 	assert(nav.node_capacity >= 8001 && nodes[3000].origin[0] == 3000);
 	assert(pLinks[2999].nodes[0] == 3000);
+	AI_ReserveItems(1);
+	AI_ReserveEntities(1);
+	nav.items[0].node = 1;
+	nav.ents[0].node = 2;
+	nav.num_items = 1;
+	nav.num_ents = 1;
+	AI_ReserveItems(MAX_EDICTS + 1);
+	AI_ReserveEntities(MAX_EDICTS + 1);
+	assert(nav.item_capacity > MAX_EDICTS && nav.ent_capacity > MAX_EDICTS);
+	assert(nav.items[0].node == 1 && nav.ents[0].node == 2);
+	nav.items[MAX_EDICTS].node = 3000;
+	nav.ents[MAX_EDICTS].node = 2999;
 	AI_CleanNodesAndLinks();
 	assert(nodes == NULL && pLinks == NULL && nav.node_capacity == 0);
+	assert(nav.items == NULL && nav.ents == NULL);
+	assert(nav.item_capacity == 0 && nav.ent_capacity == 0);
 
 	file = fopen(filename, "wb");
 	assert(file);

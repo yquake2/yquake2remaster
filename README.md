@@ -149,7 +149,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 ### Other games support goals:
 
 * [ ] LibreQuake: broken load of maps,
-* [ ] jabot: make count of nodes/edicts dynamic allocations,
+* [x] jabot: make count of nodes/edicts dynamic allocations,
 * [ ] Heretic 2: add swim player animation support,
 * [ ] Heretic 2: add utf8 colors and fonts support in console,
 * [ ] Doom: implement map load logic,
