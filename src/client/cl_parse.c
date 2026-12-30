@@ -1228,6 +1228,12 @@ CL_ParsePlayerstateQ2RR(frame_t *oldframe, frame_t *newframe, int protocol, unsi
 			state->gunindex = MSG_ReadShort(&net_message);
 		}
 
+		if (IS_QIIRR_PROTOCOL(protocol))
+		{
+			/* The upper three bits carry the view weapon skin. */
+			state->gunindex &= 0x1fff;
+		}
+
 		if (state->gunindex < 0 || state->gunindex >= MAX_MODELS)
 		{
 			Com_Error(ERR_DROP, "%s: bad gunindex %d", __func__, state->gunindex);
