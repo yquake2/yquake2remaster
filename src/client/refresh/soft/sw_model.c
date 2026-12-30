@@ -108,11 +108,127 @@ Mod_Init(void)
 	Mod_VisInit();
 }
 
+static qboolean
+Mod_ResampleDecoupledLM(byte *samples, int source_width, int source_height,
+	int target_width, int target_height, int numstyles,
+	const float source_vecs[2][4], const float texture_vecs[2][4],
+	const short texturemins[2])
+{
+	byte *input;
+	size_t input_size;
+	float matrix[2][2], offset[2], determinant;
+	int style;
+
+	determinant = DotProduct(texture_vecs[0], texture_vecs[0]) *
+		DotProduct(texture_vecs[1], texture_vecs[1]) -
+		DotProduct(texture_vecs[0], texture_vecs[1]) *
+		DotProduct(texture_vecs[0], texture_vecs[1]);
+	if (determinant <= 0.0f)
+	{
+		return false;
+	}
+
+	for (style = 0; style < 2; style++)
+	{
+		float component[2];
+		int axis;
+
+		for (axis = 0; axis < 2; axis++)
+		{
+			component[axis] = DotProduct(source_vecs[style],
+				texture_vecs[axis]);
+		}
+
+		matrix[style][0] =
+			(component[0] * DotProduct(texture_vecs[1], texture_vecs[1]) -
+			component[1] * DotProduct(texture_vecs[0], texture_vecs[1])) /
+			determinant;
+		matrix[style][1] =
+			(component[1] * DotProduct(texture_vecs[0], texture_vecs[0]) -
+			component[0] * DotProduct(texture_vecs[0], texture_vecs[1])) /
+			determinant;
+		offset[style] = source_vecs[style][3] -
+			matrix[style][0] * texture_vecs[0][3] -
+			matrix[style][1] * texture_vecs[1][3];
+	}
+
+	input_size = (size_t)source_width * source_height * numstyles * 3;
+	input = malloc(input_size);
+	if (!input)
+	{
+		return false;
+	}
+	memcpy(input, samples, input_size);
+
+	for (style = 0; style < numstyles; style++)
+	{
+		const byte *source;
+		byte *target;
+		int y;
+
+		source = input + style * source_width * source_height * 3;
+		target = samples + style * target_width * target_height * 3;
+
+		for (y = 0; y < target_height; y++)
+		{
+			int x;
+
+			for (x = 0; x < target_width; x++)
+			{
+				float source_x, source_y;
+				float texture_x, texture_y;
+				int sx, sy, sx1, sy1;
+				float fx, fy;
+				int component;
+
+				texture_x = texturemins[0] + x * 16.0f;
+				texture_y = texturemins[1] + y * 16.0f;
+				source_x = matrix[0][0] * texture_x +
+					matrix[0][1] * texture_y + offset[0];
+				source_y = matrix[1][0] * texture_x +
+					matrix[1][1] * texture_y + offset[1];
+
+				source_x = Q_clamp(source_x, 0.0f,
+					(float)(source_width - 1));
+				source_y = Q_clamp(source_y, 0.0f,
+					(float)(source_height - 1));
+				sx = (int)source_x;
+				sy = (int)source_y;
+				fx = source_x - sx;
+				fy = source_y - sy;
+				sx1 = Q_min(sx + 1, source_width - 1);
+				sy1 = Q_min(sy + 1, source_height - 1);
+
+				for (component = 0; component < 3; component++)
+				{
+					float p00 = source[(sy * source_width + sx) *
+						3 + component];
+					float p10 = source[(sy * source_width + sx1) *
+						3 + component];
+					float p01 = source[(sy1 * source_width + sx) *
+						3 + component];
+					float p11 = source[(sy1 * source_width + sx1) *
+						3 + component];
+					float top = p00 + (p10 - p00) * fx;
+					float bottom = p01 + (p11 - p01) * fx;
+
+					*target++ = (byte)Q_clamp(top +
+						(bottom - top) * fy, 0.0f, 255.0f);
+				}
+			}
+		}
+	}
+
+	free(input);
+	return true;
+}
+
 static void
 Mod_LoadQFaces(model_t *loadmodel, const byte *mod_base, const lump_t *l,
 	const bspx_header_t *bspx_header)
 {
-	int i, count, surfnum;
+	int i, count, surfnum, lminfosize;
+	const dlminfo_t *lminfos;
 	msurface_t *out;
 	dqface_t *in;
 
@@ -130,6 +246,17 @@ Mod_LoadQFaces(model_t *loadmodel, const byte *mod_base, const lump_t *l,
 
 	loadmodel->surfaces = out;
 	loadmodel->numsurfaces = count;
+
+	lminfos = Mod_LoadBSPXFindLump(bspx_header, "DECOUPLED_LM", &lminfosize,
+		mod_base);
+	if ((lminfos != NULL) &&
+		(lminfosize / sizeof(dlminfo_t) != loadmodel->numsurfaces))
+	{
+		Com_Printf("%s: [%s] decoupled_lm size " YQ2_COM_PRIdS " does not match surface count %d\n",
+			__func__, loadmodel->name, lminfosize / sizeof(dlminfo_t),
+			loadmodel->numsurfaces);
+		lminfos = NULL;
+	}
 
 	for (surfnum = 0; surfnum < count; surfnum++, in++, out++)
 	{
@@ -177,16 +304,78 @@ Mod_LoadQFaces(model_t *loadmodel, const byte *mod_base, const lump_t *l,
 
 		out->texinfo = loadmodel->texinfo + ti;
 
-		lightofs = -1;
-		if (lightofs < 0) {
+		memcpy(out->lmvecs, out->texinfo->vecs, sizeof(out->lmvecs));
+		out->lmshift = DEFAULT_LMSHIFT;
+		out->lmvlen[0] = 1.0f;
+		out->lmvlen[1] = 1.0f;
+
+		Mod_CalcSurfaceExtents(loadmodel->surfedges, loadmodel->numsurfedges,
+			loadmodel->vertexes, loadmodel->edges, out);
+
+		lightofs = Mod_LoadBSPXDecoupledLM(lminfos, surfnum, out);
+		if (lightofs >= 0)
+		{
+			int source_width, source_height;
+			int target_width, target_height;
+			int numstyles;
+			size_t source_size;
+			float source_vecs[2][4];
+
+			source_width = out->extents[0] + 1;
+			source_height = out->extents[1] + 1;
+			memcpy(source_vecs, out->lmvecs, sizeof(source_vecs));
+
 			memcpy(out->lmvecs, out->texinfo->vecs, sizeof(out->lmvecs));
 			out->lmshift = DEFAULT_LMSHIFT;
 			out->lmvlen[0] = 1.0f;
 			out->lmvlen[1] = 1.0f;
+			Mod_CalcSurfaceExtents(loadmodel->surfedges,
+				loadmodel->numsurfedges, loadmodel->vertexes,
+				loadmodel->edges, out);
 
-			Mod_CalcSurfaceExtents(loadmodel->surfedges, loadmodel->numsurfedges,
-				loadmodel->vertexes, loadmodel->edges, out);
+			target_width = (out->extents[0] >> out->lmshift) + 1;
+			target_height = (out->extents[1] >> out->lmshift) + 1;
 
+			for (numstyles = 0; numstyles < MAXLIGHTMAPS &&
+				in->styles[numstyles] != 255; numstyles++)
+			{
+			}
+
+			source_size = (size_t)source_width * source_height *
+				numstyles * 3;
+
+			if ((size_t)lightofs <= loadmodel->numlightdata &&
+				source_size <= (size_t)loadmodel->numlightdata - lightofs &&
+				(size_t)target_width * target_height <=
+				(size_t)source_width * source_height)
+			{
+				if (!Mod_ResampleDecoupledLM(
+					loadmodel->lightdata + lightofs, source_width,
+					source_height, target_width, target_height,
+					numstyles, source_vecs, out->texinfo->vecs,
+					out->texturemins))
+				{
+					Com_Printf("%s: couldn't resample decoupled lightmap "
+						"for %s surface %d\n", __func__,
+						loadmodel->name, surfnum);
+					lightofs = -1;
+				}
+			}
+			else
+			{
+				lightofs = -1;
+			}
+		}
+
+		if (lightofs < 0)
+		{
+			memcpy(out->lmvecs, out->texinfo->vecs, sizeof(out->lmvecs));
+			out->lmshift = DEFAULT_LMSHIFT;
+			out->lmvlen[0] = 1.0f;
+			out->lmvlen[1] = 1.0f;
+			Mod_CalcSurfaceExtents(loadmodel->surfedges,
+				loadmodel->numsurfedges, loadmodel->vertexes,
+				loadmodel->edges, out);
 			lightofs = in->lightofs;
 		}
 
