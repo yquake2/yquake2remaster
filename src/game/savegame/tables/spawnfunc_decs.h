@@ -279,6 +279,7 @@ void SP_target_earthquake( edict_t * self ) ;
 void SP_target_explosion ( edict_t * ent ) ;
 void SP_target_goal ( edict_t * ent ) ;
 void SP_target_gravity ( edict_t * self ) ;
+void SP_target_healthbar ( edict_t * ent ) ;
 void SP_target_help ( edict_t * ent ) ;
 void SP_target_killplayers( edict_t * self ) ;
 void SP_target_laser( edict_t * self ) ;

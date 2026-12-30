@@ -71,6 +71,7 @@
 #define SPAWNFLAG_NOT_DEATHMATCH 0x00000800
 #define SPAWNFLAG_NOT_COOP 0x00001000
 #define SPAWNFLAG_COOP_ONLY 0x00004000
+#define SPAWNFLAG_HEALTHBAR_PVS_ONLY 1
 
 /* edict->flags */
 #define FL_FLY 0x00000001
@@ -418,6 +419,7 @@ typedef struct
 
 	edict_t *disguise_violator;
 	int disguise_violation_framenum;
+	edict_t *health_bar_entities[MAX_HEALTH_BARS];
 
 	char *start_items;             /* level start items */
 	float next_auto_save;          /* target_autosave */

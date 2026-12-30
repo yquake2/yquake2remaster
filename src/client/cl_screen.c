@@ -841,7 +841,7 @@ SCR_TileClear(void)
 		   frames so tripple buffering works properly */
 		clear = scr_dirty;
 
-		for (i = 0; i < 2; i++)
+		for (i = 0; i < MAX_HEALTH_BARS; i++)
 		{
 			if (scr_old_dirty[i].x1 < clear.x1)
 			{
@@ -1140,6 +1140,41 @@ SCR_RenderBar(int x, int y, int width, int height, int stat_prefix, float scale)
 				(height - bar_height) * scale,
 				icon_name);
 		}
+	}
+}
+
+static void
+SCR_RenderHealthBars(int y, float scale)
+{
+	unsigned short packed;
+	int i;
+
+	packed = (unsigned short)cl.frame.playerstate.stats[STAT_HEALTH_BARS];
+
+	for (i = 0; i < 2; i++)
+	{
+		int bar_value;
+		int bar_width;
+		int bar_y;
+		int x;
+
+		bar_value = (packed >> (i * 8)) & 0xff;
+		if (!(bar_value & 0x80))
+		{
+			continue;
+		}
+
+		bar_value &= 0x7f;
+		bar_width = 160 * scale;
+		bar_y = y + i * 8 * scale;
+		x = viddef.width / 2 - bar_width / 2;
+
+		SCR_AddDirtyPoint(x - 2 * scale, bar_y - scale);
+		SCR_AddDirtyPoint(x + bar_width + 2 * scale, bar_y + 5 * scale);
+		Draw_Fill(x - 2 * scale, bar_y - scale, bar_width + 4 * scale,
+			6 * scale, 0);
+		Draw_Fill(x, bar_y, bar_width, 4 * scale, 8);
+		Draw_Fill(x, bar_y, bar_width * bar_value / 100, 4 * scale, 0xe0);
 	}
 }
 
@@ -1648,6 +1683,12 @@ SCR_ExecuteLayoutString(char *s)
 				cl.frame.playerstate.stats[statetype],
 				cl.frame.playerstate.stats[statetype + 1],
 				statetype + 2, scale);
+			continue;
+		}
+
+		if (!strcmp(token, "health_bars"))
+		{
+			SCR_RenderHealthBars(y, scale);
 			continue;
 		}
 

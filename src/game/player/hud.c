@@ -486,6 +486,8 @@ G_SetStats(edict_t *ent)
 	const gitem_t *item;
 	int index, cells = 0;
 	int power_armor_type;
+	int i;
+	unsigned short health_bars;
 
 	if (!ent)
 	{
@@ -638,6 +640,63 @@ G_SetStats(edict_t *ent)
 
 	/* selected item */
 	G_SetStats_SelectedItem(ent->client);
+
+	health_bars = 0;
+
+	for (i = 0; i < MAX_HEALTH_BARS; i++)
+	{
+		edict_t *health_bar;
+		int value;
+
+		health_bar = level.health_bar_entities[i];
+
+		if (!health_bar)
+		{
+			continue;
+		}
+
+		if (health_bar->timestamp)
+		{
+			if (health_bar->timestamp < level.time)
+			{
+				level.health_bar_entities[i] = NULL;
+			}
+
+			continue;
+		}
+
+		if (!health_bar->enemy || !health_bar->enemy->inuse ||
+			health_bar->enemy->health <= 0)
+		{
+			if (health_bar->delay > 0)
+			{
+				health_bar->timestamp = level.time + health_bar->delay;
+				continue;
+			}
+
+			level.health_bar_entities[i] = NULL;
+			continue;
+		}
+
+		if ((health_bar->spawnflags & SPAWNFLAG_HEALTHBAR_PVS_ONLY) &&
+			!gi.inPVS(ent->s.origin, health_bar->enemy->s.origin))
+		{
+			continue;
+		}
+
+		if (health_bar->enemy->max_health <= 0)
+		{
+			continue;
+		}
+
+		value = (health_bar->enemy->health * 100 +
+			health_bar->enemy->max_health / 2) /
+			health_bar->enemy->max_health;
+		value = Q_clamp(value, 0, 100);
+		health_bars |= ((unsigned short)(value | 0x80)) << (i * 8);
+	}
+
+	ent->client->ps_rrstats[STAT_HEALTH_BARS] = (short)health_bars;
 
 	/* layouts */
 	ent->client->ps_rrstats[STAT_LAYOUTS] = 0;

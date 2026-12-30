@@ -232,6 +232,11 @@ char *ctf_statusbar =
 	"yb -88 "
 	"stat_string 30 "
 	"endif "
+
+	"if 52 "
+	"yt 24 "
+	"health_bars "
+	"endif "
 	;
 
 static char *tnames[] = {

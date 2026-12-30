@@ -81,6 +81,70 @@ SP_target_temp_entity(edict_t *ent)
 	ent->use = Use_Target_Tent;
 }
 
+/*
+ * QUAKED target_healthbar (0 1 0) (-8 -8 -8) (8 8 8) PVS_ONLY
+ *
+ * Display a HUD health bar for the entity named by "target".
+ * "delay" is how long an empty bar remains registered after its
+ * target dies.
+ */
+void
+Use_Target_Healthbar(edict_t *ent, edict_t *other /* unused */,
+		edict_t *activator /* unused */)
+{
+	int i;
+
+	if (!ent || !ent->target)
+	{
+		return;
+	}
+
+	ent->enemy = G_PickTarget(ent->target);
+	ent->timestamp = 0;
+
+	if (!ent->enemy)
+	{
+		return;
+	}
+
+	for (i = 0; i < MAX_HEALTH_BARS; i++)
+	{
+		if (level.health_bar_entities[i] == ent)
+		{
+			return;
+		}
+	}
+
+	for (i = 0; i < MAX_HEALTH_BARS; i++)
+	{
+		if (!level.health_bar_entities[i])
+		{
+			level.health_bar_entities[i] = ent;
+			return;
+		}
+	}
+
+	gi.dprintf("%s: too many health bars\n", ent->classname);
+}
+
+void
+SP_target_healthbar(edict_t *ent)
+{
+	if (!ent)
+	{
+		return;
+	}
+
+	if (!ent->target)
+	{
+		gi.dprintf("target_healthbar at %s without a target\n",
+			vtos(ent->s.origin));
+		return;
+	}
+
+	ent->use = Use_Target_Healthbar;
+}
+
 /* ========================================================== */
 
 /*

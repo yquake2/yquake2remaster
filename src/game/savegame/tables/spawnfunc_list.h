@@ -375,6 +375,7 @@
 {"target_explosion", SP_target_explosion},
 {"target_goal", SP_target_goal},
 {"target_gravity", SP_target_gravity},
+{"target_healthbar", SP_target_healthbar},
 {"target_help", SP_target_help},
 {"target_killplayers", SP_target_killplayers},
 {"target_laser", SP_target_laser},

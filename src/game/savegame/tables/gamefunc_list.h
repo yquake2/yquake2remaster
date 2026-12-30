@@ -483,6 +483,7 @@ static const fnlist_entry_t fnentries_use[] =
 	{"Use_Plat", (byte *)Use_Plat},
 	{"Use_Plat2", (byte *)Use_Plat2},
 	{"Use_Target_Help", (byte *)Use_Target_Help},
+	{"Use_Target_Healthbar", (byte *)Use_Target_Healthbar},
 	{"Use_Target_Speaker", (byte *)Use_Target_Speaker},
 	{"Use_Target_Tent", (byte *)Use_Target_Tent},
 	{"actor_use", (byte *)actor_use},

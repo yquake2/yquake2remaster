@@ -1452,6 +1452,11 @@ static char *single_statusbar =
 	"	xv	148 "
 	"	pic	11 "
 	"endif "
+
+	"if 52 "
+	"	yt	24 "
+	"	health_bars "
+	"endif "
 ;
 
 static char *dm_statusbar =
@@ -1531,6 +1536,11 @@ static char *dm_statusbar =
 	"xv 64 "
 	"stat_string 16 "
 	"endif "
+
+	"if 52 "
+	"	yt	24 "
+	"	health_bars "
+	"endif "
 ;
 
 static char *roarke_statusbar =
@@ -1595,7 +1605,12 @@ static char *roarke_statusbar =
 	"	xv	145 "
 	"	yt 5 "
 	"	pic 12 "
-	"endif"
+	"endif "
+
+	"if 52 "
+	"	yt	24 "
+	"	health_bars "
+	"endif "
 ;
 
 /*

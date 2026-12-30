@@ -123,7 +123,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 * [ ] ReRelease: Add support of `info_landmark`,
 * [ ] ReRelease: Add support of `info_nav_lock`,
 * [ ] ReRelease: Add support of `info_world_text`,
-* [ ] ReRelease: Add support of `target_healthbar`,
+* [x] ReRelease: Add support of `target_healthbar`,
 * [ ] ReRelease: Add support of `target_poi`,
 * [ ] soft: fix crash with md5 models in player model select and ASAN=1,
 * [ ] soft: q64/outpost scale textures unsupported,

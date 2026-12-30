@@ -1287,6 +1287,8 @@ typedef enum
 #define STAT_SPECTATOR 17
 #define STAT_RADAR_ICON 18
 #define STAT_RADAR 19
+#define STAT_HEALTH_BARS 52
+#define MAX_HEALTH_BARS 2
 
 /* Original Quake 2 slots count */
 #define MAX_STATS 32
