@@ -73,6 +73,9 @@
 #define TRAIN_FIX_OFFSET 16
 #define TRAIN_USE_ORIGIN 32
 
+#define SPAWNFLAG_FUNC_EYE_FIRED_TARGETS (1 << 17)
+#define SPAWNFLAG_FUNC_EYE_PATH_POSITION (1 << 18)
+
 #define SECRET_ALWAYS_SHOOT 1
 #define SECRET_1ST_LEFT 2
 #define SECRET_1ST_DOWN 4
@@ -4884,4 +4887,159 @@ SP_func_rotate_train(edict_t *self)
 	{
 		gi.dprintf("func_train without a target at %s\n", vtos(self->absmin));
 	}
+}
+
+/*
+ * QUAKED func_eye (0 1 0) ?
+ *
+ * A rotating brush that watches nearby players. The "eye_position" or
+ * "pathtarget" supplies the position from which it aims, "radius" controls
+ * acquisition range, "vision_cone" controls the initial forward cone, and
+ * "speed" is the maximum angular movement per second.
+ */
+void
+func_eye_think(edict_t *self)
+{
+	edict_t *closest_player = NULL;
+	edict_t *player;
+	vec3_t eye, wanted_angles, forward, right, up, dir;
+	float closest_distance = 0.0f;
+	int i;
+
+	if (!self)
+	{
+		return;
+	}
+
+	VectorCopy(self->s.origin, eye);
+	if (self->spawnflags & SPAWNFLAG_FUNC_EYE_PATH_POSITION)
+	{
+		VectorAdd(eye, self->move_origin, eye);
+	}
+	else
+	{
+		AngleVectors(self->move_angles, forward, right, up);
+		VectorMA(eye, self->move_origin[0], forward, eye);
+		VectorMA(eye, self->move_origin[1], right, eye);
+		VectorMA(eye, self->move_origin[2], up, eye);
+	}
+
+	for (i = 1; i <= game.maxclients; i++)
+	{
+		float distance;
+
+		player = &g_edicts[i];
+		if (!player->inuse || !player->client || player->health <= 0)
+		{
+			continue;
+		}
+
+		VectorSubtract(player->s.origin, eye, dir);
+		distance = VectorNormalize(dir);
+		if (distance >= self->dmg_radius || DotProduct(dir, self->movedir) < self->yaw_speed)
+		{
+			continue;
+		}
+
+		if (!closest_player || distance < closest_distance)
+		{
+			closest_player = player;
+			closest_distance = distance;
+		}
+	}
+
+	self->enemy = closest_player;
+	if (self->enemy)
+	{
+		if (!(self->spawnflags & SPAWNFLAG_FUNC_EYE_FIRED_TARGETS))
+		{
+			G_UseTargets(self, self->enemy);
+			self->spawnflags |= SPAWNFLAG_FUNC_EYE_FIRED_TARGETS;
+		}
+
+		VectorSubtract(self->enemy->s.origin, eye, dir);
+		vectoangles(dir, wanted_angles);
+		self->s.frame = 2;
+		self->timestamp = level.time + self->wait;
+	}
+	else if (self->timestamp <= level.time)
+	{
+		VectorCopy(self->move_angles, wanted_angles);
+		self->s.frame = 0;
+	}
+	else
+	{
+		VectorCopy(self->s.angles, wanted_angles);
+	}
+
+	for (i = PITCH; i <= YAW; i++)
+	{
+		float current = anglemod(self->s.angles[i]);
+		float delta = wanted_angles[i] - current;
+
+		if (delta > 180.0f)
+		{
+			delta -= 360.0f;
+		}
+		else if (delta < -180.0f)
+		{
+			delta += 360.0f;
+		}
+
+		delta = Q_clamp(delta, -self->speed, self->speed);
+		self->s.angles[i] = anglemod(current + delta);
+	}
+
+	gi.linkentity(self);
+	self->nextthink = level.time + FRAMETIME;
+}
+
+void
+func_eye_setup(edict_t *self)
+{
+	edict_t *eye_position;
+
+	eye_position = G_PickTarget(self->pathtarget);
+	if (!eye_position)
+	{
+		gi.dprintf("func_eye at %s has invalid pathtarget %s\n",
+			vtos(self->s.origin), self->pathtarget);
+	}
+	else
+	{
+		VectorSubtract(eye_position->s.origin, self->s.origin, self->move_origin);
+		self->spawnflags |= SPAWNFLAG_FUNC_EYE_PATH_POSITION;
+	}
+
+	self->think = func_eye_think;
+	self->nextthink = level.time + FRAMETIME;
+}
+
+void
+SP_func_eye(edict_t *ent)
+{
+	vec3_t right, up;
+
+	ent->movetype = MOVETYPE_PUSH;
+	ent->solid = SOLID_BSP;
+	gi.setmodel(ent, ent->model);
+
+	ent->dmg_radius = st.radius > 0.0f ? st.radius : 512.0f;
+	ent->speed = ent->speed > 0.0f ? ent->speed * FRAMETIME : 45.0f * FRAMETIME;
+	ent->yaw_speed = ent->yaw_speed > 0.0f ? ent->yaw_speed : 0.5f;
+	ent->wait = ent->wait > 0.0f ? ent->wait : 1.0f;
+	VectorCopy(ent->s.angles, ent->move_angles);
+	AngleVectors(ent->move_angles, ent->movedir, right, up);
+
+	if (ent->pathtarget)
+	{
+		ent->think = func_eye_setup;
+	}
+	else
+	{
+		ent->think = func_eye_think;
+	}
+
+	ent->nextthink = level.time + FRAMETIME;
+	gi.linkentity(ent);
 }

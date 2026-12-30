@@ -327,3 +327,4 @@ void SP_turret_invisible_brain( edict_t * self ) ;
 void SP_viewthing ( edict_t * ent ) ;
 void SP_worldspawn ( edict_t * ent ) ;
 void SP_xatrix_item( edict_t * self ) ;
+void SP_func_eye ( edict_t * ent ) ;

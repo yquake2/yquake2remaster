@@ -424,4 +424,5 @@
 {"weapon_boomer", SP_xatrix_item},
 {"weapon_phalanx", SP_xatrix_item},
 {"worldspawn", SP_worldspawn},
+{"func_eye", SP_func_eye},
 {NULL, NULL}

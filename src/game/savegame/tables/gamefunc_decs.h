@@ -929,3 +929,5 @@ extern void rotate_train_wait (edict_t *);
 extern void train_wait (edict_t *);
 extern void turret_wake (edict_t *);
 extern void wizard_finish_attack (edict_t *);
+extern void func_eye_setup (edict_t *);
+extern void func_eye_think (edict_t *);
