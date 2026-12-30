@@ -977,6 +977,7 @@ CL_AddMuzzleFlash2Effect(int entnum, int flash_number)
 
 		case MZ2_GUARDIAN_BLASTER:
 			VectorSet(dl->color, 1, 1, 0);
+			CL_SmokeAndFlash(origin);
 			S_StartSound(NULL, entnum, CHAN_WEAPON,
 				S_RegisterSound("weapons/hyprbf1a.wav"), 1, ATTN_NORM, 0);
 			break;

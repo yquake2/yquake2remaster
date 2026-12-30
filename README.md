@@ -111,7 +111,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 * [ ] ReRelease: shows shadow in the middle of model,
 * [ ] ReRelease: support non default monsters in `monster_medic` by `reinforcements`,
 * [ ] ReRelease: incorrect dead animation for Arachnid,
-* [ ] ReRelease: broken fire effect for Guardian.
+* [x] ReRelease: broken fire effect for Guardian.
 * [ ] ReRelease: water in basicsjam1_ziutek,
 * [ ] ReRelease: make lightmap textures dynamic n64jam_palmlix,
 * [ ] ReRelease: support `textures/*/*.mat load` texture effects,

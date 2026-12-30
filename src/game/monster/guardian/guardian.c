@@ -246,6 +246,12 @@ guardian_fire_blaster(edict_t *self)
 	vec3_t start;
 	int id = MZ2_GUARDIAN_BLASTER;
 
+	if (!self || !self->enemy || !self->enemy->inuse ||
+		self->enemy->health <= 0)
+	{
+		return;
+	}
+
 	AngleVectors(self->s.angles, forward, right, NULL);
 	M_ProjectFlashSource(self, monster_flash_offset[id], forward, right, start);
 	VectorCopy(self->enemy->s.origin, target);
@@ -305,7 +311,8 @@ mmove_t guardian_move_atk1_spin = {
 static void
 guardian_atk1(edict_t *self)
 {
-	if (!self)
+	if (!self || !self->enemy || !self->enemy->inuse ||
+		self->enemy->health <= 0)
 	{
 		return;
 	}
@@ -371,7 +378,8 @@ guardian_laser_fire(edict_t *self)
 	vec3_t tempvec;
 	edict_t *ent;
 
-	if (!self)
+	if (!self || !self->enemy || !self->enemy->inuse ||
+		self->enemy->health <= 0)
 	{
 		return;
 	}
