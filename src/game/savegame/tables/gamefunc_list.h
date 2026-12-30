@@ -264,6 +264,7 @@ static const fnlist_entry_t fnentries_think[] =
 	{"doppleganger_timeout", (byte *)doppleganger_timeout},
 	{"drop_make_touchable", (byte *)drop_make_touchable},
 	{"droptofloor", (byte *)droptofloor},
+	{"dynamic_light_sync", (byte *)dynamic_light_sync},
 	{"dynamicspawn_think", (byte *)dynamicspawn_think},
 	{"env_fire_think", (byte *)env_fire_think},
 	{"fd_secret_move2", (byte *)fd_secret_move2},

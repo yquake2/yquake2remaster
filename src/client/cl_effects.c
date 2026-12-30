@@ -2482,10 +2482,16 @@ CL_AddShadowLights(void)
 			color = BigLong(ent->current.skinnum);
 		}
 
-		/* technically we should be lerping but these lights never move
-		 * in the game (even though they can) */
+		/* technically the entity position should be lerped */
 		VectorCopy(ent->current.origin, shadow->light.origin);
 		shadow->light.color = color;
+		if (shadow->light.dynamic_direction)
+		{
+			AngleVectors(ent->current.angles,
+				shadow->light.conedirection, NULL, NULL);
+			VectorNegate(shadow->light.conedirection,
+				shadow->light.conedirection);
+		}
 
 		V_AddLightShadow(&shadow->light);
 	}

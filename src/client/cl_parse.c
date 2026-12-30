@@ -1993,6 +1993,8 @@ CL_LoadShadowLight(int idx, const char *s)
 	shadow->light.fade_end = atof(COM_Parse(&p));
 	shadow->light.lightstyle = atoi(COM_Parse(&p));
 	shadow->light.coneangle = atof(COM_Parse(&p));
+	shadow->light.dynamic_direction = shadow->light.coneangle < 0.0f;
+	shadow->light.coneangle = fabsf(shadow->light.coneangle);
 	shadow->light.conedirection[0] = atof(COM_Parse(&p));
 	shadow->light.conedirection[1] = atof(COM_Parse(&p));
 	shadow->light.conedirection[2] = atof(COM_Parse(&p));

@@ -116,6 +116,7 @@ typedef struct {
 	float fade_start, fade_end;
 	int lightstyle;
 	float coneangle; /* spot if non-zero */
+	qboolean dynamic_direction;
 	vec3_t conedirection;
 	/* copy from entity */
 	vec3_t origin;

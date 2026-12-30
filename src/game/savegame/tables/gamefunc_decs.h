@@ -451,6 +451,7 @@ extern void commander_body_use (edict_t *, edict_t *, edict_t *);
 extern void door_secret_use (edict_t *, edict_t *, edict_t *);
 extern void door_use (edict_t *, edict_t *, edict_t *);
 extern void dynamic_light_use (edict_t *, edict_t *, edict_t *);
+extern void dynamic_light_sync (edict_t *);
 extern void fd_secret_use (edict_t *, edict_t *, edict_t *);
 extern void force_wall_use (edict_t *, edict_t *, edict_t *);
 extern void func_animation_use (edict_t *, edict_t *, edict_t *);

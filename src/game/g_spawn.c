@@ -840,6 +840,11 @@ ED_ParseField(const char *key, const char *value, edict_t *ent)
 		return;
 	}
 
+	if (!strcmp(key, "angle") || !strcmp(key, "angles"))
+	{
+		st.sl_angles_set = true;
+	}
+
 	f = FindSpawntempField(key);
 	if (f)
 	{
@@ -963,10 +968,8 @@ ED_ParseEdict(char *data, edict_t *ent)
 
 		init = true;
 
-		/* keynames with a leading underscore are
-		   used for utility comments, and are
-		   immediately discarded by quake */
-		if (keyname[0] == '_')
+		/* Utility comments use a leading underscore, except for _color. */
+		if (keyname[0] == '_' && strcmp(keyname, "_color"))
 		{
 			continue;
 		}

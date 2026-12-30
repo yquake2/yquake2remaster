@@ -1014,6 +1014,20 @@ typedef struct
 
 static shadow_light_info_t shadowlightinfo[MAX_SHADOW_LIGHTS];
 
+void
+dynamic_light_sync(edict_t *self)
+{
+	if (!self->owner || !self->owner->inuse)
+	{
+		self->think = NULL;
+		return;
+	}
+
+	VectorCopy(self->owner->s.angles, self->s.angles);
+	gi.linkentity(self);
+	self->nextthink = level.time + FRAMETIME;
+}
+
 static void
 setup_dynamic_light(edict_t *self)
 {
@@ -1024,6 +1038,7 @@ setup_dynamic_light(edict_t *self)
 		shadowlight = &shadowlightinfo[level.shadow_light_count];
 
 		self->s.renderfx = RF_CASTSHADOW;
+		self->s.skinnum = st.rgba ? (int)st.rgba : -1;
 		self->itemtarget = st.sl_lightstyletarget;
 
 		shadowlight->entity_number = self->s.number;
@@ -1034,7 +1049,9 @@ setup_dynamic_light(edict_t *self)
 		shadowlight->shadowlight.fade_start = st.sl_fade_start;
 		shadowlight->shadowlight.fade_end = st.sl_fade_end;
 		shadowlight->shadowlight.lightstyle = st.sl_lightstyle;
-		shadowlight->shadowlight.coneangle = st.sl_coneangle;
+		shadowlight->shadowlight.coneangle =
+			st.sl_coneangle > 0.0f ? st.sl_coneangle :
+			(st.sl_angles_set || self->target ? 45.0f : 0.0f);
 		VectorClear(shadowlight->shadowlight.conedirection);
 
 		level.shadow_light_count++;
@@ -1116,22 +1133,49 @@ setup_shadow_lights(void)
 	for (i = 0; i < level.shadow_light_count; ++i)
 	{
 		edict_t *self = &g_edicts[shadowlightinfo[i].entity_number];
+		edict_t *target = NULL;
 
-		shadowlightinfo[i].shadowlight.lighttype = SHADOW_LIGHT_POINT;
+		shadowlightinfo[i].shadowlight.lighttype =
+			shadowlightinfo[i].shadowlight.coneangle > 0.0f ?
+				SHADOW_LIGHT_CONE : SHADOW_LIGHT_POINT;
 		VectorClear(shadowlightinfo[i].shadowlight.conedirection);
 
 		if (self->target)
 		{
-			edict_t *target = G_Find(NULL, FOFS(targetname), self->target);
-			if (target)
-			{
-				vec3_t dir;
+			target = G_Find(NULL, FOFS(targetname), self->target);
+		}
 
-				VectorSubtract(target->s.origin, self->s.origin, dir);
-				VectorNormalize(dir);
-				VectorCopy(dir, shadowlightinfo[i].shadowlight.conedirection);
-				shadowlightinfo[i].shadowlight.lighttype = SHADOW_LIGHT_CONE;
+		if (target &&
+			shadowlightinfo[i].shadowlight.lighttype == SHADOW_LIGHT_CONE)
+		{
+			vec3_t dir;
+
+			VectorSubtract(target->s.origin, self->s.origin, dir);
+			VectorNormalize(dir);
+			VectorCopy(dir, shadowlightinfo[i].shadowlight.conedirection);
+		}
+		else if (shadowlightinfo[i].shadowlight.lighttype == SHADOW_LIGHT_CONE)
+		{
+			edict_t *rotator;
+
+			for (rotator = NULL;
+				(rotator = G_Find(rotator, FOFS(classname), "func_rotating"));)
+			{
+				if (fabsf(rotator->s.origin[0] - self->s.origin[0]) < 1.0f &&
+					fabsf(rotator->s.origin[1] - self->s.origin[1]) < 1.0f)
+				{
+					self->owner = rotator;
+					self->think = dynamic_light_sync;
+					self->nextthink = level.time + FRAMETIME;
+					VectorCopy(rotator->s.angles, self->s.angles);
+					break;
+				}
 			}
+
+			AngleVectors(self->s.angles,
+				shadowlightinfo[i].shadowlight.conedirection, NULL, NULL);
+			VectorNegate(shadowlightinfo[i].shadowlight.conedirection,
+				shadowlightinfo[i].shadowlight.conedirection);
 		}
 
 		if (self->itemtarget)
@@ -1152,7 +1196,9 @@ setup_shadow_lights(void)
 			shadowlightinfo[i].shadowlight.fade_start,
 			shadowlightinfo[i].shadowlight.fade_end,
 			shadowlightinfo[i].shadowlight.lightstyle,
-			shadowlightinfo[i].shadowlight.coneangle,
+			shadowlightinfo[i].shadowlight.lighttype == SHADOW_LIGHT_CONE &&
+				!target ? -shadowlightinfo[i].shadowlight.coneangle :
+				shadowlightinfo[i].shadowlight.coneangle,
 			shadowlightinfo[i].shadowlight.conedirection[0],
 			shadowlightinfo[i].shadowlight.conedirection[1],
 			shadowlightinfo[i].shadowlight.conedirection[2]));

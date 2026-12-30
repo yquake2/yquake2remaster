@@ -507,6 +507,7 @@ typedef struct
 	int sl_lightstyle;         /* index to bind lightstyle */
 	float sl_coneangle;        /* _cone key for spotlights */
 	char *sl_lightstyletarget; /* target used to bind a lightstyle */
+	qboolean sl_angles_set;
 
 	/* Addional fields for models */
 	vec3_t scale;

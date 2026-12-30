@@ -42,6 +42,7 @@
 {"shadowlightconeangle", STOFS(sl_coneangle), F_FLOAT},
 {"shadowlightstyletarget", STOFS(sl_lightstyletarget), F_LRAWSTRING},
 {"renderfx", STOFS(renderfx), F_INT},
+{"_color", STOFS(rgba), F_RGBA},
 {"rgba", STOFS(rgba), F_RGBA},
 {"rgb", STOFS(rgba), F_RGBA},
 {"scale", STOFS(scale), F_SCALE},
