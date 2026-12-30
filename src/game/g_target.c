@@ -1537,7 +1537,7 @@ SP_target_lightramp(edict_t *self)
 /* ========================================================== */
 
 /*
- * QUAKED target_earthquake (1 0 0) (-8 -8 -8) (8 8 8) SILENT
+ * QUAKED target_earthquake (1 0 0) (-8 -8 -8) (8 8 8) SILENT TOGGLE ? ONE_SHOT
  *
  * When triggered, this initiates a level-wide earthquake.
  * All players and monsters are affected.
@@ -1614,6 +1614,13 @@ target_earthquake_use(edict_t *self, edict_t *other /* unused */, edict_t *activ
 {
 	if (!self || !activator)
 	{
+		return;
+	}
+
+	if ((self->spawnflags & SPAWNFLAGS_EARTHQUAKE_TOGGLE) && self->nextthink)
+	{
+		self->nextthink = 0;
+		self->timestamp = 0;
 		return;
 	}
 
