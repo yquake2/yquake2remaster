@@ -2234,6 +2234,7 @@ GetRefAPI(refimport_t imp)
 
 	re.DrawCharScaled = GL4_Draw_CharScaled;
 	re.DrawStringScaled = GL4_Draw_StringScaled;
+	re.DrawStringScaledCol = GL4_Draw_StringScaledCol;
 	re.DrawTileClear = GL4_Draw_TileClear;
 	re.DrawFill = GL4_Draw_Fill;
 	re.DrawFadeScreen = GL4_Draw_FadeScreen;

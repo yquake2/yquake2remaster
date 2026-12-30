@@ -175,6 +175,24 @@ CL_AddPacketEntities(const frame_t *frame)
 			}
 		}
 
+		if (renderfx & RF_WORLD_TEXT)
+		{
+			const char *text;
+
+			if ((unsigned)s1->modelindex < MAX_MODELS)
+			{
+				text = cl.configstrings[CS_MODELS + s1->modelindex];
+				if (!strncmp(text, WORLD_TEXT_MODEL_PREFIX,
+					sizeof(WORLD_TEXT_MODEL_PREFIX) - 1))
+				{
+					CL_AddWorldText(ent.origin, s1->angles,
+						text + sizeof(WORLD_TEXT_MODEL_PREFIX) - 1,
+						s1->scale[2], s1->skinnum);
+					continue;
+				}
+			}
+		}
+
 		if (effects & EF_BOB)
 		{
 			ent.origin[2] += autobob;

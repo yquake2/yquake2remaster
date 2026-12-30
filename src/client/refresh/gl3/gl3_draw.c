@@ -334,6 +334,7 @@ GL3_Draw_StringScaled(int x, int y, float scale, qboolean alt, const char *messa
 				x += 8 * scale;
 			}
 		}
+
 		else
 		{
 			int xor;
@@ -348,6 +349,21 @@ GL3_Draw_StringScaled(int x, int y, float scale, qboolean alt, const char *messa
 			x += 8 * scale;
 		}
 	}
+}
+
+void
+GL3_Draw_StringScaledCol(int x, int y, float scale, const vec3_t color,
+	const char *message)
+{
+	GL3_DrawCurrent2Dbatch();
+	gl3state.uniCommonData.color = HMM_Vec4(color[0], color[1], color[2], 1.0f);
+	GL3_UpdateUBOCommon();
+	GL3_UseProgram(gl3state.si2Dtinted.shaderProgram);
+	GL3_Draw_StringScaled(x, y, scale, false, message);
+	GL3_DrawCurrent2Dbatch();
+	gl3state.uniCommonData.color = HMM_Vec4(1.0f, 1.0f, 1.0f, 1.0f);
+	GL3_UpdateUBOCommon();
+	GL3_UseProgram(gl3state.si2D.shaderProgram);
 }
 
 gl3image_t *

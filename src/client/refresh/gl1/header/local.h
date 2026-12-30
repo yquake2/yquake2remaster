@@ -415,6 +415,8 @@ extern void RDraw_PicScaledCol(int x, int y, const char *pic, float factor, cons
 extern void RDraw_StretchPic(int x, int y, int w, int h, const char *pic);
 extern void RDraw_CharScaled(int x, int y, int num, float scale);
 extern void RDraw_StringScaled(int x, int y, float scale, qboolean alt, const char *message);
+extern void RDraw_StringScaledCol(int x, int y, float scale,
+	const vec3_t color, const char *message);
 extern void RDraw_TileClear(int x, int y, int w, int h, const char *pic);
 extern void RDraw_Fill(int x, int y, int w, int h, int c);
 extern void RDraw_FadeScreen(void);

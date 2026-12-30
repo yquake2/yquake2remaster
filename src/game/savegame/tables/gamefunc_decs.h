@@ -931,3 +931,4 @@ extern void turret_wake (edict_t *);
 extern void wizard_finish_attack (edict_t *);
 extern void func_eye_setup (edict_t *);
 extern void func_eye_think (edict_t *);
+extern void info_world_text_use (edict_t *, edict_t *, edict_t *);

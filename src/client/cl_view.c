@@ -74,6 +74,7 @@ V_ClearScene(void)
 	r_numdlights = 0;
 	r_numentities = 0;
 	r_numparticles = 0;
+	CL_ClearWorldTexts();
 }
 
 void
@@ -500,7 +501,13 @@ CL_PrepRefresh(void)
 			IN_Update();
 		}
 
-		if (*name == '#')
+		if (!strncmp(name, WORLD_TEXT_MODEL_PREFIX,
+			sizeof(WORLD_TEXT_MODEL_PREFIX) - 1))
+		{
+			cl.model_draw[i] = NULL;
+			cl.model_clip[i] = NULL;
+		}
+		else if (*name == '#')
 		{
 			/* special player weapon model */
 			if (num_cl_weaponmodels < MAX_CLIENTWEAPONMODELS)

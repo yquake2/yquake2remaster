@@ -485,6 +485,10 @@ void CL_RunLightStyles(void);
 
 void CL_CalcViewValues(void);
 void CL_AddEntities(void);
+void CL_ClearWorldTexts(void);
+void CL_AddWorldText(const vec3_t origin, const vec3_t angles,
+		const char *text, float size, int color);
+void CL_DrawWorldTexts(void);
 void CL_AddDLights(void);
 void CL_AddTEnts(void);
 void CL_AddLightStyles(void);

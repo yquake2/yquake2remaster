@@ -33,6 +33,9 @@
 #define SPAWNFLAG_WALL_START_ON 4
 #define SPAWNFLAG_WALL_ANIMATED 8
 #define SPAWNFLAG_WALL_ANIMATED_FAST 16
+#define SPAWNFLAG_WORLD_TEXT_START_OFF 1
+#define SPAWNFLAG_WORLD_TEXT_TRIGGER_ONCE 2
+#define SPAWNFLAG_WORLD_TEXT_REMOVE_ON_TRIGGER 4
 #include "monster/misc/player.h"
 
 int debristhisframe;
@@ -4221,6 +4224,82 @@ SP_info_landmark(edict_t* self)
 {
 	VectorCopy(self->s.origin, self->absmin);
 	VectorCopy(self->s.origin, self->absmax);
+}
+
+void
+info_world_text_use(edict_t *self, edict_t *other /* unused */, edict_t *activator)
+{
+	if (!self)
+	{
+		return;
+	}
+
+	if (self->svflags & SVF_NOCLIENT)
+	{
+		self->svflags &= ~SVF_NOCLIENT;
+	}
+	else
+	{
+		self->svflags |= SVF_NOCLIENT;
+	}
+	gi.linkentity(self);
+
+	G_UseTargets(self, activator);
+
+	if (self->spawnflags & SPAWNFLAG_WORLD_TEXT_TRIGGER_ONCE)
+	{
+		self->use = NULL;
+	}
+
+	if (self->spawnflags & SPAWNFLAG_WORLD_TEXT_REMOVE_ON_TRIGGER)
+	{
+		G_FreeEdict(self);
+	}
+}
+
+/*
+ * QUAKED info_world_text (1 1 0) (-16 -16 0) (16 16 32) START_OFF TRIGGER_ONCE REMOVE_ON_TRIGGER
+ *
+ * "message" is the displayed text. "radius" is its world scale and "sounds"
+ * selects white, red, blue, green, yellow, black, cyan, or orange.
+ */
+void
+SP_info_world_text(edict_t *self)
+{
+	char precache[MAX_CONFIGSTRING];
+	int length;
+
+	if (!self->message || !self->message[0])
+	{
+		gi.dprintf("info_world_text at %s has no message\n", vtos(self->s.origin));
+		G_FreeEdict(self);
+		return;
+	}
+
+	length = snprintf(precache, sizeof(precache), "%s%s",
+		WORLD_TEXT_MODEL_PREFIX, self->message);
+	if (length < 0 || (size_t)length >= sizeof(precache))
+	{
+		gi.dprintf("info_world_text at %s has an overlong message\n",
+			vtos(self->s.origin));
+	}
+
+	self->s.modelindex = gi.modelindex(precache);
+	self->s.skinnum = Q_clamp(self->sounds, 0, 7);
+	self->s.renderfx = RF_WORLD_TEXT;
+	self->rrs.scale[0] = 0.0f;
+	self->rrs.scale[1] = 0.0f;
+	self->rrs.scale[2] = st.radius > 0.0f ? st.radius : 0.2f;
+	self->use = info_world_text_use;
+	VectorCopy(self->s.origin, self->absmin);
+	VectorCopy(self->s.origin, self->absmax);
+
+	if (self->spawnflags & SPAWNFLAG_WORLD_TEXT_START_OFF)
+	{
+		self->svflags |= SVF_NOCLIENT;
+	}
+
+	gi.linkentity(self);
 }
 
 void

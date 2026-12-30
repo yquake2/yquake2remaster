@@ -506,6 +506,8 @@ void	RE_Draw_PicScaled (int x, int y, const char *name, float scale, const char 
 void	RE_Draw_PicScaledCol (int x, int y, const char *name, float scale, const vec3_t color,
 	const char *alttext);
 void	RE_Draw_StringScaled (int x, int y, float scale, qboolean alt, const char *message);
+void	RE_Draw_StringScaledCol(int x, int y, float scale,
+				const vec3_t color, const char *message);
 void	RE_Draw_StretchPic (int x, int y, int w, int h, const char *name);
 void	RE_Draw_StretchRaw (int x, int y, int w, int h, int cols, int rows, const byte *data, int bits);
 void	RE_Draw_CharScaled (int x, int y, int c, float scale);

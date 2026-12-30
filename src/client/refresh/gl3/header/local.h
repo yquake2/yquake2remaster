@@ -508,6 +508,8 @@ extern void GL3_Draw_PicScaledCol(int x, int y, const char *pic, float factor, c
 extern void GL3_Draw_StretchPic(int x, int y, int w, int h, const char *pic);
 extern void GL3_Draw_CharScaled(int x, int y, int num, float scale);
 extern void GL3_Draw_StringScaled(int x, int y, float scale, qboolean alt, const char *message);
+extern void GL3_Draw_StringScaledCol(int x, int y, float scale,
+	const vec3_t color, const char *message);
 extern void GL3_Draw_TileClear(int x, int y, int w, int h, const char *pic);
 extern void GL3_DrawFrameBufferObject(int x, int y, int w, int h, GLuint fboTexture, const float v_blend[4]);
 extern void GL3_Draw_Fill(int x, int y, int w, int h, int c);

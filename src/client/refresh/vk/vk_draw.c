@@ -28,6 +28,7 @@ static int vk_rawTexture_height = 0;
 static int vk_rawTexture_width = 0;
 static float vk_font_size = 8.0;
 static int vk_font_height = 128;
+static const float *vk_string_color;
 static image_t *draw_chars = NULL;
 static image_t *draw_font = NULL;
 static stbtt_bakedchar *draw_fontcodes = NULL;
@@ -151,12 +152,27 @@ RE_Draw_StringScaled(int x, int y, float scale, qboolean alt, const char *messag
 					q.t1 = draw_font->tl + q.t1 * (draw_font->th - draw_font->tl);
 				}
 
-				QVk_DrawTexRect((float)(x + (xdiff + q.x0 / font_scale) * scale) / vid.width,
-								(float)(y + q.y0 * scale / font_scale + 8 * scale) / vid.height,
-								(q.x1 - q.x0) * scale / font_scale / vid.width,
-								(q.y1 - q.y0) * scale / font_scale / vid.height,
-								q.s0, q.t0, q.s1 - q.s0, q.t1 - q.t0,
-								&draw_font->vk_texture);
+				if (vk_string_color)
+				{
+					QVk_DrawTexRectTinted(
+						(float)(x + (xdiff + q.x0 / font_scale) * scale) / vid.width,
+						(float)(y + q.y0 * scale / font_scale + 8 * scale) / vid.height,
+						(q.x1 - q.x0) * scale / font_scale / vid.width,
+						(q.y1 - q.y0) * scale / font_scale / vid.height,
+						q.s0, q.t0, q.s1 - q.s0, q.t1 - q.t0,
+						vk_string_color[0], vk_string_color[1],
+						vk_string_color[2], 1.0f, &draw_font->vk_texture);
+				}
+				else
+				{
+					QVk_DrawTexRect(
+						(float)(x + (xdiff + q.x0 / font_scale) * scale) / vid.width,
+						(float)(y + q.y0 * scale / font_scale + 8 * scale) / vid.height,
+						(q.x1 - q.x0) * scale / font_scale / vid.width,
+						(q.y1 - q.y0) * scale / font_scale / vid.height,
+						q.s0, q.t0, q.s1 - q.s0, q.t1 - q.t0,
+						&draw_font->vk_texture);
+				}
 				x += Q_max(8, xf / font_scale) * scale;
 			}
 			else
@@ -184,6 +200,15 @@ image_t *
 RE_Draw_FindPic(const char *name)
 {
 	return R_FindPic(name, (findimage_t)Vk_FindImage);
+}
+
+void
+RE_Draw_StringScaledCol(int x, int y, float scale, const vec3_t color,
+	const char *message)
+{
+	vk_string_color = color;
+	RE_Draw_StringScaled(x, y, scale, false, message);
+	vk_string_color = NULL;
 }
 
 void

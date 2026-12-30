@@ -812,6 +812,8 @@ typedef struct
 #define RF_FLARE 0x00200000
 #define RF_CASTSHADOW 0x00400000 /* entity casts shadows */
 #define RF_FLARE_LOCK_ANGLE RF_MINLIGHT
+#define RF_WORLD_TEXT 0x00800000 /* also RF_DOT_SHADOW in rerelease demos; check model prefix */
+#define WORLD_TEXT_MODEL_PREFIX "!world:"
 
 /* player_state_t->refdef flags */
 #define RDF_UNDERWATER 1            /* warp the screen as apropriate */

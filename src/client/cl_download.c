@@ -147,7 +147,10 @@ CL_RequestNextDownload(void)
 				   cl.configstrings[precache_check][0])
 			{
 				if ((cl.configstrings[precache_check][0] == '*') ||
-					(cl.configstrings[precache_check][0] == '#'))
+					(cl.configstrings[precache_check][0] == '#') ||
+					!strncmp(cl.configstrings[precache_check],
+						WORLD_TEXT_MODEL_PREFIX,
+						sizeof(WORLD_TEXT_MODEL_PREFIX) - 1))
 				{
 					precache_check++;
 					continue;

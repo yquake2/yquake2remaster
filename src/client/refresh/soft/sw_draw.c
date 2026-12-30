@@ -24,6 +24,7 @@
 
 static float sw_font_size = 8.0;
 static int sw_font_height = 128;
+static int sw_string_color = -1;
 static image_t *draw_chars; // 8*8 graphic characters
 static image_t* draw_font = NULL;
 static stbtt_bakedchar* draw_fontcodes = NULL;
@@ -136,7 +137,8 @@ RE_Draw_CharScaled(int x, int y, int c, float scale)
 		{
 			if (source[f>>16] != TRANSPARENT_COLOR)
 			{
-				dest[u] = source[f>>16];
+				dest[u] = sw_string_color < 0 ?
+					source[f>>16] : sw_string_color;
 			}
 			f += fstep;
 		}
@@ -228,7 +230,8 @@ RE_Draw_TexRect(int x, int y, int w, int h, float s0, float t0, float sw, float 
 			src_pixel = source[src_x];
 			if (src_pixel != TRANSPARENT_COLOR)
 			{
-				dst[dx] = src_pixel;
+				dst[dx] = sw_string_color < 0 ?
+					src_pixel : sw_string_color;
 			}
 		}
 	}
@@ -504,6 +507,34 @@ RE_Draw_StringScaled(int x, int y, float scale, qboolean alt, const char *messag
 			x += 8 * scale;
 		}
 	}
+}
+
+void
+RE_Draw_StringScaledCol(int x, int y, float scale, const vec3_t color,
+	const char *message)
+{
+	int i, best = 0;
+	float best_distance = 1.0e30f;
+
+	for (i = 0; i < 256; i++)
+	{
+		float r = d_8to24table[i * 4 + 0] / 255.0f;
+		float g = d_8to24table[i * 4 + 1] / 255.0f;
+		float b = d_8to24table[i * 4 + 2] / 255.0f;
+		float distance = (r - color[0]) * (r - color[0]) +
+			(g - color[1]) * (g - color[1]) +
+			(b - color[2]) * (b - color[2]);
+
+		if (distance < best_distance)
+		{
+			best_distance = distance;
+			best = i;
+		}
+	}
+
+	sw_string_color = best;
+	RE_Draw_StringScaled(x, y, scale, false, message);
+	sw_string_color = -1;
 }
 
 void

@@ -216,6 +216,7 @@ RDraw_StringScaled(int x, int y, float scale, qboolean alt, const char *message)
 				x += 8 * scale;
 			}
 		}
+
 		else
 		{
 			int xor;
@@ -230,6 +231,17 @@ RDraw_StringScaled(int x, int y, float scale, qboolean alt, const char *message)
 			x += 8 * scale;
 		}
 	}
+}
+
+void
+RDraw_StringScaledCol(int x, int y, float scale, const vec3_t color,
+	const char *message)
+{
+	R_ApplyGLBuffer();
+	glColor4f(color[0], color[1], color[2], 1.0f);
+	RDraw_StringScaled(x, y, scale, false, message);
+	R_ApplyGLBuffer();
+	glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
 image_t *

@@ -25,6 +25,8 @@
  * =======================================================================
  */
 
+#include <math.h>
+
 #include "header/client.h"
 
 static float scr_con_current; /* aproaches scr_conlines at scr_conspeed */
@@ -64,6 +66,18 @@ static dirty_t scr_dirty, scr_old_dirty[2];
 static char crosshair_pic[MAX_QPATH];
 static int crosshair_width, crosshair_height;
 
+typedef struct
+{
+	vec3_t origin;
+	vec3_t angles;
+	char text[MAX_CONFIGSTRING];
+	float size;
+	int color;
+} cl_world_text_t;
+
+static cl_world_text_t cl_world_texts[MAX_ENTITIES];
+static int cl_num_world_texts;
+
 extern cvar_t *cl_showfps;
 extern cvar_t *crosshair_scale;
 extern cvar_t *crosshair_color_r;
@@ -76,6 +90,136 @@ static void SCR_TimeRefresh_f(void);
 static void SCR_Loading_f(void);
 
 #define CHAR_SIZE 8
+
+void
+CL_ClearWorldTexts(void)
+{
+	cl_num_world_texts = 0;
+}
+
+void
+CL_AddWorldText(const vec3_t origin, const vec3_t angles, const char *text,
+	float size, int color)
+{
+	cl_world_text_t *entry;
+
+	if (cl_num_world_texts >= MAX_ENTITIES || !text || !text[0])
+	{
+		return;
+	}
+
+	entry = &cl_world_texts[cl_num_world_texts++];
+	VectorCopy(origin, entry->origin);
+	VectorCopy(angles, entry->angles);
+	Q_strlcpy(entry->text, text, sizeof(entry->text));
+	entry->size = size > 0.0f ? size : 0.2f;
+	entry->color = color;
+}
+
+static qboolean
+CL_ProjectWorldText(const cl_world_text_t *entry, int *screen_x, int *screen_y,
+	float *screen_scale)
+{
+	vec3_t delta;
+	float forward, right, up, focal_x, focal_y, pixels_per_unit;
+
+	VectorSubtract(entry->origin, cl.refdef.vieworg, delta);
+	forward = DotProduct(delta, cl.v_forward);
+	if (forward <= 1.0f)
+	{
+		return false;
+	}
+
+	if (entry->angles[YAW] != -3.0f)
+	{
+		vec3_t normal_angles, normal, to_camera;
+
+		VectorCopy(entry->angles, normal_angles);
+		normal_angles[YAW] = anglemod(normal_angles[YAW] + 180.0f);
+		AngleVectors(normal_angles, normal, NULL, NULL);
+		VectorSubtract(cl.refdef.vieworg, entry->origin, to_camera);
+		if (DotProduct(normal, to_camera) <= 0.0f)
+		{
+			return false;
+		}
+	}
+
+	right = DotProduct(delta, cl.v_right);
+	up = DotProduct(delta, cl.v_up);
+	focal_x = (cl.refdef.width * 0.5f) /
+		tanf(cl.refdef.fov_x * M_PI / 360.0f);
+	focal_y = (cl.refdef.height * 0.5f) /
+		tanf(cl.refdef.fov_y * M_PI / 360.0f);
+	*screen_x = cl.refdef.x + (int)(cl.refdef.width * 0.5f +
+		right * focal_x / forward);
+	*screen_y = cl.refdef.y + (int)(cl.refdef.height * 0.5f -
+		up * focal_y / forward);
+	pixels_per_unit = focal_y / forward;
+	*screen_scale = Q_clamp(entry->size * pixels_per_unit / CHAR_SIZE,
+		0.25f, 32.0f);
+
+	return *screen_x >= cl.refdef.x - 16 * *screen_scale &&
+		*screen_x <= cl.refdef.x + cl.refdef.width + 16 * *screen_scale &&
+		*screen_y >= cl.refdef.y - 16 * *screen_scale &&
+		*screen_y <= cl.refdef.y + cl.refdef.height + 16 * *screen_scale;
+}
+
+void
+CL_DrawWorldTexts(void)
+{
+	static const vec3_t colors[8] = {
+		{1.0f, 1.0f, 1.0f},
+		{1.0f, 0.15f, 0.15f},
+		{0.15f, 0.35f, 1.0f},
+		{0.15f, 1.0f, 0.15f},
+		{1.0f, 1.0f, 0.15f},
+		{0.0f, 0.0f, 0.0f},
+		{0.15f, 1.0f, 1.0f},
+		{1.0f, 0.55f, 0.15f}
+	};
+	int i;
+
+	for (i = 0; i < cl_num_world_texts; i++)
+	{
+		cl_world_text_t *entry = &cl_world_texts[i];
+		const char *line = entry->text;
+		trace_t trace;
+		int x, y, line_number = 0;
+		float scale;
+
+		trace = CM_BoxTrace(cl.refdef.vieworg, entry->origin,
+			vec3_origin, vec3_origin, 0, MASK_SHOT);
+		if (trace.fraction < 0.99f ||
+			!CL_ProjectWorldText(entry, &x, &y, &scale))
+		{
+			continue;
+		}
+
+		do
+		{
+			char text[MAX_CONFIGSTRING];
+			const char *newline = strchr(line, '\n');
+			size_t length = newline ? (size_t)(newline - line) : strlen(line);
+			int line_width;
+
+			length = Q_min(length, sizeof(text) - 1);
+			memcpy(text, line, length);
+			text[length] = '\0';
+			line_width = (int)length * CHAR_SIZE * scale;
+			Draw_StringScaledCol(x - line_width / 2,
+				y + line_number * CHAR_SIZE * scale, scale,
+				colors[Q_clamp(entry->color, 0, 7)], text);
+			line_number++;
+
+			if (!newline)
+			{
+				break;
+			}
+
+			line = newline + 1;
+		} while (*line || line[-1] == '\n');
+	}
+}
 
 /*
  * A new packet was just parsed
@@ -1980,6 +2124,7 @@ SCR_UpdateScreen(void)
 			SCR_TileClear();
 
 			V_RenderView(separation[i]);
+			CL_DrawWorldTexts();
 
 			SCR_DrawStats();
 			SCR_DrawSpeed();

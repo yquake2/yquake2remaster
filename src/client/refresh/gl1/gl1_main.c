@@ -2095,6 +2095,7 @@ GetRefAPI(refimport_t imp)
 	refexport.DrawStretchPic = RDraw_StretchPic;
 	refexport.DrawCharScaled = RDraw_CharScaled;
 	refexport.DrawStringScaled = RDraw_StringScaled;
+	refexport.DrawStringScaledCol = RDraw_StringScaledCol;
 	refexport.DrawTileClear = RDraw_TileClear;
 	refexport.DrawFill = RDraw_Fill;
 	refexport.DrawFadeScreen = RDraw_FadeScreen;

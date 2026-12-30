@@ -2082,6 +2082,14 @@ CL_ParseConfigStringValue(int orig_i, char *s)
 	{
 		if (cl.refresh_prepped)
 		{
+			if (!strncmp(cl.configstrings[i], WORLD_TEXT_MODEL_PREFIX,
+				sizeof(WORLD_TEXT_MODEL_PREFIX) - 1))
+			{
+				cl.model_draw[i - CS_MODELS] = NULL;
+				cl.model_clip[i - CS_MODELS] = NULL;
+				return;
+			}
+
 			cl.model_draw[i - CS_MODELS] = R_RegisterModel(cl.configstrings[i]);
 
 			if (cl.configstrings[i][0] == '*')

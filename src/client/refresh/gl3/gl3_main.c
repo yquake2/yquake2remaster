@@ -2273,6 +2273,7 @@ GetRefAPI(refimport_t imp)
 
 	re.DrawCharScaled = GL3_Draw_CharScaled;
 	re.DrawStringScaled = GL3_Draw_StringScaled;
+	re.DrawStringScaledCol = GL3_Draw_StringScaledCol;
 	re.DrawTileClear = GL3_Draw_TileClear;
 	re.DrawFill = GL3_Draw_Fill;
 	re.DrawFadeScreen = GL3_Draw_FadeScreen;

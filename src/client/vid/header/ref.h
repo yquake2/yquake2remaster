@@ -131,7 +131,7 @@ typedef enum {
 	RESTART_PARTIAL
 } ref_restart_t;
 
-#define	API_VERSION		8
+#define	API_VERSION		9
 #define EXPORT
 #define IMPORT
 
@@ -205,6 +205,8 @@ typedef struct
 	void	(EXPORT *DrawStretchPic) (int x, int y, int w, int h, const char *name);
 	void	(EXPORT *DrawCharScaled)(int x, int y, int num, float scale);
 	void	(EXPORT *DrawStringScaled)(int x, int y, float scale, qboolean alt, const char *message);
+	void	(EXPORT *DrawStringScaledCol)(int x, int y, float scale,
+				const vec3_t color, const char *message);
 	void	(EXPORT *DrawTileClear) (int x, int y, int w, int h, const char *name);
 	void	(EXPORT *DrawFill) (int x, int y, int w, int h, int c);
 	void	(EXPORT *DrawFadeScreen) (void);
@@ -307,6 +309,8 @@ void Draw_PicScaledCol(int x, int y, const char *pic, float factor,
 
 void Draw_CharScaled(int x, int y, int num, float scale);
 void Draw_StringScaled(int x, int y, float scale, qboolean alt, const char *message);
+void Draw_StringScaledCol(int x, int y, float scale, const vec3_t color,
+	const char *message);
 void Draw_TileClear(int x, int y, int w, int h, const char *name);
 void Draw_Fill(int x, int y, int w, int h, int c);
 void Draw_FadeScreen(void);

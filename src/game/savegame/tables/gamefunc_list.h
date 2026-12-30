@@ -498,6 +498,7 @@ static const fnlist_entry_t fnentries_use[] =
 	{"force_wall_use", (byte *)force_wall_use},
 	{"func_animation_use", (byte *)func_animation_use},
 	{"func_clock_use", (byte *)func_clock_use},
+	{"info_world_text_use", (byte *)info_world_text_use},
 	{"func_conveyor_use", (byte *)func_conveyor_use},
 	{"func_explosive_activate", (byte *)func_explosive_activate},
 	{"func_explosive_spawn", (byte *)func_explosive_spawn},
