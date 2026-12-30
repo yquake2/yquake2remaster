@@ -137,7 +137,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 * [ ] game: code has not reset ctf flag on load saves,
 * [ ] game: check RealBoundingBox with frame box,
 * [ ] game/client: update bound box based on frame number,
-* [ ] gl1, gl3, gl4, vk, soft: implement direction of `CS_SHADOWLIGHTS`,
+* [x] gl1, gl3, gl4, vk, soft: implement direction of `CS_SHADOWLIGHTS`,
 * [ ] gl3, gl4: implement color multiplication and alpha gradient for `misc_flare`,
 * [ ] vk: fix and port `r_bloom`,
 * [ ] soft: implement color multiplication and alpha combine or make black

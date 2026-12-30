@@ -290,12 +290,28 @@ R_LightPoint(const model_t *model, const entity_t *currententity,
 
 	for (lnum = 0; lnum < r_newrefdef.num_dlights; lnum++, dl++)
 	{
-		float	add;
+		float add, distance, radius, strength, cone = 1.0f;
 
 		VectorSubtract(currententity->origin,
 				dl->origin, dist);
-		add = dl->intensity - VectorLength(dist);
-		add *= (1.0f / 256.0f);
+		distance = VectorLength(dist);
+		radius = dl->radius > 0.0f ? dl->radius : dl->intensity;
+		strength = dl->radius > 0.0f ? dl->intensity : 1.0f;
+
+		if (dl->cone_cosine >= 0.0f && distance > 0.0f)
+		{
+			float cosine;
+
+			VectorScale(dist, 1.0f / distance, dist);
+			cosine = DotProduct(dist, dl->direction);
+			cone = cosine <= dl->cone_cosine ? 0.0f :
+				(cosine - dl->cone_cosine) /
+				(1.0f - dl->cone_cosine);
+			cone = cone * cone * (3.0f - 2.0f * cone);
+		}
+
+		add = (radius - distance) * (1.0f / 256.0f) *
+			strength * cone;
 
 		if (add > 0)
 		{
@@ -461,7 +477,7 @@ R_AddDynamicLights(const msurface_t *surf, const refdef_t *r_newrefdef,
 
 	for (lnum = 0; lnum < r_newrefdef->num_dlights; lnum++)
 	{
-		float ftacc, fdist, frad, fminlight;
+		float ftacc, fdist, frad, fminlight, cone = 1.0f;
 		vec3_t impact, local;
 		float *plightdest;
 		dlight_t *dl;
@@ -473,7 +489,7 @@ R_AddDynamicLights(const msurface_t *surf, const refdef_t *r_newrefdef,
 		}
 
 		dl = &r_newrefdef->dlights[lnum];
-		frad = dl->intensity;
+		frad = dl->radius > 0.0f ? dl->radius : dl->intensity;
 		fdist = DotProduct(dl->origin, surf->plane->normal) -
 				surf->plane->dist;
 		frad -= fabs(fdist);
@@ -492,6 +508,35 @@ R_AddDynamicLights(const msurface_t *surf, const refdef_t *r_newrefdef,
 		{
 			impact[i] = dl->origin[i] -
 						surf->plane->normal[i] * fdist;
+		}
+
+		if (dl->cone_cosine >= 0.0f)
+		{
+			vec3_t to_impact;
+			float distance;
+
+			VectorSubtract(impact, dl->origin, to_impact);
+			distance = VectorLength(to_impact);
+			if (distance > 0.0f)
+			{
+				float cosine;
+
+				VectorScale(to_impact, 1.0f / distance, to_impact);
+				cosine = DotProduct(to_impact, dl->direction);
+				cone = cosine <= dl->cone_cosine ? 0.0f :
+					(cosine - dl->cone_cosine) /
+					(1.0f - dl->cone_cosine);
+				cone = cone * cone * (3.0f - 2.0f * cone);
+			}
+			else
+			{
+				cone = 0.0f;
+			}
+		}
+
+		if (cone <= 0.0f)
+		{
+			continue;
 		}
 
 		local[0] = DotProduct(impact, surf->lmvecs[0]) +
@@ -541,6 +586,12 @@ R_AddDynamicLights(const msurface_t *surf, const refdef_t *r_newrefdef,
 				{
 					float diff = frad - fdist;
 					int j;
+
+					diff *= cone;
+					if (dl->radius > 0.0f)
+					{
+						diff *= dl->intensity;
+					}
 
 					for (j = 0; j < 3; j++)
 					{
@@ -960,7 +1011,7 @@ R_MarkLights(dlight_t *light, int bit, mnode_t *node, int lightframecount,
 {
 	cplane_t	*splitplane;
 	float		dist;
-	int			intensity;
+	float		intensity;
 
 	if (node->contents != CONTENTS_NODE)
 	{
@@ -970,7 +1021,7 @@ R_MarkLights(dlight_t *light, int bit, mnode_t *node, int lightframecount,
 	splitplane = node->plane;
 	dist = DotProduct(light->origin, splitplane->normal) - splitplane->dist;
 
-	intensity = light->intensity;
+	intensity = light->radius > 0.0f ? light->radius : light->intensity;
 
 	if (dist > (intensity - DLIGHT_CUTOFF))	// (dist > light->intensity)
 	{

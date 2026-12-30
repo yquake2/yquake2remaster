@@ -559,11 +559,10 @@ static const char* fragmentSrc3Dlm = MULTILINE_STRING(
 
 		struct DynLight { // gl4UniDynLight in C
 			vec3 lightOrigin;
-			float _pad;
-			//vec3 lightColor;
-			//float lightIntensity;
+			float lightRadius;
 			vec4 lightColor; // .a is intensity; this way it also works on OSX...
-			// (otherwise lightIntensity always contained 1 there)
+			vec3 lightDirection;
+			float coneCosine;
 		};
 
 		layout (std140) uniform uniLights
@@ -612,11 +611,24 @@ static const char* fragmentSrc3Dlm = MULTILINE_STRING(
 					// dyn light number i does not affect this plane, just skip it
 					if ((passLightFlags & (1u << i)) == 0u)  continue;
 
-					float intens = dynLights[i].lightColor.a;
+					float intens = dynLights[i].lightRadius > 0.0
+						? dynLights[i].lightRadius
+						: dynLights[i].lightColor.a;
+					float strength = dynLights[i].lightRadius > 0.0
+						? dynLights[i].lightColor.a
+						: 1.0;
 
 					vec3 lightToPos = dynLights[i].lightOrigin - passWorldCoord;
 					float distLightToPos = length(lightToPos);
-					float fact = max(0.0, intens - distLightToPos - 52.0);
+					float fact = max(0.0, intens - distLightToPos - 52.0)
+						* strength;
+
+					if (dynLights[i].coneCosine >= 0.0)
+					{
+						float cone = dot(-normalize(lightToPos),
+							dynLights[i].lightDirection);
+						fact *= smoothstep(dynLights[i].coneCosine, 1.0, cone);
+					}
 
 					// move the light source a bit further above the surface
 					// => helps if the lightsource is so close to the surface (e.g. grenades, rockets)
@@ -655,11 +667,10 @@ static const char* fragmentSrc3DlmNoColor = MULTILINE_STRING(
 
 		struct DynLight { // gl4UniDynLight in C
 			vec3 lightOrigin;
-			float _pad;
-			//vec3 lightColor;
-			//float lightIntensity;
+			float lightRadius;
 			vec4 lightColor; // .a is intensity; this way it also works on OSX...
-			// (otherwise lightIntensity always contained 1 there)
+			vec3 lightDirection;
+			float coneCosine;
 		};
 
 		layout (std140) uniform uniLights
@@ -708,11 +719,24 @@ static const char* fragmentSrc3DlmNoColor = MULTILINE_STRING(
 					// dyn light number i does not affect this plane, just skip it
 					if ((passLightFlags & (1u << i)) == 0u)  continue;
 
-					float intens = dynLights[i].lightColor.a;
+					float intens = dynLights[i].lightRadius > 0.0
+						? dynLights[i].lightRadius
+						: dynLights[i].lightColor.a;
+					float strength = dynLights[i].lightRadius > 0.0
+						? dynLights[i].lightColor.a
+						: 1.0;
 
 					vec3 lightToPos = dynLights[i].lightOrigin - passWorldCoord;
 					float distLightToPos = length(lightToPos);
-					float fact = max(0.0, intens - distLightToPos - 52.0);
+					float fact = max(0.0, intens - distLightToPos - 52.0)
+						* strength;
+
+					if (dynLights[i].coneCosine >= 0.0)
+					{
+						float cone = dot(-normalize(lightToPos),
+							dynLights[i].lightDirection);
+						fact *= smoothstep(dynLights[i].coneCosine, 1.0, cone);
+					}
 
 					// move the light source a bit further above the surface
 					// => helps if the lightsource is so close to the surface (e.g. grenades, rockets)

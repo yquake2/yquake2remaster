@@ -84,6 +84,9 @@ typedef struct {
 	vec3_t	origin;
 	vec3_t	color;
 	float	intensity;
+	vec3_t	direction;
+	float	radius;
+	float	cone_cosine;
 } dlight_t;
 
 typedef struct {
@@ -131,7 +134,7 @@ typedef enum {
 	RESTART_PARTIAL
 } ref_restart_t;
 
-#define	API_VERSION		9
+#define	API_VERSION		10
 #define EXPORT
 #define IMPORT
 

@@ -38,6 +38,11 @@ R_RenderDlight(dlight_t *light)
 	int i, j, clr[3];
 	float vtx[3];
 
+	if (light->radius > 0.0f)
+	{
+		return;
+	}
+
 	R_SetBufferIndices(GL_TRIANGLE_FAN, 18);
 
 	for ( i = 0; i < 3; i++ )

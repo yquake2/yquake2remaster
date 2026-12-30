@@ -179,9 +179,11 @@ extern const hmm_mat4 gl3_identityMat4;
 typedef struct
 {
 	vec3_t origin;
-	GLfloat _padding;
+	GLfloat radius;
 	vec3_t color;
 	GLfloat intensity;
+	vec3_t direction;
+	GLfloat cone_cosine;
 } gl3UniDynLight;
 
 typedef struct

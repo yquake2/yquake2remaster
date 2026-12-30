@@ -25,8 +25,9 @@ layout(set = 1, binding = 0) uniform UniformBufferObject
 
 struct DynLight
 {
-	vec4 origin; // world position, w unused
+	vec4 origin; // world position, radius in w
 	vec4 color;  // RGB + intensity in .a
+	vec4 direction; // normalized direction, cone cosine in w
 };
 
 layout(set = 3, binding = 0) uniform DynLightBufferObject
@@ -55,11 +56,24 @@ void main()
 			// dynamic light i does not reach this surface, skip it
 			if ((lightFlags & (1u << i)) == 0u)  continue;
 
-			float intens = lights.dynLights[i].color.a;
+			float intens = lights.dynLights[i].origin.w > 0.0
+				? lights.dynLights[i].origin.w
+				: lights.dynLights[i].color.a;
+			float strength = lights.dynLights[i].origin.w > 0.0
+				? lights.dynLights[i].color.a
+				: 1.0;
 
 			vec3 lightToPos = lights.dynLights[i].origin.xyz - worldCoord;
 			float distLightToPos = length(lightToPos);
-			float fact = max(0.0, intens - distLightToPos - 52.0);
+			float fact = max(0.0, intens - distLightToPos - 52.0)
+				* strength;
+
+			if (lights.dynLights[i].direction.w >= 0.0)
+			{
+				float cone = dot(-normalize(lightToPos),
+					lights.dynLights[i].direction.xyz);
+				fact *= smoothstep(lights.dynLights[i].direction.w, 1.0, cone);
+			}
 
 			// move the light source a bit further above the surface
 			// => helps if the lightsource is so close to the surface (e.g. grenades, rockets)

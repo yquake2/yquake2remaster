@@ -58,7 +58,10 @@ GL3_PushDlights(void)
 		gl3UniDynLight* udl = &gl3state.uniLightsData.dynLights[i];
 		VectorCopy(l->origin, udl->origin);
 		VectorCopy(l->color, udl->color);
+		VectorCopy(l->direction, udl->direction);
+		udl->radius = l->radius;
 		udl->intensity = l->intensity;
+		udl->cone_cosine = l->cone_cosine;
 	}
 
 	assert(MAX_DLIGHTS == 32 && "If MAX_DLIGHTS changes, remember to adjust the uniform buffer definition in the shader!");

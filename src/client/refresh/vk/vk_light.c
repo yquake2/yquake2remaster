@@ -74,6 +74,12 @@ R_RenderDlights(void)
 		float rad = light->intensity * 0.35;
 		int i, j;
 
+		if (light->radius > 0.0f)
+		{
+			memset(lv, 0, sizeof(*lv) * 18);
+			continue;
+		}
+
 		for (i = 0; i < 3; i++)
 		{
 			lv[0].verts[i] = light->origin[i] - vpn[i] * rad;
@@ -130,9 +136,11 @@ Vk_UpdateDynamicLights(void)
 	typedef struct
 	{
 		float origin[3];
-		float padding;
+		float radius;
 		float color[3];
 		float intensity;
+		float direction[3];
+		float cone_cosine;
 	} vkUniDynLight_t;
 
 	vkUniDynLight_t *udl;
@@ -161,8 +169,10 @@ Vk_UpdateDynamicLights(void)
 	{
 		VectorCopy(l->origin, udl[i].origin);
 		VectorCopy(l->color, udl[i].color);
-		udl[i].padding = 0;
+		VectorCopy(l->direction, udl[i].direction);
+		udl[i].radius = l->radius;
 		udl[i].intensity = l->intensity;
+		udl[i].cone_cosine = l->cone_cosine;
 	}
 
 	/* surfaces only ever reference lights below num_dlights, but leave no

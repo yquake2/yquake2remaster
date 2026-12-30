@@ -123,6 +123,9 @@ V_AddLight(vec3_t org, float intensity, float r, float g, float b)
 	dl = &r_dlights[r_numdlights++];
 	VectorCopy(org, dl->origin);
 	dl->intensity = intensity;
+	dl->radius = 0.0f;
+	dl->cone_cosine = -1.0f;
+	VectorClear(dl->direction);
 	dl->color[0] = r;
 	dl->color[1] = g;
 	dl->color[2] = b;
@@ -198,6 +201,19 @@ V_AddLightShadow(cl_shadow_light_t *light)
 	VectorCopy(light->origin, dl->origin);
 
 	dl->intensity = light->intensity * fade;
+	dl->radius = light->radius;
+	dl->cone_cosine = -1.0f;
+	VectorCopy(light->conedirection, dl->direction);
+	if (light->coneangle > 0.0f && light->coneangle < 180.0f &&
+		VectorLengthSquared(dl->direction) > 0.0f)
+	{
+		VectorNormalize(dl->direction);
+		dl->cone_cosine = cos(light->coneangle * M_PI / 180.0f);
+	}
+	else
+	{
+		VectorClear(dl->direction);
+	}
 	if (light->lightstyle != -1)
 	{
 		dl->intensity *= r_lightstyles[light->lightstyle].white;
@@ -208,12 +224,6 @@ V_AddLightShadow(cl_shadow_light_t *light)
 	dl->color[1] = color[1] / 255.f;
 	dl->color[2] = color[2] / 255.f;
 
-	/* TODO: implement:
-	 *   radius,
-	 *   coneangle,
-	 *   conedirection,
-	 *   fade_start,
-	 *   fade_end */
 }
 
 void
