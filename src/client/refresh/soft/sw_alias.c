@@ -165,6 +165,34 @@ R_AliasTransformFinalVerts(int numpoints, finalvert_t *fv, dxtrivertx_t *newv, f
 }
 
 static void
+R_AliasSetTexCoords(finalvert_t *vert, const dstvert_t *st)
+{
+	int s = st->s;
+	int t = st->t;
+
+	if (s < 0)
+	{
+		s = 0;
+	}
+	else if (s >= s_pmdl->skinwidth)
+	{
+		s = s_pmdl->skinwidth - 1;
+	}
+
+	if (t < 0)
+	{
+		t = 0;
+	}
+	else if (t >= s_pmdl->skinheight)
+	{
+		t = s_pmdl->skinheight - 1;
+	}
+
+	vert->cv.s = s << SHIFT16XYZ;
+	vert->cv.t = t << SHIFT16XYZ;
+}
+
+static void
 R_AliasPrepareMeshPoints(const entity_t *currententity, const dstvert_t *pstverts, finalvert_t *verts, const dtriangle_t *ptri, const dtriangle_t *ptri_end)
 {
 	if ( ( currententity->flags & RF_WEAPONMODEL ) && ( r_lefthand->value == 1.0F ) )
@@ -185,14 +213,9 @@ R_AliasPrepareMeshPoints(const entity_t *currententity, const dstvert_t *pstvert
 			}
 
 			/* insert s/t coordinates */
-			pfv[0]->cv.s = pstverts[ptri->index_st[0]].s << SHIFT16XYZ;
-			pfv[0]->cv.t = pstverts[ptri->index_st[0]].t << SHIFT16XYZ;
-
-			pfv[1]->cv.s = pstverts[ptri->index_st[1]].s << SHIFT16XYZ;
-			pfv[1]->cv.t = pstverts[ptri->index_st[1]].t << SHIFT16XYZ;
-
-			pfv[2]->cv.s = pstverts[ptri->index_st[2]].s << SHIFT16XYZ;
-			pfv[2]->cv.t = pstverts[ptri->index_st[2]].t << SHIFT16XYZ;
+			R_AliasSetTexCoords(pfv[0], &pstverts[ptri->index_st[0]]);
+			R_AliasSetTexCoords(pfv[1], &pstverts[ptri->index_st[1]]);
+			R_AliasSetTexCoords(pfv[2], &pstverts[ptri->index_st[2]]);
 
 			if ( ! (pfv[0]->flags | pfv[1]->flags | pfv[2]->flags) )
 			{
@@ -225,14 +248,9 @@ R_AliasPrepareMeshPoints(const entity_t *currententity, const dstvert_t *pstvert
 			}
 
 			/* insert s/t coordinates */
-			pfv[0]->cv.s = pstverts[ptri->index_st[0]].s << SHIFT16XYZ;
-			pfv[0]->cv.t = pstverts[ptri->index_st[0]].t << SHIFT16XYZ;
-
-			pfv[1]->cv.s = pstverts[ptri->index_st[1]].s << SHIFT16XYZ;
-			pfv[1]->cv.t = pstverts[ptri->index_st[1]].t << SHIFT16XYZ;
-
-			pfv[2]->cv.s = pstverts[ptri->index_st[2]].s << SHIFT16XYZ;
-			pfv[2]->cv.t = pstverts[ptri->index_st[2]].t << SHIFT16XYZ;
+			R_AliasSetTexCoords(pfv[0], &pstverts[ptri->index_st[0]]);
+			R_AliasSetTexCoords(pfv[1], &pstverts[ptri->index_st[1]]);
+			R_AliasSetTexCoords(pfv[2], &pstverts[ptri->index_st[2]]);
 
 			if ( ! (pfv[0]->flags | pfv[1]->flags | pfv[2]->flags) )
 			{
@@ -430,10 +448,10 @@ R_AliasSetupSkin(const entity_t *currententity, const model_t *currentmodel)
 	}
 
 	r_affinetridesc.pskin = pskindesc->pixels[0];
-	r_affinetridesc.skinwidth = pskindesc->asset_width;
-	r_affinetridesc.skinheight = pskindesc->asset_height;
-	r_affinetridesc.scalewidth = (float)pskindesc->asset_width / s_pmdl->skinwidth;
-	r_affinetridesc.scaleheight = (float)pskindesc->asset_height / s_pmdl->skinheight;
+	r_affinetridesc.skinwidth = pskindesc->width;
+	r_affinetridesc.skinheight = pskindesc->height;
+	r_affinetridesc.scalewidth = (float)pskindesc->width / s_pmdl->skinwidth;
+	r_affinetridesc.scaleheight = (float)pskindesc->height / s_pmdl->skinheight;
 
 	return true;
 }

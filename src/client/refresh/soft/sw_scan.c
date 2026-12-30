@@ -163,14 +163,16 @@ D_DrawTurbulentSpan (pixel_t *pdest, const pixel_t *pbase,
 			 int s, int t,
 			 int sstep, int tstep,
 			 int spancount,
-			 const int *turb)
+			 const int *turb, int width, int height)
 {
 	do
 	{
 		int sturb, tturb;
 		sturb = ((s + turb[(t>>SHIFT16XYZ)&(CYCLE-1)])>>16)&63;
 		tturb = ((t + turb[(s>>SHIFT16XYZ)&(CYCLE-1)])>>16)&63;
-		*pdest++ = *(pbase + (tturb<<6) + sturb);
+		sturb = (sturb * width) >> 6;
+		tturb = (tturb * height) >> 6;
+		*pdest++ = *(pbase + tturb * width + sturb);
 		s += sstep;
 		t += tstep;
 	} while (--spancount > 0);
@@ -183,7 +185,8 @@ TurbulentPow2
 =============
 */
 void
-TurbulentPow2(espan_t *pspan, float d_ziorigin, float d_zistepu, float d_zistepv)
+TurbulentPow2(espan_t *pspan, float d_ziorigin, float d_zistepu, float d_zistepv,
+		int width, int height)
 {
 	float sdivzpow2stepu, tdivzpow2stepu, zipow2stepu;
 	int spanstep_shift, spanstep_value;
@@ -320,7 +323,7 @@ TurbulentPow2(espan_t *pspan, float d_ziorigin, float d_zistepu, float d_zistepv
 							    r_turb_s, r_turb_t,
 							    r_turb_sstep, r_turb_tstep,
 							    r_turb_spancount,
-							    r_turb_turb);
+							    r_turb_turb, width, height);
 
 			r_turb_s = snext;
 			r_turb_t = tnext;
@@ -338,7 +341,8 @@ NonTurbulentPow2 - this is for drawing scrolling textures. they're warping water
 =============
 */
 void
-NonTurbulentPow2 (espan_t *pspan, float d_ziorigin, float d_zistepu, float d_zistepv)
+NonTurbulentPow2 (espan_t *pspan, float d_ziorigin, float d_zistepu, float d_zistepv,
+		int width, int height)
 {
 	float sdivzpow2stepu, tdivzpow2stepu, zipow2stepu;
 	int spanstep_shift, spanstep_value;
@@ -475,7 +479,7 @@ NonTurbulentPow2 (espan_t *pspan, float d_ziorigin, float d_zistepu, float d_zis
 							    r_turb_s, r_turb_t,
 							    r_turb_sstep, r_turb_tstep,
 							    r_turb_spancount,
-							    r_turb_turb);
+							    r_turb_turb, width, height);
 
 			r_turb_s = snext;
 			r_turb_t = tnext;

@@ -22,6 +22,7 @@
 // sw_surf.c: surface-related refresh code
 
 #include "header/local.h"
+#include <stdint.h>
 
 static int		sourcetstep;
 static void		*prowdestbase;
@@ -54,6 +55,25 @@ R_GreyscaledLight(const light3_t light)
 	return LIGHTMASK;
 }
 
+static pixel_t
+R_SurfaceTexel(const pixel_t *source, int column)
+{
+	intptr_t offset = (intptr_t)source - (intptr_t)r_source;
+	int row;
+	int x;
+
+	offset %= r_stepback;
+	if (offset < 0)
+	{
+		offset += r_stepback;
+	}
+
+	row = offset / sourcetstep;
+	x = (offset % sourcetstep + column) % sourcetstep;
+
+	return r_source[row * sourcetstep + x];
+}
+
 static void
 R_DrawSurfaceBlock_Light (pixel_t *prowdest, const pixel_t *psource, size_t size,
 						int level, light3_t lightleft, light3_t lightright)
@@ -69,19 +89,17 @@ R_DrawSurfaceBlock_Light (pixel_t *prowdest, const pixel_t *psource, size_t size
 	// Full same light from both side
 	if (light_masked_right != LIGHTMASK && light_masked_left == light_masked_right)
 	{
-		const pixel_t *dest_max, *src;
+		const pixel_t *dest_max;
 		pixel_t *dest;
+		int i;
 
 		dest = prowdest;
 		dest_max = prowdest + size;
-		src = psource;
 
-		while (dest < dest_max)
+		for (i = 0; dest < dest_max; i++)
 		{
-			*dest = vid_colormap[*src + light_masked_right];
-
-			dest++;
-			src++;
+			*dest++ = vid_colormap[R_SurfaceTexel(psource, i) +
+					light_masked_right];
 		}
 
 		return;
@@ -107,7 +125,7 @@ R_DrawSurfaceBlock_Light (pixel_t *prowdest, const pixel_t *psource, size_t size
 			pixel_t pix;
 			int j;
 
-			pix = psource[b];
+			pix = R_SurfaceTexel(psource, b);
 			prowdest[b] = R_ApplyLight(pix, light);
 
 			for (j = 0; j < 3; j++)
@@ -342,13 +360,13 @@ D_SCAlloc(int width, int size)
 {
 	surfcache_t	*new;
 
-	if ((width < 0) || (width > 256))
+	if (width <= 0)
 	{
 		Com_Error(ERR_FATAL, "%s: bad cache width %d\n", __func__, width);
 		return NULL;
 	}
 
-	if ((size <= 0) || (size > 0x10000))
+	if (size <= 0)
 	{
 		Com_Error(ERR_FATAL, "%s: bad cache size %d\n", __func__, size);
 		return NULL;

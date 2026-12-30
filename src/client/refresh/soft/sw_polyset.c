@@ -24,6 +24,7 @@
 
 #include "header/local.h"
 #include <limits.h>
+#include <stdint.h>
 
 typedef struct {
 	int	numleftedges;
@@ -83,6 +84,26 @@ void	(*d_pdrawspans)(const entity_t *currententity, const spanpackage_t *pspanpa
 
 static void R_PolysetSetEdgeTable(void);
 static void R_RasterizeAliasPolySmooth(const entity_t *currententity);
+
+static pixel_t
+R_AliasTexel(const pixel_t *texel)
+{
+	intptr_t offset = (intptr_t)texel - (intptr_t)r_affinetridesc.pskin;
+	intptr_t size = (intptr_t)r_affinetridesc.skinwidth *
+			r_affinetridesc.skinheight;
+
+	if (offset < 0)
+	{
+		return r_affinetridesc.pskin[0];
+	}
+
+	if (offset >= size)
+	{
+		return r_affinetridesc.pskin[size - 1];
+	}
+
+	return r_affinetridesc.pskin[offset];
+}
 
 // ======================
 // 64 65 66 67 68 69 70 71   72 73 74 75 76 77 78 79
@@ -470,7 +491,7 @@ R_PolysetDrawSpans8_33(const entity_t *currententity, const spanpackage_t *pspan
 
 				if ((lzi >> SHIFT16XYZ) >= *lpz)
 				{
-					int temp = R_ApplyLight(*lptex, llight);
+					int temp = R_ApplyLight(R_AliasTexel(lptex), llight);
 
 					*lpdest = vid_alphamap[temp + *lpdest*256];
 				}
@@ -585,7 +606,7 @@ R_PolysetDrawSpans8_66(const entity_t *currententity, const spanpackage_t *pspan
 
 				if ((lzi >> SHIFT16XYZ) >= *lpz)
 				{
-					int temp = R_ApplyLight(*lptex, llight);
+					int temp = R_ApplyLight(R_AliasTexel(lptex), llight);
 
 					*lpdest = vid_alphamap[temp*256 + *lpdest];
 					*lpz = lzi >> SHIFT16XYZ;
@@ -726,11 +747,11 @@ R_PolysetDrawSpans8_Opaque (const entity_t *currententity, const spanpackage_t *
 					if ((r_newrefdef.rdflags & RDF_IRGOGGLES) &&
 						(currententity->flags & RF_IR_VISIBLE))
 					{
-						*lpdest = vid_colormap[irtable[*lptex]];
+						*lpdest = vid_colormap[irtable[R_AliasTexel(lptex)]];
 					}
 					else
 					{
-						*lpdest = R_ApplyLight(*lptex, llight);
+						*lpdest = R_ApplyLight(R_AliasTexel(lptex), llight);
 					}
 
 					*lpz = lzi >> SHIFT16XYZ;
