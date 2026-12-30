@@ -2004,64 +2004,39 @@ static float
 GetBetterPosition(const vec3_t ent_mins, const vec3_t ent_maxs, const edict_t *passedict,
 	const vec3_t ent_origin, const vec3_t diff, vec3_t best_pos, float best_dist,int contentmask)
 {
-	byte i;
+	int i, j, k;
 
-	for (i = 0; i < 3; i++)
+	for (i = -1; i <= 1; i++)
 	{
-		byte j;
-
-		for (j = 0; j < 3; j++)
+		for (j = -1; j <= 1; j++)
 		{
-			trace_t tr_pos;
-			vec3_t pos;
-			byte k;
-
-			VectorCopy(ent_origin, pos);
-
-			/* move by up */
-			for (k = 0; k < i + 1; k++)
+			for (k = -1; k <= 1; k++)
 			{
-				int v;
-
-				v = (j + k) % 3;
-				pos[v] = ent_origin[v] + diff[v];
-			}
-
-			tr_pos = gi.trace(pos, ent_mins, ent_maxs, ent_origin, passedict, contentmask);
-			if (!tr_pos.startsolid)
-			{
-				vec3_t diff_pos;
+				trace_t tr_pos;
+				vec3_t pos, diff_pos;
 				vec_t diff_pos_len;
 
-				VectorSubtract(tr_pos.endpos, ent_origin, diff_pos);
-				diff_pos_len = VectorLengthSquared(diff_pos);
-				if (best_dist > diff_pos_len)
+				if (!i && !j && !k)
 				{
-					VectorCopy(tr_pos.endpos, best_pos);
-					best_dist = diff_pos_len;
+					continue;
 				}
-			}
 
-			/* move by down */
-			for (k = 0; k < i + 1; k++)
-			{
-				int v;
+				pos[0] = ent_origin[0] + i * diff[0];
+				pos[1] = ent_origin[1] + j * diff[1];
+				pos[2] = ent_origin[2] + k * diff[2];
 
-				v = (j + k) % 3;
-				pos[v] = ent_origin[v] - diff[v];
-			}
+				tr_pos = gi.trace(pos, ent_mins, ent_maxs, pos,
+					passedict, contentmask);
+				if (tr_pos.startsolid || tr_pos.allsolid)
+				{
+					continue;
+				}
 
-			tr_pos = gi.trace(pos, ent_mins, ent_maxs, ent_origin, passedict, contentmask);
-			if (!tr_pos.startsolid)
-			{
-				vec3_t diff_pos;
-				vec_t diff_pos_len;
-
-				VectorSubtract(tr_pos.endpos, ent_origin, diff_pos);
+				VectorSubtract(pos, ent_origin, diff_pos);
 				diff_pos_len = VectorLengthSquared(diff_pos);
 				if (best_dist > diff_pos_len)
 				{
-					VectorCopy(tr_pos.endpos, best_pos);
+					VectorCopy(pos, best_pos);
 					best_dist = diff_pos_len;
 				}
 			}
@@ -2075,29 +2050,25 @@ void
 FixEntityPosition(const vec3_t ent_mins, const vec3_t ent_maxs, const edict_t *passedict,
 	vec3_t ent_origin, int contentmask)
 {
-	vec3_t best_pos, diff, half_diff;
-	float best_dist, half_dist;
+	vec3_t best_pos, diff, search_diff;
+	float best_dist;
+	size_t i;
 
 	VectorCopy(ent_origin, best_pos);
 	VectorSubtract(ent_maxs, ent_mins, diff);
+	best_dist = 1e30f;
 
-	best_dist = VectorLengthSquared(diff);
-
-	/* get half diff / entity size */
-	VectorScale(diff, 0.5, half_diff);
-
-	/* search nearest position in half of entity box */
-	half_dist = GetBetterPosition(ent_mins, ent_maxs, passedict, ent_origin,
-		half_diff, best_pos, best_dist * 4, contentmask);
-
-	if (half_dist > best_dist)
+	for (i = 1; i <= 16; i++)
 	{
-		/* no space near to entity, search little more */
-		GetBetterPosition(ent_mins, ent_maxs, passedict, ent_origin,
-			diff, best_pos, half_dist, contentmask);
+		VectorScale(diff, i * 0.5f, search_diff);
+		best_dist = GetBetterPosition(ent_mins, ent_maxs, passedict, ent_origin,
+			search_diff, best_pos, best_dist, contentmask);
+		if (best_dist < 1e30f)
+		{
+			break;
+		}
 	}
 
-	/* should be either better position or original value */
 	VectorCopy(best_pos, ent_origin);
 }
 

@@ -118,7 +118,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 * [ ] ReRelease: support `textures/*/*_glow.png` load,
 * [ ] ReRelease: support `tactile/*/*.bnvib/.wav` feedback load,
 * [ ] ReRelease: console `~` incorrectly show multibyte characters,
-* [ ] ReRelease: basicsjam1_detrohogga: fix droptofloor startsolid,
+* [x] ReRelease: basicsjam1_detrohogga: fix droptofloor startsolid,
 * [x] ReRelease: Add support of `func_eye`,
 * [ ] ReRelease: Add support of `info_nav_lock`,
 * [x] ReRelease: Add support of `info_world_text`,

@@ -1816,6 +1816,39 @@ SP_GetSpawnPoint(void)
 }
 
 static qboolean
+SpawnInsideScriptedTeleporter(const vec3_t origin)
+{
+	edict_t *trigger = NULL;
+
+	while ((trigger = G_Find(trigger, FOFS(classname), "trigger_teleport")) != NULL)
+	{
+		int i;
+
+		if (!trigger->targetname || !trigger->target ||
+			trigger->solid != SOLID_TRIGGER)
+		{
+			continue;
+		}
+
+		for (i = 0; i < 3; i++)
+		{
+			if (origin[i] <= trigger->absmin[i] ||
+				origin[i] >= trigger->absmax[i])
+			{
+				break;
+			}
+		}
+
+		if (i == 3)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static qboolean
 TryLandmarkSpawn(const edict_t* ent, vec3_t origin, vec3_t angles)
 {
 	static const vec3_t mins = PLAYER_MINS;
@@ -1879,8 +1912,11 @@ TryLandmarkSpawn(const edict_t* ent, vec3_t origin, vec3_t angles)
 		ent->client->landmark_name = NULL;
 	}
 
-	/* originaly was origin[2] += 9 */
-	FixEntityPosition(mins, maxs, NULL, origin, MASK_PLAYERSOLID);
+	/* A scripted teleporter may intentionally start the player inside solid. */
+	if (!SpawnInsideScriptedTeleporter(origin))
+	{
+		FixEntityPosition(mins, maxs, NULL, origin, MASK_PLAYERSOLID);
+	}
 	return false;
 }
 
