@@ -60,13 +60,18 @@ typedef struct nav_path_s
 
 } nav_path_t;
 
-extern nav_plink_t pLinks[MAX_NODES];		// pLinks array
-extern nav_node_t nodes[MAX_NODES];		// nodes array
+extern nav_plink_t *pLinks;
+extern nav_node_t *nodes;
 
 typedef struct
 {
 	qboolean	loaded;
 	int			num_nodes;			// total number of nodes
+	int			node_capacity;
+
+	/* nodes generated from map entities, never saved: [start, end) */
+	int			ent_nodes_start;
+	int			ent_nodes_end;
 
 	int			num_items;			// number of items known to navigation code
 	nav_item_t	items[MAX_EDICTS];	//keeps track of items related to nodes

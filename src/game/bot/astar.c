@@ -31,8 +31,9 @@
 //
 //==========================================
 
-static int alist[MAX_NODES];	//list contains all studied nodes, Open and Closed together
+static int *alist;	//list contains all studied nodes, Open and Closed together
 static int alist_nodesnum;
+static int astar_capacity;
 
 typedef enum {
 	NOLIST,
@@ -43,13 +44,26 @@ typedef enum {
 typedef struct
 {
 	int parent;
-	int g;
-	int h;
+	int64_t g;
+	int64_t h;
 
 	astarnodelist_e list;
 } astarnode_t;
 
-static astarnode_t	astar_nodes[MAX_NODES];
+static astarnode_t *astar_nodes;
+
+void
+AStar_FreeWorkspace(void)
+{
+	if (alist)
+	{
+		gi.TagFree(alist);
+		gi.TagFree(astar_nodes);
+	}
+	alist = NULL;
+	astar_nodes = NULL;
+	astar_capacity = 0;
+}
 
 //==========================================
 //
@@ -60,6 +74,8 @@ static int goalNode;
 static int currentNode;
 
 static int ValidLinksMask;
+static ai_link_filter_t LinkFilter;
+static void *LinkFilterContext;
 #define DEFAULT_MOVETYPES_MASK ( \
 	LINK_MOVE | \
 	LINK_STAIRS | \
@@ -81,7 +97,7 @@ static int ValidLinksMask;
 static inline qboolean
 AStar_IsValidNode(int node)
 {
-	return (node >= 0 && node < MAX_NODES);
+	return (node >= 0 && node < nav.num_nodes);
 }
 
 /*
@@ -105,9 +121,17 @@ AStar_nodeIsInOpen(int node)
 static void
 AStar_InitLists(void)
 {
-	size_t i;
+	int i;
 
-	for (i = 0; i < MAX_NODES; i++)
+	if (astar_capacity < nav.num_nodes)
+	{
+		AStar_FreeWorkspace();
+		alist = gi.TagMalloc(nav.num_nodes * (int)sizeof(*alist), TAG_GAME);
+		astar_nodes = gi.TagMalloc(nav.num_nodes * (int)sizeof(*astar_nodes), TAG_GAME);
+		astar_capacity = nav.num_nodes;
+	}
+
+	for (i = 0; i < nav.num_nodes; i++)
 	{
 		astar_nodes[i].g = 0;
 		astar_nodes[i].h = 0;
@@ -116,7 +140,7 @@ AStar_InitLists(void)
 	}
 
 	alist_nodesnum = 0;
-	memset(alist, -1, sizeof(alist));
+	memset(alist, -1, (size_t)nav.num_nodes * sizeof(*alist));
 }
 
 static int
@@ -164,7 +188,7 @@ Astar_HDist_ManhatanGuess(int node)
 	}
 
 	//teleporters are exceptional
-	if (nodes[node].flags & NODEFLAGS_TELEPORTER_IN)
+	if ((nodes[node].flags & NODEFLAGS_TELEPORTER_IN) && node + 1 < nav.num_nodes)
 	{
 		node++; //it's tele out is stored in the next node in the array
 	}
@@ -227,6 +251,12 @@ AStar_PutAdjacentsInOpen(int node)
 		}
 
 		addnode = pLinks[node].nodes[i];
+
+		if (LinkFilter && !LinkFilter(node, addnode, pLinks[node].moveType[i],
+			LinkFilterContext))
+		{
+			continue;
+		}
 
 		// ignore self
 		if (addnode == node)
@@ -298,7 +328,7 @@ static int
 AStar_FindInOpen_BestF(void)
 {
 	size_t i;
-	int	bestF = -1;
+	int64_t bestF = -1;
 	int best = -1;
 
 	for (i = 0; i < alist_nodesnum; i++)
@@ -337,17 +367,30 @@ AStar_ListsToPath(struct astarpath_s *astar_path)
 		return;
 	}
 
-	astar_path->numNodes = 0;
+	while (cur != originNode && cur >= 0)
+	{
+		count++;
+		cur = astar_nodes[cur].parent;
+	}
+	if (count > astar_path->capacity)
+	{
+		if (astar_path->nodes)
+		{
+			gi.TagFree(astar_path->nodes);
+		}
+		astar_path->nodes = gi.TagMalloc(count * (int)sizeof(*astar_path->nodes),
+			TAG_LEVEL);
+		astar_path->capacity = count;
+	}
+	astar_path->numNodes = count - 1;
 	pnode = astar_path->nodes;
+	cur = goalNode;
 	while (cur != originNode && cur >= 0)
 	{
 		*pnode = cur;
 		pnode++;
 		cur = astar_nodes[cur].parent;
-		count++;
 	}
-
-	astar_path->numNodes = count - 1;
 }
 
 static qboolean
@@ -368,7 +411,7 @@ AStar_FillLists(void)
 static qboolean
 AStar_ResolvePath(int origin, int goal, int movetypes, struct astarpath_s *path)
 {
-	if (origin < 0 || goal < 0)
+	if (!AStar_IsValidNode(origin) || !AStar_IsValidNode(goal))
 	{
 		return false;
 	}
@@ -397,10 +440,34 @@ AStar_ResolvePath(int origin, int goal, int movetypes, struct astarpath_s *path)
 	return true;
 }
 
+void
+AStar_FreePath(struct astarpath_s *path)
+{
+	if (path->nodes)
+	{
+		gi.TagFree(path->nodes);
+	}
+	memset(path, 0, sizeof(*path));
+}
+
 qboolean
 AStar_GetPath(int origin, int goal, int movetypes, struct astarpath_s *path)
 {
-	if (!AStar_ResolvePath(origin, goal, movetypes, path))
+	return AStar_GetPathFiltered(origin, goal, movetypes, path, NULL, NULL);
+}
+
+qboolean
+AStar_GetPathFiltered(int origin, int goal, int movetypes,
+	struct astarpath_s *path, ai_link_filter_t filter, void *context)
+{
+	qboolean found;
+
+	LinkFilter = filter;
+	LinkFilterContext = context;
+	found = AStar_ResolvePath(origin, goal, movetypes, path);
+	LinkFilter = NULL;
+	LinkFilterContext = NULL;
+	if (!found)
 	{
 		return false;
 	}

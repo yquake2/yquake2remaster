@@ -59,11 +59,37 @@ original clients (Vanilla Quake II) commands are still in place.
 
 ## Jabot
 
+* **autopilot start [destination]**: Take control of the current
+  single-player client and follow loaded JABot navigation to a reachable
+  exit, fighting visible hostile monsters along the way. Only active
+  `trigger_once` and `trigger_multiple` exits, including those connected
+  through trigger relays, are supported. If no exit can be walked into,
+  the bot presses a button and rides the lift it operates into the exit,
+  or presses the button of a closed door which is in the way. Only
+  buttons activated by touch are supported, and a navigation node must be
+  near enough to walk straight into the button. Shootable buttons, doors
+  opened by triggers, keys and other objectives are not solved. If the
+  previous map is unknown and multiple destinations are reachable,
+  specify the destination map explicitly.
+  Navigation files must use JABot's format and be present in the game
+  directory's `navigation/` folder. The autopilot stops on failure or
+  after a level transition.
+
+* **autopilot stop**: Stop the autopilot and return control to the player.
+
 * **sv makenodes**: Start creating a navigation file from scratch.
 
 * **sv editnodes**: Modify the loaded navigation file.
 
 * **sv savenodes**: Save nodes file
+
+  Outside deathmatch, walking and swimming monsters that are patrolling or
+  chasing also extend the navigation graph (flying ones don't), including
+  an already loaded one.
+  They only start once the graph has at least one node. The additions are
+  stored by `sv savenodes` and when a level or game is saved. Node storage
+  grows as needed; links remain limited to 16 per node. Navigation files with
+  more than 2048 nodes cannot be loaded by older builds.
 
 * **sv addbot <team> <name> <skin>**: Spawn a bot (consult ACEbot readme,
   it's just the same thing)

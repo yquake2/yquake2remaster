@@ -2212,6 +2212,12 @@ ClientCommand(edict_t *ent)
 
 	cmd = gi.argv(0);
 
+	if (Q_stricmp(cmd, "autopilot") == 0)
+	{
+		AI_AutopilotCommand(ent, gi.argv(1), gi.argv(2));
+		return;
+	}
+
 	if (Q_stricmp(cmd, "players") == 0)
 	{
 		Cmd_Players_f(ent);

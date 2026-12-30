@@ -112,6 +112,17 @@ qboolean AI_IsStep (edict_t *ent);
 //----------------------------------------------------------
 int AI_FindCost(int from, int to, int movetypes);
 int AI_FindClosestReachableNode( vec3_t origin, edict_t *passent, int range, int flagsmask );
+typedef struct
+{
+	int type;
+	vec3_t start;
+	vec3_t end;
+	edict_t *mover;
+} ai_traversal_t;
+qboolean AI_GetTraversal(int from, int to, ai_traversal_t *traversal);
+qboolean AI_TraversalAllowed(edict_t *ent, int from, int to, int type,
+	edict_t **blocker);
+qboolean AI_FilterTraversal(int from, int to, int type, void *context);
 void AI_SetGoal(edict_t *self, int goal_node);
 qboolean AI_FollowPath(edict_t *self);
 
@@ -119,6 +130,7 @@ qboolean AI_FollowPath(edict_t *self);
 //----------------------------------------------------------
 qboolean AI_DropNodeOriginToFloor(vec3_t origin, edict_t *passent);
 void AI_CleanNodesAndLinks(void);
+void AI_ReserveNodes(int additional);
 void AI_InitNavigationData(void);
 int AI_FlagsForNode( vec3_t origin, edict_t *passent );
 float AI_Distance(const vec3_t o1, const vec3_t o2);
@@ -151,6 +163,9 @@ qboolean AI_CanUseArmor(const gitem_t *item, edict_t *other);
 //bot_classes
 //----------------------------------------------------------
 void BOT_DMclass_InitPersistant(edict_t *self);
+void BOT_DMclass_Move(edict_t *self, usercmd_t *ucmd);
+void BOT_DMclass_ChooseWeapon(edict_t *self);
+void BOT_DMclass_FireWeapon(edict_t *self, usercmd_t *ucmd);
 
 //ai_weapons.c
 //----------------------------------------------------------
@@ -161,6 +176,11 @@ qboolean AI_IsLadder(vec3_t origin, vec3_t v_angle, vec3_t mins, vec3_t maxs, ed
 //	A* PROPS
 //===========================================
 qboolean AStar_GetPath(int origin, int goal, int movetypes, struct astarpath_s *path);
+void AStar_FreePath(struct astarpath_s *path);
+void AStar_FreeWorkspace(void);
+typedef qboolean (*ai_link_filter_t)(int from, int to, int type, void *context);
+qboolean AStar_GetPathFiltered(int origin, int goal, int movetypes,
+	struct astarpath_s *path, ai_link_filter_t filter, void *context);
 
 /* ai_class_dmbot */
 qboolean BOT_DMclass_FindEnemy(edict_t *self);

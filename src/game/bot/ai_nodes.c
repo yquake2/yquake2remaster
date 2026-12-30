@@ -30,6 +30,7 @@
 
 #include "../header/local.h"
 #include "ai_local.h"
+#include <limits.h>
 
 //ACE
 
@@ -40,8 +41,50 @@
 //===========================================================
 
 ai_navigation_t	nav;
-nav_plink_t pLinks[MAX_NODES];		// pLinks array
-nav_node_t nodes[MAX_NODES];		// nodes array
+nav_plink_t *pLinks;
+nav_node_t *nodes;
+
+void
+AI_ReserveNodes(int additional)
+{
+	size_t required, capacity, limit = INT_MAX / sizeof(nav_plink_t);
+	nav_node_t *new_nodes;
+	nav_plink_t *new_links;
+
+	if (additional < 0 || nav.num_nodes < 0)
+	{
+		gi.error("%s: invalid node count", __func__);
+	}
+	required = (size_t)nav.num_nodes + (size_t)additional;
+	if (required > limit)
+	{
+		gi.error("%s: navigation graph exceeds allocation limits", __func__);
+	}
+	if (required <= (size_t)nav.node_capacity)
+	{
+		return;
+	}
+	capacity = nav.node_capacity ? (size_t)nav.node_capacity : 64;
+	while (capacity < required)
+	{
+		capacity = capacity > limit / 2 ? limit : capacity * 2;
+	}
+	new_nodes = gi.TagMalloc((int)(capacity * sizeof(*new_nodes)), TAG_GAME);
+	new_links = gi.TagMalloc((int)(capacity * sizeof(*new_links)), TAG_GAME);
+	if (nav.num_nodes)
+	{
+		memcpy(new_nodes, nodes, (size_t)nav.num_nodes * sizeof(*new_nodes));
+		memcpy(new_links, pLinks, (size_t)nav.num_nodes * sizeof(*new_links));
+	}
+	if (nodes)
+	{
+		gi.TagFree(nodes);
+		gi.TagFree(pLinks);
+	}
+	nodes = new_nodes;
+	pLinks = new_links;
+	nav.node_capacity = (int)capacity;
+}
 
 //==========================================
 // AI_DropNodeOriginToFloor
@@ -238,15 +281,11 @@ AI_AddNode_JumpPad(edict_t *ent)
 	vec3_t	v1,v2;
 	vec3_t	out;
 
-	if ((nav.num_nodes + 1) >= MAX_NODES)
-	{
-		return INVALID;
-	}
-
 	if (!AI_PredictJumpadDestity(ent, out))
 	{
 		return INVALID;
 	}
+	AI_ReserveNodes(2);
 
 	// jumpad node
 	nodes[nav.num_nodes].flags = (NODEFLAGS_JUMPPAD|NODEFLAGS_SERVERLINK|NODEFLAGS_REACHATTOUCH);
@@ -296,6 +335,7 @@ AI_AddNode_Door(edict_t *ent)
 
 	if (ent->flags & FL_TEAMSLAVE)
 		return INVALID;		//only team master will drop the nodes
+	AI_ReserveNodes(4);
 
 	//make box formed by all team members boxes
 	VectorCopy (ent->absmin, mins);
@@ -394,15 +434,11 @@ AI_AddNode_Platform(edict_t *ent)
 	vec3_t		v1,v2;
 	float		plat_dist;
 
-	if ((nav.num_nodes + 1) >= MAX_NODES)
-	{
-		return INVALID;
-	}
-
 	if (ent->flags & FL_TEAMSLAVE)
 	{
 		return INVALID;		//only team master will drop the nodes
 	}
+	AI_ReserveNodes(2);
 
 	plat_dist = ent->pos1[2] - ent->pos2[2]; //jabot092(2)
 
@@ -459,16 +495,12 @@ AI_AddNode_Teleporter(edict_t *ent)
 	vec3_t		v1,v2;
 	edict_t		*dest;
 
-	if ((nav.num_nodes + 1) >= MAX_NODES)
-	{
-		return INVALID;
-	}
-
 	dest = G_Find(NULL, FOFS(targetname), ent->target);
 	if (!dest)
 	{
 		return INVALID;
 	}
+	AI_ReserveNodes(2);
 
 	/* NODE_TELEPORTER_IN */
 	nodes[nav.num_nodes].flags = (NODEFLAGS_TELEPORTER_IN|NODEFLAGS_SERVERLINK);
@@ -511,10 +543,7 @@ AI_AddNode_Teleporter(edict_t *ent)
 static int
 AI_AddNode_ItemNode(edict_t *ent)
 {
-	if (nav.num_nodes + 1 >= MAX_NODES)
-	{
-		return INVALID;
-	}
+	AI_ReserveNodes(1);
 
 	VectorCopy(ent->s.origin, nodes[nav.num_nodes].origin);
 	if ( ent->spawnflags & 1 )
@@ -651,7 +680,8 @@ qboolean
 AI_LoadPLKFile(char *mapname)
 {
 	char filename[MAX_OSPATH];
-	int version, i;
+	int version, i, count;
+	long size;
 	FILE *pIn;
 
 	nav.num_nodes = 0;
@@ -682,7 +712,7 @@ AI_LoadPLKFile(char *mapname)
 		return false;
 	}
 
-	if (fread(&nav.num_nodes, sizeof(int), 1, pIn) != 1)
+	if (fread(&count, sizeof(int), 1, pIn) != 1)
 	{
 		Com_Printf("%s: broken navigation %s file size\n", __func__, filename);
 		nav.num_nodes = 0;
@@ -690,26 +720,39 @@ AI_LoadPLKFile(char *mapname)
 		return false;
 	}
 
-	if (nav.num_nodes < 0 || nav.num_nodes > MAX_NODES)
+	if (fseek(pIn, 0, SEEK_END) != 0 || (size = ftell(pIn)) < 0 ||
+		fseek(pIn, 2 * sizeof(int), SEEK_SET) != 0)
 	{
-		Com_Printf("%s: broken navigation %d nodes\n", __func__, nav.num_nodes);
-		nav.num_nodes = 0;
+		Com_Printf("%s: cannot determine navigation %s file size\n", __func__, filename);
 		fclose(pIn);
 		return false;
 	}
+	if (count < 0 || size < (long)(2 * sizeof(int)) ||
+		(size_t)count > ((size_t)size - 2 * sizeof(int)) /
+			(sizeof(nav_node_t) + sizeof(nav_plink_t)) ||
+		(size_t)count > INT_MAX / sizeof(nav_plink_t))
+	{
+		Com_Printf("%s: broken navigation %d nodes\n", __func__, count);
+		fclose(pIn);
+		return false;
+	}
+	AI_ReserveNodes(count);
+	nav.num_nodes = count;
 
-	if (fread(nodes, sizeof(nav_node_t), nav.num_nodes, pIn) != nav.num_nodes)
+	if (nav.num_nodes &&
+		fread(nodes, sizeof(nav_node_t), nav.num_nodes, pIn) != nav.num_nodes)
 	{
 		Com_Printf("%s: broken navigation %s file nodes\n", __func__, filename);
-		nav.num_nodes = 0;
+		AI_CleanNodesAndLinks();
 		fclose(pIn);
 		return false;
 	}
 
-	if (fread(pLinks, sizeof(nav_plink_t), nav.num_nodes, pIn) != nav.num_nodes)
+	if (nav.num_nodes &&
+		fread(pLinks, sizeof(nav_plink_t), nav.num_nodes, pIn) != nav.num_nodes)
 	{
 		Com_Printf("%s: broken navigation %s file links\n", __func__, filename);
-		nav.num_nodes = 0;
+		AI_CleanNodesAndLinks();
 		fclose(pIn);
 		return false;
 	}
@@ -721,7 +764,7 @@ AI_LoadPLKFile(char *mapname)
 		if (pLinks[i].numLinks < 0 || pLinks[i].numLinks > NODES_MAX_PLINKS)
 		{
 			Com_Printf("%s: broken navigation %s file links count\n", __func__, filename);
-			nav.num_nodes = 0;
+			AI_CleanNodesAndLinks();
 			fclose(pIn);
 			return false;
 		}
@@ -731,7 +774,7 @@ AI_LoadPLKFile(char *mapname)
 			if (pLinks[i].nodes[j] < 0 || pLinks[i].nodes[j] >= nav.num_nodes)
 			{
 				Com_Printf("%s: broken navigation %s file link target\n", __func__, filename);
-				nav.num_nodes = 0;
+				AI_CleanNodesAndLinks();
 				fclose(pIn);
 				return false;
 			}
@@ -978,8 +1021,7 @@ AI_LinkServerNodes(int start)
 	{
 		int n2;
 
-		n2 = 0;
-		n2 = AI_findNodeInRadius(0, nodes[n1].origin, pLinkRadius, ignoreHeight);
+		n2 = AI_findNodeInRadius(-1, nodes[n1].origin, pLinkRadius, ignoreHeight);
 
 		while (n2 != -1)
 		{
@@ -1019,9 +1061,17 @@ AI_LinkServerNodes(int start)
 void
 AI_CleanNodesAndLinks(void)
 {
+	if (nodes)
+	{
+		gi.TagFree(nodes);
+		gi.TagFree(pLinks);
+	}
+	nodes = NULL;
+	pLinks = NULL;
 	nav.num_nodes = 0;
-	memset(nodes, 0, sizeof(nav_node_t) * MAX_NODES);
-	memset(pLinks, 0, sizeof(nav_plink_t) * MAX_NODES);
+	nav.node_capacity = 0;
+	nav.ent_nodes_start = 0;
+	nav.ent_nodes_end = 0;
 }
 
 //==========================================
@@ -1056,6 +1106,8 @@ AI_InitNavigationData(void)
 
 	//create nodes for map entities
 	AI_CreateNodesForEntities();
+	nav.ent_nodes_start = servernodesstart;
+	nav.ent_nodes_end = nav.num_nodes;
 	newlinks = AI_LinkServerNodes(servernodesstart);
 	newjumplinks = AI_LinkCloseNodes_JumpPass(servernodesstart);
 

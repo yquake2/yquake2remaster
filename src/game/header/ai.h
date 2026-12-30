@@ -30,13 +30,11 @@
 
 //	declaration of botedict for the game
 //----------------------------------------------------------
-/* jalToDo: needs dynamic alloc (big terrain maps) */
-#define MAX_NODES 2048
-
 typedef struct astarpath_s
 {
 	int numNodes;
-	int nodes[MAX_NODES];
+	int *nodes;
+	int capacity;
 	int originNode;
 	int goalNode;
 } astarpath_t;
@@ -71,6 +69,20 @@ typedef struct
 	ai_status_t status;      /* player (bot, NPC) status for AI frame */
 
 	qboolean is_bot;         /* used for fakeclient classname determination */
+	qboolean autopilot;
+	edict_t *autopilot_exit;
+	edict_t *autopilot_button;   /* to be pressed next, if any */
+	edict_t *autopilot_mover;    /* lift or door operated by the button */
+	qboolean autopilot_ride;     /* the mover carries the player to the exit */
+	qboolean autopilot_arrived;  /* goal node reached, walking off the graph */
+	usercmd_t autopilot_cmd;
+	short autopilot_input_angles[3];
+	int autopilot_frame;
+	float autopilot_yaw_speed;
+	float autopilot_start_time;
+	float autopilot_progress_time;
+	vec3_t autopilot_progress_origin;
+	char autopilot_destination[MAX_QPATH];
 
 	/* NPC state */
 	int state;              /* Bot State (WANDER, MOVE, etc) */
@@ -99,9 +111,15 @@ typedef struct
 
 /* ai_main.c */
 void AI_Init(void);
+void AI_ShutdownNavigation(void);
 void AI_NewMap(void);
 void G_FreeAI( edict_t *ent );
 void G_SpawnAI( edict_t *ent );
+void AI_AutopilotCommand(edict_t *ent, const char *action, const char *destination);
+void AI_AutopilotMove(edict_t *ent, usercmd_t *cmd);
+void AI_AutopilotMapExit(void);
+void AI_AutopilotMapSpawn(const char *mapname);
+void AI_AutopilotClientBegin(edict_t *ent);
 
 /* ai_items.c */
 void AI_EnemyAdded(edict_t *ent);
@@ -117,6 +135,7 @@ void AITools_Frame(void);
 void AITools_DropNodes(edict_t *ent);
 
 /* ai_dropnodes.c */
+void AI_MonsterDropNodes(edict_t *self);
 void AITools_SaveNodes(void);
 void AITools_InitEditnodes(void);
 void AITools_InitMakenodes(void);

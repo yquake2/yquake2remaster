@@ -1777,6 +1777,7 @@ monster_think(edict_t *self)
 	M_CatagorizePosition(self);
 	M_WorldEffects(self);
 	M_SetEffects(self);
+	AI_MonsterDropNodes(self);
 }
 
 /*

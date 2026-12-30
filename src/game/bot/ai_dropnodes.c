@@ -45,10 +45,7 @@
 static int
 AI_AddNode(edict_t *ent, vec3_t origin, int flagsmask)
 {
-	if (nav.num_nodes + 1 > MAX_NODES)
-	{
-		return INVALID;
-	}
+	AI_ReserveNodes(1);
 
 	if (flagsmask & NODEFLAGS_WATER)
 	{
@@ -101,6 +98,7 @@ AI_UpdateNodeEdge(int from, int to)
 	else
 	{
 		link = AI_FindLinkType(from, to);
+		AI_AddLink(from, to, link);
 	}
 
 	if (bot_debugmonster->value)
@@ -463,6 +461,192 @@ AITools_DropNodes(edict_t *ent)
 	AI_PathMap(ent);
 }
 
+//===========================================================
+//
+//			MONSTER DROPPING NODES
+//
+//===========================================================
+
+#define MONSTER_NODE_DELAY 0.2f
+#define MONSTER_LINK_RADIUS (NODE_DENSITY * 1.5f) /* as AI_LinkCloseNodes */
+
+static float
+AI_HorizontalDistance(const vec3_t a, const vec3_t b)
+{
+	float x = a[0] - b[0];
+	float y = a[1] - b[1];
+
+	return sqrtf(x * x + y * y);
+}
+
+static void
+AI_LinkBothWays(int n1, int n2)
+{
+	AI_AddLink(n1, n2, AI_FindLinkType(n1, n2));
+	AI_AddLink(n2, n1, AI_FindLinkType(n2, n1));
+}
+
+/*
+ * Unlike AI_FindClosestReachableNode, other monsters don't block the view,
+ * and nodes which can't be saved or reused are skipped.
+ */
+static int
+AI_FindWalkerNode(edict_t *self, vec3_t origin)
+{
+	float closest = NODE_DENSITY * NODE_DENSITY;
+	int best = INVALID;
+	int i;
+
+	for (i = 0; i < nav.num_nodes; i++)
+	{
+		vec3_t delta;
+		float dist;
+		trace_t trace;
+
+		if ((i >= nav.ent_nodes_start && i < nav.ent_nodes_end) ||
+			(nodes[i].flags & (NODEFLAGS_LADDER | NODEFLAGS_SERVERLINK)))
+		{
+			continue;
+		}
+
+		VectorSubtract(nodes[i].origin, origin, delta);
+		dist = VectorLengthSquared(delta);
+		if (dist >= closest)
+		{
+			continue;
+		}
+
+		trace = gi.trace(origin, tv(-15, -15, -15), tv(15, 15, 15),
+			nodes[i].origin, self, MASK_NODESOLID);
+		if (trace.fraction == 1.0 && !trace.startsolid)
+		{
+			best = i;
+			closest = dist;
+		}
+	}
+	return best;
+}
+
+/*
+ * Extend the navigation graph with the positions visited by walking and
+ * swimming monsters. Only a new node is linked to its neighbours, so no
+ * full relink is needed.
+ */
+void
+AI_MonsterDropNodes(edict_t *self)
+{
+	vec3_t origin;
+	qboolean swimming;
+	int last, node;
+
+	/* an empty graph is left alone, so a save can't lock out player recording */
+	if (!nav.num_nodes || deathmatch->value || level.time < self->last_update)
+	{
+		return;
+	}
+	self->last_update = level.time + MONSTER_NODE_DELAY;
+
+	if (!(self->svflags & SVF_MONSTER) || self->health <= 0 || self->deadflag ||
+		self->movetype != MOVETYPE_STEP || (self->flags & FL_FLY))
+	{
+		return;
+	}
+
+	/* idle monsters would only scatter unconnected nodes */
+	if (!self->enemy && !self->movetarget)
+	{
+		return;
+	}
+
+	swimming = (self->flags & FL_SWIM) || self->waterlevel >= 2;
+	if (swimming)
+	{
+		if (!(gi.pointcontents(self->s.origin) & MASK_WATER))
+		{
+			return;
+		}
+	}
+	else if (self->groundentity != world)
+	{
+		return; /* airborne or riding something */
+	}
+
+	VectorCopy(self->s.origin, origin);
+	if (!swimming)
+	{
+		origin[2] += self->mins[2] + 24; /* node height of a player */
+	}
+
+	/*
+	 * last_node is not initialized for monsters and may be stale after
+	 * a reload, so it's only trusted when in range and close enough.
+	 */
+	last = self->last_node;
+	if (last >= 0 && last < nav.num_nodes)
+	{
+		vec3_t delta;
+
+		VectorSubtract(nodes[last].origin, origin, delta);
+		if (VectorLength(delta) < NODE_DENSITY)
+		{
+			return; /* still covered, the cheapest and most common case */
+		}
+		if (AI_HorizontalDistance(nodes[last].origin, origin) > MONSTER_LINK_RADIUS)
+		{
+			last = INVALID;
+		}
+	}
+	else
+	{
+		last = INVALID;
+	}
+
+	node = AI_FindWalkerNode(self, origin);
+	if (node != INVALID)
+	{
+		if (last != INVALID)
+		{
+			AI_LinkBothWays(last, node);
+		}
+	}
+	else
+	{
+		trace_t trace;
+		int i;
+
+		if (!swimming && !AI_DropNodeOriginToFloor(origin, self))
+		{
+			return;
+		}
+
+		/* a player has to fit there, at least crouched */
+		trace = gi.trace(origin, tv(-15, -15, -24), tv(15, 15, 4), origin,
+			self, MASK_NODESOLID);
+		if (trace.startsolid)
+		{
+			return;
+		}
+
+		node = AI_AddNode(self, origin,
+			swimming ? (NODEFLAGS_WATER | NODEFLAGS_FLOAT) : 0);
+		if (node == INVALID)
+		{
+			return;
+		}
+
+		for (i = 0; i < node; i++)
+		{
+			if (AI_HorizontalDistance(nodes[i].origin, nodes[node].origin) <=
+				MONSTER_LINK_RADIUS)
+			{
+				AI_LinkBothWays(node, i);
+			}
+		}
+	}
+
+	self->last_node = node;
+}
+
 //==========================================
 //
 //==========================================
@@ -489,7 +673,10 @@ AITools_InitEditnodes(void)
 		AI_LoadPLKFile(level.mapname);
 
 		/* delete everything but nodes */
-		memset(pLinks, 0, sizeof(nav_plink_t) * MAX_NODES);
+		if (nav.num_nodes)
+		{
+			memset(pLinks, 0, sizeof(*pLinks) * (size_t)nav.num_nodes);
+		}
 
 		nav.num_ents = 0;
 		memset(nav.ents, 0, sizeof(nav_ents_t) * MAX_EDICTS);
@@ -523,9 +710,11 @@ AITools_InitMakenodes(void)
 static qboolean
 AI_SavePLKFile(const char *mapname)
 {
+	int			*remap;
 	FILE		*pOut;
 	char		filename[MAX_OSPATH];
 	int			i;
+	int			count = 0;
 	int			version = NAV_FILE_VERSION;
 
 	Com_sprintf(filename, sizeof(filename), "%s/%s/%s.%s",
@@ -538,22 +727,60 @@ AI_SavePLKFile(const char *mapname)
 		return false;
 	}
 
+	remap = nav.num_nodes ?
+		gi.TagMalloc(nav.num_nodes * (int)sizeof(*remap), TAG_LEVEL) : NULL;
+	/* entity nodes are generated again on load, don't duplicate them */
+	for (i = 0; i < nav.num_nodes; i++)
+	{
+		remap[i] = (i >= nav.ent_nodes_start && i < nav.ent_nodes_end) ?
+			INVALID : count++;
+	}
+
 	fwrite(&version, sizeof(int), 1, pOut);
-	fwrite(&nav.num_nodes, sizeof(int), 1, pOut);
+	fwrite(&count, sizeof(int), 1, pOut);
 
 	// write out nodes
 	for(i=0; i<nav.num_nodes;i++)
 	{
-		fwrite(&nodes[i], sizeof(nav_node_t), 1, pOut);
+		if (remap[i] != INVALID)
+		{
+			fwrite(&nodes[i], sizeof(nav_node_t), 1, pOut);
+		}
 	}
 
 	// write out plinks array
 	for(i=0; i<nav.num_nodes;i++)
 	{
-		fwrite(&pLinks[i], sizeof(nav_plink_t), 1, pOut);
+		nav_plink_t links;
+		int j;
+
+		if (remap[i] == INVALID)
+		{
+			continue;
+		}
+
+		memset(&links, 0, sizeof(links));
+		for (j = 0; j < pLinks[i].numLinks; j++)
+		{
+			int target = remap[pLinks[i].nodes[j]];
+
+			if (target == INVALID)
+			{
+				continue;
+			}
+			links.nodes[links.numLinks] = target;
+			links.dist[links.numLinks] = pLinks[i].dist[j];
+			links.moveType[links.numLinks] = pLinks[i].moveType[j];
+			links.numLinks++;
+		}
+		fwrite(&links, sizeof(nav_plink_t), 1, pOut);
 	}
 
 	fclose(pOut);
+	if (remap)
+	{
+		gi.TagFree(remap);
+	}
 
 	return true;
 }
@@ -579,13 +806,17 @@ AITools_SaveNodes(void)
 		return;
 	}
 
-	//find links
-	newlinks = AI_LinkCloseNodes();
-	Com_Printf ("Added %i new links\n", newlinks);
+	/* a loaded graph is already linked and is kept as is */
+	if (!nav.loaded)
+	{
+		//find links
+		newlinks = AI_LinkCloseNodes();
+		Com_Printf ("Added %i new links\n", newlinks);
 
-	//find jump links
-	jumplinks = AI_LinkCloseNodes_JumpPass(0);
-	Com_Printf ("Added %i new jump links\n", jumplinks);
+		//find jump links
+		jumplinks = AI_LinkCloseNodes_JumpPass(0);
+		Com_Printf ("Added %i new jump links\n", jumplinks);
+	}
 
 	if (!AI_SavePLKFile(level.mapname))
 	{
@@ -596,7 +827,10 @@ AITools_SaveNodes(void)
 		Com_Printf ("Nodes files saved\n");
 	}
 
-	/* restart navigation */
-	AITools_EraseNodes();
-	AI_InitNavigationData();
+	if (!nav.loaded)
+	{
+		/* restart navigation */
+		AITools_EraseNodes();
+		AI_InitNavigationData();
+	}
 }

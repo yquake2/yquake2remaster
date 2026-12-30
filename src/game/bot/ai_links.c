@@ -108,7 +108,7 @@ int AI_findNodeInRadius (int from, vec3_t org, float rad, qboolean ignoreHeight)
 	vec3_t	eorg;
 	int		j;
 
-	if (from < 0)
+	if (from < -1)
 		return -1;
 	else if (from > nav.num_nodes)
 		return -1;
@@ -154,7 +154,7 @@ AI_FindLinkDistance(int n1, int n2)
 		return NODE_DENSITY; //not 0, just because teleporting has a strategical cost
 	}
 
-	return AI_Distance(nodes[n1].origin, nodes[2].origin);
+	return AI_Distance(nodes[n1].origin, nodes[n2].origin);
 }
 
 //==================================================================
@@ -1021,8 +1021,7 @@ AI_LinkCloseNodes_JumpPass( int start )
 	{
 		int n2;
 
-		n2 = 0;
-		n2 = AI_findNodeInRadius ( 0, nodes[n1].origin, pLinkRadius, ignoreHeight);
+		n2 = AI_findNodeInRadius(-1, nodes[n1].origin, pLinkRadius, ignoreHeight);
 
 		while (n2 != -1)
 		{
@@ -1068,8 +1067,7 @@ int AI_LinkCloseNodes( void )
 	{
 		int n2;
 
-		n2 = 0;
-		n2 = AI_findNodeInRadius ( 0, nodes[n1].origin, pLinkRadius, ignoreHeight);
+		n2 = AI_findNodeInRadius(-1, nodes[n1].origin, pLinkRadius, ignoreHeight);
 
 		while (n2 != -1)
 		{

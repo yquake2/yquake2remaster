@@ -1291,6 +1291,7 @@ ReadGame(const char *filename)
 	const char *errmsg;
 	short save_ver;
 
+	AI_ShutdownNavigation();
 	gi.FreeTags(TAG_GAME);
 
 	f = Q_fopen(filename, "rb");
@@ -1349,6 +1350,7 @@ WriteEdict(FILE *f, const edict_t *ent)
 	/* all of the ints, floats, and vectors stay as they are */
 	temp = *ent;
 	temp.client = NULL;
+	temp.ai = NULL;
 
 	WriteStruct(f, ent, &temp, &sd_ent);
 }

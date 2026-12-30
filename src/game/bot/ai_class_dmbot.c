@@ -37,11 +37,12 @@ static gitem_t *blueflag;
 // BOT_DMclass_Move
 // DMClass is generic bot class
 //==========================================
-static void
+void
 BOT_DMclass_Move(edict_t *self, usercmd_t *ucmd)
 {
 	int next_node_flags = 0;
 	int	current_link_type = 0;
+	ai_traversal_t traversal;
 
 	if (self->ai->next_node < 0)
 	{
@@ -49,9 +50,9 @@ BOT_DMclass_Move(edict_t *self, usercmd_t *ucmd)
 	}
 
 	next_node_flags = nodes[self->ai->next_node].flags;
-	if (AI_PlinkExists(self->ai->current_node, self->ai->next_node))
+	if (AI_GetTraversal(self->ai->current_node, self->ai->next_node, &traversal))
 	{
-		current_link_type = AI_PlinkMoveType( self->ai->current_node, self->ai->next_node );
+		current_link_type = traversal.type;
 		//Com_Printf("%s\n", AI_LinkString( current_link_type ));
 	}
 
@@ -114,6 +115,10 @@ BOT_DMclass_Move(edict_t *self, usercmd_t *ucmd)
 		if (current_link_type == LINK_JUMPPAD)
 		{
 			ucmd->forwardmove = 100;
+		}
+		else if (self->ai->autopilot)
+		{
+			ucmd->forwardmove = 400;
 		}
 		else if (current_link_type == LINK_JUMP)
 		{
@@ -180,7 +185,7 @@ BOT_DMclass_Move(edict_t *self, usercmd_t *ucmd)
 	}
 
 	// Check to see if stuck, and if so try to free us
-	if (VectorLength(self->velocity) < 37)
+	if (!self->ai->autopilot && VectorLength(self->velocity) < 37)
 	{
 		// Keep a random factor just in case....
 		if (random() > 0.1 && AI_SpecialMove(self, ucmd)) //jumps, crouches, turns...
@@ -511,7 +516,7 @@ BOT_DMClass_ChangeWeapon(edict_t *ent, const gitem_t *item)
 // BOT_DMclass_ChooseWeapon
 // Choose weapon based on range & weights
 //==========================================
-static void
+void
 BOT_DMclass_ChooseWeapon(edict_t *self)
 {
 	float	dist;
@@ -585,7 +590,7 @@ BOT_DMclass_ChooseWeapon(edict_t *self)
 // BOT_DMclass_FireWeapon
 // Fire if needed
 //==========================================
-static void
+void
 BOT_DMclass_FireWeapon(edict_t *self, usercmd_t *ucmd)
 {
 	//float	c;

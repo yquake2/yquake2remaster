@@ -37,12 +37,15 @@
 //==========================================
 int AI_FindCost(int from, int to, int movetypes)
 {
-	astarpath_t	path;
+	astarpath_t path = {0};
+	int cost;
 
 	if (!AStar_GetPath( from, to, movetypes, &path))
 		return -1;
 
-	return path.numNodes;
+	cost = path.numNodes;
+	AStar_FreePath(&path);
+	return cost;
 }
 
 //==========================================
@@ -98,6 +101,140 @@ AI_FindClosestReachableNode( vec3_t origin, edict_t *passent, int range, int fla
 	return node;
 }
 
+qboolean
+AI_GetTraversal(int from, int to, ai_traversal_t *traversal)
+{
+	int i;
+
+	if (from < 0 || from >= nav.num_nodes || to < 0 || to >= nav.num_nodes ||
+		!AI_PlinkExists(from, to))
+	{
+		return false;
+	}
+
+	memset(traversal, 0, sizeof(*traversal));
+	traversal->type = AI_PlinkMoveType(from, to);
+	VectorCopy(nodes[from].origin, traversal->start);
+	VectorCopy(nodes[to].origin, traversal->end);
+	if ((nodes[from].flags | nodes[to].flags) & NODEFLAGS_PLATFORM)
+	{
+		for (i = 0; i < nav.num_ents; i++)
+		{
+			if (nav.ents[i].node == from || nav.ents[i].node == to)
+			{
+				traversal->mover = nav.ents[i].ent;
+				break;
+			}
+		}
+	}
+	return true;
+}
+
+qboolean
+AI_TraversalAllowed(edict_t *ent, int from, int to, int type, edict_t **blocker)
+{
+	edict_t *touch[MAX_EDICTS];
+	ai_traversal_t traversal;
+	vec3_t mins, maxs, start, end, lower, upper;
+	trace_t trace;
+	int i, count;
+
+	if (blocker)
+	{
+		*blocker = NULL;
+	}
+	if (from < 0 || from >= nav.num_nodes || to < 0 || to >= nav.num_nodes)
+	{
+		return false;
+	}
+	if (!AI_GetTraversal(from, to, &traversal))
+	{
+		return false;
+	}
+
+	VectorCopy(nodes[to].origin, end);
+	if (gi.pointcontents(end) & (CONTENTS_LAVA | CONTENTS_SLIME))
+	{
+		return false;
+	}
+
+	VectorAdd(end, ent->mins, lower);
+	VectorAdd(end, ent->maxs, upper);
+	count = gi.BoxEdicts(lower, upper, touch, MAX_EDICTS, AREA_TRIGGERS);
+	for (i = 0; i < count; i++)
+	{
+		if (touch[i]->inuse && touch[i]->solid == SOLID_TRIGGER &&
+			touch[i]->classname && !Q_stricmp(touch[i]->classname, "trigger_hurt") &&
+			!(ent->client && (touch[i]->spawnflags & SPAWNFLAG_HURT_NO_PLAYERS)) &&
+			!((ent->svflags & SVF_MONSTER) &&
+				(touch[i]->spawnflags & SPAWNFLAG_HURT_NO_MONSTERS)))
+		{
+			if (blocker)
+			{
+				*blocker = touch[i];
+			}
+			return false;
+		}
+	}
+
+	/* Traversals may intentionally cross empty space or wait for a mover. */
+	if (type & (LINK_TELEPORT | LINK_JUMPPAD | LINK_PLATFORM | LINK_LADDER))
+	{
+		return true;
+	}
+
+	VectorCopy(nodes[from].origin, start);
+	start[2] += STEPSIZE;
+	end[2] += STEPSIZE;
+	VectorCopy(ent->mins, mins);
+	VectorCopy(ent->maxs, maxs);
+	if ((type & LINK_CROUCH) && maxs[2] > 4)
+	{
+		maxs[2] = 4;
+	}
+	trace = gi.trace(start, mins, maxs, end, ent, MASK_PLAYERSOLID);
+	if (trace.ent && trace.ent != traversal.mover && trace.ent->inuse &&
+		trace.ent->solid == SOLID_BSP &&
+		(trace.ent->movetype == MOVETYPE_PUSH || trace.ent->movetype == MOVETYPE_STOP))
+	{
+		edict_t *obstacle = trace.ent;
+		edict_t *master = obstacle->teammaster ? obstacle->teammaster : obstacle;
+		qboolean door = obstacle->classname &&
+			(!Q_stricmp(obstacle->classname, "func_door") ||
+			 !Q_stricmp(obstacle->classname, "func_door_rotating"));
+
+		if (!door || master->targetname || master->health)
+		{
+			if (blocker)
+			{
+				*blocker = obstacle;
+			}
+			return false;
+		}
+	}
+
+	if (!(type & (LINK_FALL | LINK_JUMP | LINK_WATER | LINK_WATERJUMP)) &&
+		!(nodes[to].flags & (NODEFLAGS_FLOAT | NODEFLAGS_WATER | NODEFLAGS_SERVERLINK)))
+	{
+		VectorCopy(nodes[to].origin, start);
+		start[2] += STEPSIZE;
+		VectorCopy(start, end);
+		end[2] -= STEPSIZE * 2;
+		trace = gi.trace(start, ent->mins, ent->maxs, end, ent, MASK_PLAYERSOLID);
+		if (trace.startsolid || trace.fraction == 1.0)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+qboolean
+AI_FilterTraversal(int from, int to, int type, void *context)
+{
+	return AI_TraversalAllowed(context, from, to, type, NULL);
+}
+
 //==========================================
 // AI_SetGoal
 // set the goal //jabot092
@@ -114,8 +251,17 @@ void AI_SetGoal(edict_t *self, int goal_node)
 		return;
 	}
 
+	if (node == goal_node)
+	{
+		self->ai->current_node = node;
+		self->ai->next_node = node;
+		self->ai->node_timeout = 0;
+		return;
+	}
+
 	//------- ASTAR -----------
-	if (!AStar_GetPath( node, goal_node, self->ai->pers.moveTypesMask, &self->ai->path))
+	if (!AStar_GetPathFiltered(node, goal_node, self->ai->pers.moveTypesMask,
+		&self->ai->path, AI_FilterTraversal, self))
 	{
 		AI_SetUpMoveWander(self);
 		return;
@@ -150,7 +296,7 @@ AI_FollowPath(edict_t *self)
 	}
 	*/
 
-	if ((self->ai->goal_node < 0) || (self->ai->goal_node >= MAX_NODES))
+	if ((self->ai->goal_node < 0) || (self->ai->goal_node >= nav.num_nodes))
 	{
 		if (bot_debugmonster->value)
 		{
@@ -204,6 +350,10 @@ AI_FollowPath(edict_t *self)
 
 		if (self->ai->next_node == self->ai->goal_node)
 		{
+			if (self->ai->autopilot)
+			{
+				return true;
+			}
 			//if (AIDevel.debugChased && bot_showlrgoal->value)
 			//	gi.cprintf(AIDevel.chaseguy, PRINT_HIGH, "%s: GOAL REACHED!\n", self->ai->pers.netname);
 
@@ -223,6 +373,26 @@ AI_FollowPath(edict_t *self)
 	if (self->ai->current_node == -1 || self->ai->next_node == -1)
 	{
 		return false;
+	}
+
+	if (self->ai->current_node != self->ai->next_node)
+	{
+		ai_traversal_t traversal;
+
+		if (!AI_GetTraversal(self->ai->current_node, self->ai->next_node, &traversal) ||
+			!AI_TraversalAllowed(self, self->ai->current_node, self->ai->next_node,
+				traversal.type, NULL))
+		{
+			if (self->ai->autopilot)
+			{
+				return false;
+			}
+			AI_SetGoal(self, self->ai->goal_node);
+			if (self->ai->goal_node == INVALID)
+			{
+				return false;
+			}
+		}
 	}
 
 	// Set bot's movement vector

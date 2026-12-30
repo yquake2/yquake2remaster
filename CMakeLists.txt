@@ -360,6 +360,7 @@ set(Game-Source
 	${COMMON_SRC_DIR}/shared/rand.c
 	${COMMON_SRC_DIR}/shared/shared.c
 	${GAME_SRC_DIR}/bot/ai_class_dmbot.c
+	${GAME_SRC_DIR}/bot/ai_autopilot.c
 	${GAME_SRC_DIR}/bot/ai_dropnodes.c
 	${GAME_SRC_DIR}/bot/ai_items.c
 	${GAME_SRC_DIR}/bot/ai_links.c

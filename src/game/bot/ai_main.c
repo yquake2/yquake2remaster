@@ -69,6 +69,14 @@ AI_NewMap(void)
 	AI_InitAIWeapons();
 }
 
+void
+AI_ShutdownNavigation(void)
+{
+	AI_CleanNodesAndLinks();
+	AStar_FreeWorkspace();
+	nav.loaded = false;
+}
+
 //==========================================
 // G_FreeAI
 // removes the AI handle from memory
@@ -81,6 +89,7 @@ G_FreeAI(edict_t *ent)
 		return;
 	}
 
+	AStar_FreePath(&ent->ai->path);
 	gi.TagFree (ent->ai);
 	ent->ai = NULL;
 }
@@ -95,6 +104,10 @@ G_SpawnAI(edict_t *ent)
 	if (!ent->ai)
 	{
 		ent->ai = gi.TagMalloc(sizeof(ai_handle_t), TAG_LEVEL);
+	}
+	else
+	{
+		AStar_FreePath(&ent->ai->path);
 	}
 
 	memset(ent->ai, 0, sizeof(ai_handle_t));

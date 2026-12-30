@@ -2915,6 +2915,7 @@ ClientBegin(edict_t *ent)
 	}
 
 	/* make sure all view stuff is valid */
+	AI_AutopilotClientBegin(ent);
 	ClientEndServerFrame(ent);
 }
 
@@ -3137,6 +3138,11 @@ ClientDisconnect(edict_t *ent)
 		return;
 	}
 
+	if (ent->ai && ent->ai->autopilot)
+	{
+		AI_AutopilotCommand(ent, "stop", "");
+	}
+
 	if (ent->client->chasetoggle)
 	{
 		ChasecamRemove(ent);
@@ -3224,6 +3230,7 @@ ClientThink(edict_t *ent, usercmd_t *ucmd)
 {
 	gclient_t *client;
 	edict_t *other;
+	usercmd_t autopilot_cmd;
 	int k;
 
 	if (!ent || !ent->client || !ucmd)
@@ -3233,6 +3240,13 @@ ClientThink(edict_t *ent, usercmd_t *ucmd)
 
 	level.current_entity = ent;
 	client = ent->client;
+
+	if (ent->ai && ent->ai->autopilot)
+	{
+		autopilot_cmd = *ucmd;
+		ucmd = &autopilot_cmd;
+		AI_AutopilotMove(ent, ucmd);
+	}
 
 	if (level.intermissiontime)
 	{
@@ -3253,7 +3267,7 @@ ClientThink(edict_t *ent, usercmd_t *ucmd)
 		return;
 	}
 
-	if (client->chasetoggle)
+	if (client->chasetoggle || (ent->ai && ent->ai->autopilot))
 	{
 		ent->client->ps.pmove.pm_flags |= PMF_NO_PREDICTION;
 	}

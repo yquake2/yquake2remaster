@@ -1236,6 +1236,8 @@ SpawnEntities(const char *mapname, char *entities, const char *spawnpoint)
 		return;
 	}
 
+	AI_AutopilotMapSpawn(mapname);
+
 	skill_level = floor(skill->value);
 
 	skill_level = Q_clamp(skill_level, SKILL_EASY, SKILL_HARDPLUS);

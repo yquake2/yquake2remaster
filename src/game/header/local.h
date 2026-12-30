@@ -1147,6 +1147,8 @@ void Grenade_Explode(edict_t *ent);
 void target_laser_start(edict_t *self);
 
 /* g_trigger.c */
+#define SPAWNFLAG_HURT_NO_PLAYERS 32
+#define SPAWNFLAG_HURT_NO_MONSTERS 64
 void hurt_touch(edict_t *self, edict_t *other, const cplane_t *plane, const csurface_t *surf);
 
 /* g_ptrail.c */

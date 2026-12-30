@@ -1173,6 +1173,7 @@ GAME_OBJS_ = \
 	src/common/shared/rand.o \
 	src/common/shared/shared.o \
 	src/game/bot/ai_class_dmbot.o \
+	src/game/bot/ai_autopilot.o \
 	src/game/bot/ai_dropnodes.o \
 	src/game/bot/ai_items.o \
 	src/game/bot/ai_links.o \

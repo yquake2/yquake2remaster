@@ -117,6 +117,7 @@ ShutdownGame(void)
 {
 	gi.dprintf("==== ShutdownGame ====\n");
 
+	AI_ShutdownNavigation();
 	gi.FreeTags(TAG_LEVEL);
 	gi.FreeTags(TAG_GAME);
 	SpawnFree();
@@ -435,6 +436,8 @@ ExitLevel(void)
 		return;
 	}
 
+	AI_AutopilotMapExit();
+
 	//JABot[start] (Disconnect all bots before changing map)
 	BOT_RemoveBot("all");
 	//[end]
@@ -524,7 +527,7 @@ G_RunFrame(void)
 		{
 			ClientBeginServerFrame(ent);
 			//JABot[start]
-			if (!ent->ai)
+			if (!ent->ai || !ent->ai->is_bot)
 			//[end]
 				continue;
 		}
