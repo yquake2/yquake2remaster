@@ -465,6 +465,11 @@ trigger_relay_use(edict_t *self, edict_t *other /* unused */,
 		return;
 	}
 
+	if ((game.serverflags & self->crosslevel_flags) != self->crosslevel_flags)
+	{
+		return;
+	}
+
 	G_UseTargets(self, activator);
 }
 

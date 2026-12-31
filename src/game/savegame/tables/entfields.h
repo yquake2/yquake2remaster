@@ -29,6 +29,7 @@
 {"classname", FOFS(classname), F_LRAWSTRING},
 {"model", FOFS(model), F_LRAWSTRING},
 {"spawnflags", FOFS(spawnflags), F_INT},
+{"crosslevel_flags", FOFS(crosslevel_flags), F_INT},
 {"speed", FOFS(speed), F_FLOAT},
 {"accel", FOFS(accel), F_FLOAT},
 {"decel", FOFS(decel), F_FLOAT},

@@ -1732,6 +1732,7 @@ struct edict_s
 	const char *message2;
 	const char *classname;
 	int spawnflags;
+	int crosslevel_flags;
 
 	float timestamp;
 
