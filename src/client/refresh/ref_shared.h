@@ -461,6 +461,8 @@ extern const void *Mod_LoadBSPXFindLump(const bspx_header_t *bspx_header,
 	const char *lumpname, int *plumpsize, const byte *mod_base);
 extern const bspx_header_t *Mod_LoadBSPX(int filesize, const byte *mod_base);
 extern int Mod_LoadBSPXDecoupledLM(const dlminfo_t* lminfos, int surfnum, msurface_t *out);
+extern void Mod_LoadBSPXFaceNormals(model_t *model, const bspx_header_t *bspx_header,
+	const byte *mod_base);
 extern int Mod_CalcNonModelLumpHunkSize(const byte *mod_base, const dheader_t *header);
 extern void Mod_VisInit(void);
 extern const byte *Mod_ClusterPVS(int cluster, const model_t *model);

@@ -68,6 +68,7 @@ All models support only single texture for all meshes and frames limit based on 
 Note:
 * Non Quake 2 maps are limited mostly view only, and could have issues with transparency or some animations flags and properties.
 * Quake 3 visibility is converted to Quake 2 PVS; sound visibility is conservatively unrestricted. Quake 1 visibility and collision hulls are not yet fully converted.
+* BSPX `FACENORMALS` supplies per-corner normals for non-warp polygons. GL3, GL4 and Vulkan use them for dynamic lighting; GL1 and software retain their existing lighting.
 * If you like support some other maps type, create pull request for `Mod_Load2QBSP` function and provide a link to demo maps.
 
 ## Sound support:

@@ -620,6 +620,122 @@ Mod_LoadBSPXFindLump(const bspx_header_t *bspx_header, const char *lumpname,
 	return NULL;
 }
 
+static unsigned int
+Mod_ReadBSPXFaceNormalIndex(const byte *data)
+{
+	int value;
+
+	memcpy(&value, data, sizeof(value));
+	return (unsigned int)LittleLong(value);
+}
+
+static qboolean
+Mod_ApplyBSPXFaceNormals(model_t *model, const byte *data, size_t size)
+{
+	const byte *vectors, *indices;
+	size_t count, corners, i, j;
+	unsigned int numvectors;
+
+	if (size < sizeof(int) || model->numsurfaces < 0)
+	{
+		return false;
+	}
+
+	numvectors = Mod_ReadBSPXFaceNormalIndex(data);
+	size -= sizeof(int);
+	if (numvectors > size / (3 * sizeof(float)))
+	{
+		return false;
+	}
+
+	vectors = data + sizeof(int);
+	indices = vectors + (size_t)numvectors * 3 * sizeof(float);
+	size -= (size_t)numvectors * 3 * sizeof(float);
+	corners = 0;
+	for (i = 0; i < (size_t)model->numsurfaces; i++)
+	{
+		if (model->surfaces[i].numedges < 0 ||
+			(size_t)model->surfaces[i].numedges > size / (3 * sizeof(int)) - corners)
+		{
+			return false;
+		}
+		corners += model->surfaces[i].numedges;
+	}
+	if (corners != size / (3 * sizeof(int)) || size % (3 * sizeof(int)))
+	{
+		return false;
+	}
+
+	for (i = 0; i < corners; i++)
+	{
+		vec3_t normal;
+		unsigned int index;
+		float length;
+
+		for (j = 0; j < 3; j++)
+		{
+			if (Mod_ReadBSPXFaceNormalIndex(indices + (i * 3 + j) * sizeof(int)) >= numvectors)
+			{
+				return false;
+			}
+		}
+		index = Mod_ReadBSPXFaceNormalIndex(indices + i * 3 * sizeof(int));
+		for (j = 0; j < 3; j++)
+		{
+			memcpy(&normal[j], vectors + ((size_t)index * 3 + j) * sizeof(float), sizeof(float));
+			normal[j] = LittleFloat(normal[j]);
+		}
+		length = DotProduct(normal, normal);
+		if (!isfinite(length) || length <= 0.0f)
+		{
+			return false;
+		}
+	}
+
+	count = 0;
+	for (i = 0; i < (size_t)model->numsurfaces; i++)
+	{
+		msurface_t *surface = &model->surfaces[i];
+		mpoly_t *poly = surface->polys;
+
+		if (!(surface->flags & SURF_DRAWTURB) && poly &&
+			poly->numverts == surface->numedges)
+		{
+			for (j = 0; j < (size_t)surface->numedges; j++)
+			{
+				unsigned int index = Mod_ReadBSPXFaceNormalIndex(
+					indices + (count + j) * 3 * sizeof(int));
+				int k;
+
+				for (k = 0; k < 3; k++)
+				{
+					float value;
+
+					memcpy(&value, vectors + ((size_t)index * 3 + k) * sizeof(float),
+						sizeof(value));
+					poly->verts[j].normal[k] = LittleFloat(value);
+				}
+			}
+		}
+		count += surface->numedges;
+	}
+	return true;
+}
+
+void
+Mod_LoadBSPXFaceNormals(model_t *model, const bspx_header_t *bspx_header,
+	const byte *mod_base)
+{
+	const byte *data;
+	int size;
+
+	data = Mod_LoadBSPXFindLump(bspx_header, "FACENORMALS", &size, mod_base);
+	if (data && !Mod_ApplyBSPXFaceNormals(model, data, size))
+	{
+		Com_Printf("%s: ignoring invalid FACENORMALS in %s\n", __func__, model->name);
+	}
+}
+
 const bspx_header_t *
 Mod_LoadBSPX(int filesize, const byte *mod_base)
 {

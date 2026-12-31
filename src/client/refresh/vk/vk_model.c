@@ -223,6 +223,7 @@ Mod_LoadBrushModel(model_t *mod, const void *buffer, int modfilelen)
 
 	LM_BeginBuildingLightmaps(mod);
 	Mod_LoadQFaces(mod, mod_base, &header->lumps[LUMP_FACES], bspx_header);
+	Mod_LoadBSPXFaceNormals(mod, bspx_header, mod_base);
 	LM_EndBuildingLightmaps();
 
 	Mod_LoadSectionsAfterFaces(mod_base, mod);
