@@ -34,6 +34,12 @@ SP_info_teleport_destination(edict_t *self)
 {
 }
 
+void
+SP_info_ctf_teleport_destination(edict_t *self)
+{
+	SP_info_teleport_destination(self);
+}
+
 /*
  * QUAKED trigger_teleport (.5 .5 .5) ? player_only silent ctf_only start_on
  *
@@ -61,6 +67,11 @@ trigger_teleport_touch(edict_t *self, edict_t *other, const cplane_t *plane /* u
 	}
 
 	if (!(other->client))
+	{
+		return;
+	}
+
+	if ((self->spawnflags & TELEPORT_CTF_ONLY) && !ctf->value)
 	{
 		return;
 	}
@@ -177,6 +188,13 @@ SP_trigger_teleport(edict_t *self)
 
 	gi.setmodel(self, self->model);
 	gi.linkentity(self);
+}
+
+void
+SP_trigger_ctf_teleport(edict_t *self)
+{
+	self->spawnflags |= TELEPORT_CTF_ONLY;
+	SP_trigger_teleport(self);
 }
 
 /*

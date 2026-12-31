@@ -3728,6 +3728,13 @@ SP_func_train(edict_t *self)
 	}
 }
 
+void
+SP_func_spinning(edict_t *ent)
+{
+	ent->spawnflags |= SPAWNFLAG_ROTATING_START_ON;
+	SP_func_rotating(ent);
+}
+
 /* ==================================================================== */
 
 /*
