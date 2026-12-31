@@ -269,7 +269,7 @@ info_nav_lock||1.0|1.0|1.0|general|-16|-16|0|16|16|32|shadow|0|0.0|0.0|0|0|0|0:0
 info_landmark||1.0|1.0|1.0|general|0|0|0|0|0|0|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none|Landmark - connect one level to another with a seamless transition|.5|.5|.5|0|0|0|0|0|0|0|none|0
 info_world_text||1.0|1.0|1.0|general|-8.0|-8.0|-8.0|8.0|8.0|8.0|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none|Info_World_Text|1.0|1.0|0.0|0|0|0|0|0|0|0|none|0
 item_invisibility||1.0|1.0|1.0|general|-16|-16|-16|16|16|16|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none||.3|.3|1|0|0|0|0|0|0|0|none|0
-item_legacy_head||1.0|1.0|1.0|general|-16|-16|-16|16|16|16|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none||.3|.3|1|0|0|0|0|0|0|0|none|0
+item_legacy_head|models/items/legacyhead/tris.md2|1.0|1.0|1.0|general|-16|-16|-16|16|16|16|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none|+5 to max health|.3|.3|1|0|0|0|0|0|0|0|none|0
 key_explosive_charges|models/items/n64/charge/tris.md2|1.0|1.0|1.0|general|-16.0|-16.0|-16.0|16.0|16.0|16.0|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none|Explosive Charge|0.0|0.5|0.8|0|0|0|0|0|0|0|none|0
 key_power_core|models/items/n64/power_core/tris.md2|1.0|1.0|1.0|general|-16.0|-16.0|-16.0|16.0|16.0|16.0|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none|Power Core|0.0|0.5|0.8|0|0|0|0|0|0|0|none|0
 key_yellow_key|models/items/n64/yellow_key/tris.md2|1.0|1.0|1.0|general|-16.0|-16.0|-16.0|16.0|16.0|16.0|shadow|0|0.0|0.0|0|0|0|0:0|0|0|none|Yellow Key|0.0|0.5|0.8|0|0|0|0|0|0|0|none|0

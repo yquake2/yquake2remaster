@@ -363,6 +363,24 @@ Pickup_AncientHead(edict_t *ent, edict_t *other)
 }
 
 static qboolean
+Pickup_LegacyHead(edict_t *ent, edict_t *other)
+{
+	if (!ent || !other)
+	{
+		return false;
+	}
+
+	other->max_health += 5;
+
+	if (!(ent->spawnflags & DROPPED_ITEM) && deathmatch->value)
+	{
+		SetRespawn(ent, ent->item->quantity);
+	}
+
+	return true;
+}
+
+static qboolean
 Pickup_Bandolier(edict_t *ent, edict_t *other)
 {
 	const gitem_t *item;
@@ -3697,6 +3715,31 @@ static const gitem_t gameitemlist[] = {
 		NULL,
 		"i_fixme",
 		"Ancient Head",
+		2,
+		60,
+		NULL,
+		0,
+		0,
+		NULL,
+		0,
+		""
+	},
+
+	/*
+	 * QUAKED item_legacy_head (.3 .3 1) (-16 -16 -16) (16 16 16) TRIGGER_SPAWN
+	 * Special item that gives +5 to maximum health
+	 */
+	{
+		"item_legacy_head",
+		Pickup_LegacyHead,
+		NULL,
+		NULL,
+		NULL,
+		"items/pkup.wav",
+		"models/items/legacyhead/tris.md2", EF_ROTATE,
+		NULL,
+		"i_fixme",
+		"Legacy Head",
 		2,
 		60,
 		NULL,
