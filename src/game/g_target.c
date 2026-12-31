@@ -613,12 +613,14 @@ use_target_changelevel(edict_t *self, edict_t *other, edict_t *activator)
 			(self->target_ent = G_PickTarget(self->target)) != NULL)
 		{
 			const int angle_order[3] = {PITCH, ROLL, YAW};
+			float landmark_z;
 			int i;
 
 			activator->client->landmark_name =
 				G_CopyString(self->target_ent->targetname, TAG_GAME);
 			VectorSubtract(activator->s.origin, self->target_ent->s.origin,
 				activator->client->landmark_rel_pos);
+			landmark_z = activator->client->landmark_rel_pos[2];
 
 			for (i = 0; i < 3; i++)
 			{
@@ -633,6 +635,11 @@ use_target_changelevel(edict_t *self, edict_t *other, edict_t *activator)
 				RotatePointAroundVector(rotated, landmark_axes[axis],
 					activator->client->oldvelocity, angle);
 				VectorCopy(rotated, activator->client->oldvelocity);
+			}
+
+			if (self->target_ent->spawnflags & SPAWNFLAG_LANDMARK_KEEP_Z)
+			{
+				activator->client->landmark_rel_pos[2] = landmark_z;
 			}
 
 			VectorSubtract(activator->client->ps.viewangles,

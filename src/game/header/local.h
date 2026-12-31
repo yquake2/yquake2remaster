@@ -813,6 +813,7 @@ extern cvar_t *g_game;
 #define ITEM_TRIGGER_SPAWN SPAWNFLAG_ITEM_TRIGGER_SPAWN
 #define ITEM_NO_TOUCH SPAWNFLAG_ITEM_NO_TOUCH
 #define ITEM_TOSS_SPAWN SPAWNFLAG_ITEM_TOSS_SPAWN
+#define SPAWNFLAG_LANDMARK_KEEP_Z 0x00000001
 /* 6 bits reserved for editor flags */
 /* 8 bits used as power cube id bits for coop games */
 #define DROPPED_ITEM 0x00010000

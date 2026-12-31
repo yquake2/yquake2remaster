@@ -1868,11 +1868,13 @@ TryLandmarkSpawn(const edict_t* ent, vec3_t origin, vec3_t angles)
 				{0.0f, 1.0f, 0.0f},
 				{0.0f, 0.0f, 1.0f}
 			};
+			float landmark_z;
 			vec3_t old_origin;
 			int i;
 
 			VectorCopy(origin, old_origin);
 			VectorCopy(ent->client->landmark_rel_pos, origin);
+			landmark_z = origin[2];
 
 			for (i = 0; i < 3; i++)
 			{
@@ -1882,6 +1884,11 @@ TryLandmarkSpawn(const edict_t* ent, vec3_t origin, vec3_t angles)
 				RotatePointAroundVector(rotated, landmark_axes[axis], origin,
 					landmark->s.angles[axis]);
 				VectorCopy(rotated, origin);
+			}
+
+			if (landmark->spawnflags & SPAWNFLAG_LANDMARK_KEEP_Z)
+			{
+				origin[2] = landmark_z;
 			}
 
 			VectorAdd(origin, landmark->s.origin, origin);
