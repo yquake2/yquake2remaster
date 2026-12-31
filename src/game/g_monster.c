@@ -1942,7 +1942,15 @@ monster_death_use(edict_t *self)
 
 	if (self->item)
 	{
-		Drop_Item(self, self->item);
+		edict_t *dropped;
+
+		dropped = Drop_Item(self, self->item);
+		if (dropped && self->itemtarget)
+		{
+			dropped->target = self->itemtarget;
+			self->itemtarget = NULL;
+		}
+
 		self->item = NULL;
 	}
 
