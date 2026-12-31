@@ -58,7 +58,7 @@ float	scale_for_mip;
 static void R_GenerateSpans(void);
 static void R_GenerateSpansBackward(void);
 
-static void R_TrailingEdge (surf_t *surf, const edge_t *edge);
+static qboolean R_TrailingEdge (surf_t *surf, const edge_t *edge);
 
 /*
 ===============================================================================
@@ -228,7 +228,7 @@ R_CleanupSpan
 ==============
 */
 static void
-R_CleanupSpan(void)
+R_CleanupSpan(qboolean inverted)
 {
 	surf_t		*surf;
 
@@ -243,6 +243,20 @@ R_CleanupSpan(void)
 		surf->spanstate = 0;
 		surf = surf->next;
 	} while (surf != &surfaces[1]);
+
+	if (inverted)
+	{
+		edge_t *edge;
+
+		/* Inverted surfaces were never added to the active stack. */
+		for (edge = edge_head.next; edge != &edge_tail; edge = edge->next)
+		{
+			if (edge->surfs[0] && surfaces[edge->surfs[0]].spanstate < 0)
+			{
+				surfaces[edge->surfs[0]].spanstate = 0;
+			}
+		}
+	}
 }
 
 
@@ -325,13 +339,19 @@ R_LeadingEdgeBackwards (const edge_t *edge)
 R_TrailingEdge
 ==============
 */
-static void
+static qboolean
 R_TrailingEdge(surf_t *surf, const edge_t *edge)
 {
 	// don't generate a span if this is an inverted span, with the end
 	// edge preceding the start edge (that is, we haven't seen the
 	// start edge yet)
-	if (--surf->spanstate == 0)
+	surf->spanstate--;
+	if (surf->spanstate < 0)
+	{
+		return true;
+	}
+
+	if (surf->spanstate == 0)
 	{
 		if (surf == surfaces[1].next)
 		{
@@ -348,6 +368,8 @@ R_TrailingEdge(surf_t *surf, const edge_t *edge)
 		surf->prev->next = surf->next;
 		surf->next->prev = surf->prev;
 	}
+
+	return false;
 }
 
 /*
@@ -527,6 +549,7 @@ static void
 R_GenerateSpans(void)
 {
 	edge_t *edge;
+	qboolean inverted = false;
 
 	// clear active surfaces to just the background surface
 	surfaces[1].next = surfaces[1].prev = &surfaces[1];
@@ -542,7 +565,7 @@ R_GenerateSpans(void)
 			/* it has a left surface, so a surface is going away for this span */
 			surf = &surfaces[edge->surfs[0]];
 
-			R_TrailingEdge (surf, edge);
+			inverted |= R_TrailingEdge (surf, edge);
 
 			if (!edge->surfs[1])
 				continue;
@@ -551,7 +574,7 @@ R_GenerateSpans(void)
 		R_LeadingEdge (edge);
 	}
 
-	R_CleanupSpan ();
+	R_CleanupSpan (inverted);
 }
 
 /*
@@ -563,6 +586,7 @@ static void
 R_GenerateSpansBackward(void)
 {
 	edge_t			*edge;
+	qboolean inverted = false;
 
 	// clear active surfaces to just the background surface
 	surfaces[1].next = surfaces[1].prev = &surfaces[1];
@@ -572,13 +596,13 @@ R_GenerateSpansBackward(void)
 	for (edge=edge_head.next ; edge != &edge_tail; edge=edge->next)
 	{
 		if (edge->surfs[0])
-			R_TrailingEdge (&surfaces[edge->surfs[0]], edge);
+			inverted |= R_TrailingEdge (&surfaces[edge->surfs[0]], edge);
 
 		if (edge->surfs[1])
 			R_LeadingEdgeBackwards (edge);
 	}
 
-	R_CleanupSpan ();
+	R_CleanupSpan (inverted);
 }
 
 static void D_DrawSurfaces (entity_t *currententity, const surf_t *surface);
