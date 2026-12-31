@@ -46,6 +46,7 @@
 /* private flags */
 #define SVF_DAMAGEABLE 0x00000008
 #define SVF_PROJECTILE 0x00000010           /* entity is simple projectile, used for network optimization */
+#define SVF_DOOR 0x00000020
 
 #define MAX_ENT_CLUSTERS 16
 

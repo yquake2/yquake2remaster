@@ -203,7 +203,8 @@ AI_TraversalAllowed(edict_t *ent, int from, int to, int type, edict_t **blocker)
 			(!Q_stricmp(obstacle->classname, "func_door") ||
 			 !Q_stricmp(obstacle->classname, "func_door_rotating"));
 
-		if (!door || master->targetname || master->health)
+		if (!door || (master->flags & FL_LOCKED) ||
+			master->targetname || master->health)
 		{
 			if (blocker)
 			{

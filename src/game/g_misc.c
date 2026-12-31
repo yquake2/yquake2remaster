@@ -968,6 +968,68 @@ SP_info_notnull(edict_t *self)
 	VectorCopy(self->s.origin, self->absmax);
 }
 
+static void
+info_nav_lock_apply(const edict_t *self)
+{
+	edict_t *target;
+
+	for (target = NULL;
+		(target = G_Find(target, FOFS(targetname), self->target));)
+	{
+		if (!(target->svflags & SVF_DOOR))
+		{
+			continue;
+		}
+
+		if (self->count)
+		{
+			target->flags |= FL_LOCKED;
+		}
+		else
+		{
+			target->flags &= ~FL_LOCKED;
+		}
+	}
+}
+
+void
+info_nav_lock_init(edict_t *self)
+{
+	self->count = 1;
+	self->think = NULL;
+	info_nav_lock_apply(self);
+}
+
+void
+info_nav_lock_use(edict_t *self, edict_t *other /* unused */,
+		edict_t *activator /* unused */)
+{
+	self->count = !self->count;
+	info_nav_lock_apply(self);
+}
+
+void
+SP_info_nav_lock(edict_t *self)
+{
+	if (!self)
+	{
+		return;
+	}
+
+	if (!self->target || !self->targetname)
+	{
+		gi.dprintf("%s at %s requires target and targetname\n",
+				self->classname, vtos(self->s.origin));
+		G_FreeEdict(self);
+		return;
+	}
+
+	self->svflags = SVF_NOCLIENT;
+	self->think = info_nav_lock_init;
+	self->nextthink = level.time + FRAMETIME;
+	self->use = info_nav_lock_use;
+}
+
 #define SPAWNFLAG_LIGHT_START_OFF 1
 #define SPAWNFLAG_LIGHT_ALLOW_IN_DM 2
 #define START_OFF SPAWNFLAG_LIGHT_START_OFF

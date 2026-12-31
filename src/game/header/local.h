@@ -95,6 +95,7 @@
 #define FL_DISGUISED 0x00008000             /* entity is in disguise, monsters will not recognize. */
 #define FL_NOGIB 0x00010000                 /* player has been vaporized by a nuke, drop no gibs */
 #define FL_FLASHLIGHT 0x00020000            /* enable flashlight */
+#define FL_LOCKED 0x00040000
 
 #define FRAMETIME 0.1
 

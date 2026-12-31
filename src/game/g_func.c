@@ -2748,6 +2748,7 @@ SP_func_door(edict_t *ent)
 	G_SetMovedir(ent->s.angles, ent->movedir);
 	ent->movetype = MOVETYPE_PUSH;
 	ent->solid = SOLID_BSP;
+	ent->svflags |= SVF_DOOR;
 	gi.setmodel(ent, ent->model);
 
 	ent->blocked = door_blocked;
@@ -2967,6 +2968,7 @@ SP_func_door_rotating(edict_t *ent)
 
 	ent->movetype = MOVETYPE_PUSH;
 	ent->solid = SOLID_BSP;
+	ent->svflags |= SVF_DOOR;
 	gi.setmodel(ent, ent->model);
 
 	ent->blocked = door_blocked;

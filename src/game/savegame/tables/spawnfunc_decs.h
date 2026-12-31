@@ -62,6 +62,7 @@ void SP_func_wall( edict_t * self ) ;
 void SP_func_water( edict_t * self ) ;
 void SP_hint_path( edict_t * self ) ;
 void SP_info_landmark ( edict_t * self ) ;
+void SP_info_nav_lock ( edict_t * self ) ;
 void SP_info_notnull( edict_t * self ) ;
 void SP_info_null( edict_t * self ) ;
 void SP_info_player_coop( edict_t * self ) ;
