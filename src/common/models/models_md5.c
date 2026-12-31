@@ -82,6 +82,8 @@ typedef struct md5_model_s
 	float frameRate;
 } md5_model_t;
 
+typedef float md5_rotation_t[9];
+
 /* Joint info */
 typedef struct md5_joint_info_s
 {
@@ -1204,7 +1206,7 @@ PrepareMeshIndices(const md5_mesh_t *mesh, vec2_t *st, int vertex_index, int tri
 
 static void
 PrepareMeshVertex(const md5_mesh_t *mesh, const dmdx_joint_t *skeleton,
-	md5_frame_t *frame, int vert_index)
+	const md5_rotation_t *rotations, md5_frame_t *frame, int vert_index)
 {
 	int i, j;
 
@@ -1221,18 +1223,61 @@ PrepareMeshVertex(const md5_mesh_t *mesh, const dmdx_joint_t *skeleton,
 			const dmdx_joint_t *joint
 				= &skeleton[weight->joint];
 
-			/* Calculate transformed vertex for this weight */
-			vec3_t wv;
-			Quat_rotatePoint(joint->orient, weight->pos, wv);
+			const float *rot = rotations[weight->joint];
+			const float *pos = weight->pos;
 
 			/* The sum of all weight->bias should be 1.0 */
-			finalVertex[0] += (joint->pos[0] + wv[0]) * weight->bias;
-			finalVertex[1] += (joint->pos[1] + wv[1]) * weight->bias;
-			finalVertex[2] += (joint->pos[2] + wv[2]) * weight->bias;
+			finalVertex[0] += (joint->pos[0] + rot[0] * pos[0] +
+				rot[1] * pos[1] + rot[2] * pos[2]) * weight->bias;
+			finalVertex[1] += (joint->pos[1] + rot[3] * pos[0] +
+				rot[4] * pos[1] + rot[5] * pos[2]) * weight->bias;
+			finalVertex[2] += (joint->pos[2] + rot[6] * pos[0] +
+				rot[7] * pos[1] + rot[8] * pos[2]) * weight->bias;
 		}
 
 		VectorCopy(finalVertex, frame->vertexArray[i + vert_index].xyz);
 	}
+}
+
+static void
+PrepareFramesVertices(md5_model_t *md5file)
+{
+	md5_rotation_t *rotations;
+	size_t size;
+	int i;
+
+	/* vertices are still cleared for a model without joints */
+	size = Q_max(md5file->num_joints, 1) * sizeof(*rotations);
+	rotations = (md5_rotation_t *)malloc(size);
+	YQ2_COM_CHECK_OOM(rotations, "malloc()", size)
+	if (!rotations)
+	{
+		return;
+	}
+
+	for (i = 0; i < md5file->num_frames; i++)
+	{
+		md5_frame_t *frame = md5file->skelFrames + i;
+		int j, vert_index = 0;
+
+		for (j = 0; j < md5file->num_joints; j++)
+		{
+			quat_t orient;
+
+			memcpy(orient, frame->skelJoints[j].orient, sizeof(orient));
+			Quat_normalize(orient);
+			Quat_toMat3(orient, rotations[j]);
+		}
+
+		for (j = 0; j < md5file->num_meshes; j++)
+		{
+			PrepareMeshVertex(md5file->meshes + j, frame->skelJoints,
+				(const md5_rotation_t *)rotations, frame, vert_index);
+			vert_index += md5file->meshes[j].num_verts;
+		}
+	}
+
+	free(rotations);
 }
 
 void
@@ -1445,17 +1490,10 @@ Mod_LoadModel_MD5(const char *mod_name, const void *buffer, int modfilelen)
 			sizeof(dmdx_joint_t) * md5file->num_joints);
 	}
 
+	PrepareFramesVertices(md5file);
+
 	for (i = 0; i < md5file->num_meshes; ++i)
 	{
-		int j;
-
-		for(j = 0; j < md5file->num_frames; j ++)
-		{
-			PrepareMeshVertex(md5file->meshes + i,
-				md5file->skelFrames[j].skelJoints,
-				md5file->skelFrames + j, num_verts);
-		}
-
 		PrepareMeshIndices(md5file->meshes + i,
 			md5file->st,
 			num_verts, num_tris);
