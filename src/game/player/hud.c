@@ -486,8 +486,7 @@ G_SetStats(edict_t *ent)
 	const gitem_t *item;
 	int index, cells = 0;
 	int power_armor_type;
-	int i;
-	unsigned short health_bars;
+	int i, health_bars;
 
 	if (!ent)
 	{
@@ -693,7 +692,7 @@ G_SetStats(edict_t *ent)
 			health_bar->enemy->max_health / 2) /
 			health_bar->enemy->max_health;
 		value = Q_clamp(value, 0, 100);
-		health_bars |= ((unsigned short)(value | 0x80)) << (i * 8);
+		health_bars |= (value | 0x80) << (i * 8);
 	}
 
 	ent->client->ps_rrstats[STAT_HEALTH_BARS] = (short)health_bars;

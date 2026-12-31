@@ -576,13 +576,6 @@ RDraw_UploadRaw(const unsigned *img, int cols, int rows, GLfloat *s, GLfloat *t)
 	*s = 1.0f;
 	*t = 1.0f;
 
-	if (!width || !height)
-	{
-		*s = 0;
-		*t = 0;
-		return;
-	}
-
 	if (gl_config.npottextures || (width == cols && height == rows))
 	{
 		glTexImage2D(GL_TEXTURE_2D, 0, gl_tex_solid_format, cols, rows, 0,

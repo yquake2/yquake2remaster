@@ -413,7 +413,7 @@ SV_WritePlayerstateToClient(client_frame_t *from, client_frame_t *to,
 	stats_size = 0;
 	memset(statbits, 0, sizeof(statbits));
 
-	for (group = 0; group < MAX_STATS; group++)
+	for (group = 0; group < MAX_XSTATS; group++)
 	{
 		if (ps->stats[group] != ops->stats[group])
 		{

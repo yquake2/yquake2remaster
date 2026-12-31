@@ -108,7 +108,6 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 ### Goals, fully finished goals could be checked in [here](CHANGELOG):
 
-* [ ] ReRelease: Healthbar is not showed `target_healthbar`,
 * [ ] ReRelease: shows shadow in the middle of model,
 * [ ] ReRelease: support non default monsters in `monster_medic` by `reinforcements`,
 * [ ] ReRelease: incorrect dead animation for Arachnid,
@@ -149,6 +148,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 ### Other games support goals:
 
+* [ ] LibreQuake: broken load of maps,
 * [ ] jabot: make count of nodes/edicts dynamic allocations,
 * [ ] Heretic 2: add swim player animation support,
 * [ ] Heretic 2: add utf8 colors and fonts support in console,
@@ -185,6 +185,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 ### Next release:
 
+* [x] ReRelease: Healthbar is not showed `target_healthbar`,
 * [x] ReRelease: Add support of `info_landmark`,
 * [x] ReRelease: Add initial support of `target_healthbar`,
 * [x] ReRelease: incorrect fire with non Rogue assets `weapon_plasmabeam`,

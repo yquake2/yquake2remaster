@@ -841,7 +841,7 @@ SCR_TileClear(void)
 		   frames so tripple buffering works properly */
 		clear = scr_dirty;
 
-		for (i = 0; i < MAX_HEALTH_BARS; i++)
+		for (i = 0; i < 2; i++)
 		{
 			if (scr_old_dirty[i].x1 < clear.x1)
 			{
@@ -1146,17 +1146,13 @@ SCR_RenderBar(int x, int y, int width, int height, int stat_prefix, float scale)
 static void
 SCR_RenderHealthBars(int y, float scale)
 {
-	unsigned short packed;
-	int i;
+	int packed, i;
 
 	packed = (unsigned short)cl.frame.playerstate.stats[STAT_HEALTH_BARS];
 
-	for (i = 0; i < 2; i++)
+	for (i = 0; i < MAX_HEALTH_BARS; i++)
 	{
-		int bar_value;
-		int bar_width;
-		int bar_y;
-		int x;
+		int bar_value, bar_width, bar_y, x;
 
 		bar_value = (packed >> (i * 8)) & 0xff;
 		if (!(bar_value & 0x80))
