@@ -2201,6 +2201,15 @@ droptofloor(edict_t *ent)
 		ent->use = Use_Item;
 	}
 
+	if (ent->spawnflags & SPAWNFLAG_ITEM_TOSS_SPAWN)
+	{
+		vec3_t forward;
+
+		AngleVectors(ent->s.angles, forward, NULL, NULL);
+		VectorScale(forward, 100, ent->velocity);
+		ent->velocity[2] = 300;
+	}
+
 	gi.linkentity(ent);
 }
 
@@ -2321,7 +2330,7 @@ Item_TriggeredSpawn(edict_t *self, edict_t *other /* unused */, edict_t *activat
 
 	if (strcmp(self->classname, "key_power_cube"))
 	{
-		self->spawnflags = 0;
+		self->spawnflags &= ~SPAWNFLAG_ITEM_TRIGGER_SPAWN;
 	}
 
 	droptofloor(self);
@@ -2384,11 +2393,17 @@ SpawnItem(edict_t *ent, gitem_t *item)
 		}
 	}
 
-	if (ent->spawnflags > 1)
+	if (ent->spawnflags &
+		~(SPAWNFLAG_ITEM_TRIGGER_SPAWN |
+		  SPAWNFLAG_ITEM_NO_TOUCH |
+		  SPAWNFLAG_ITEM_TOSS_SPAWN))
 	{
 		if (strcmp(ent->classname, "key_power_cube") != 0)
 		{
-			ent->spawnflags = 0;
+			ent->spawnflags &=
+				SPAWNFLAG_ITEM_TRIGGER_SPAWN |
+				SPAWNFLAG_ITEM_NO_TOUCH |
+				SPAWNFLAG_ITEM_TOSS_SPAWN;
 			gi.dprintf("%s at %s has invalid spawnflags set\n",
 					ent->classname, vtos(ent->s.origin));
 		}
