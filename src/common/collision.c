@@ -26,6 +26,7 @@
  */
 
 #include <stdint.h>
+#include <limits.h>
 
 #include "header/common.h"
 #include "header/cmodel.h"
@@ -61,6 +62,19 @@ typedef struct
 
 typedef struct
 {
+	cbrush_t brush;
+	vec3_t mins, maxs;
+} bspxbrush_t;
+
+typedef struct
+{
+	vec3_t mins, maxs;
+	int child[2];
+	int first, count;
+} bspxbrushnode_t;
+
+typedef struct
+{
 	int		numareaportals;
 	int		firstareaportal;
 	int		floodnum; /* if two areas have equal floodnums, they are connected */
@@ -89,6 +103,14 @@ typedef struct
 
 	cbrushside_t *map_brushsides;
 	int numbrushsides;
+
+	bspxbrush_t *bspx_brushes;
+	bspxbrushnode_t *bspx_nodes;
+	cbrushside_t *bspx_sides;
+	cplane_t *bspx_planes;
+	unsigned int bspx_numsides;
+	int bspx_roots[MAX_MAP_MODELS];
+	qboolean bspx_brushlist;
 
 	mapsurface_t *map_surfaces;
 	int	numtexinfo;
@@ -153,6 +175,9 @@ static trace_t trace_trace;
 static vec3_t trace_start, trace_end;
 static vec3_t trace_mins, trace_maxs;
 static vec3_t trace_extents;
+
+static int CM_BSPXModelForHeadnode(int headnode);
+static int CM_BSPXPointContentsNode(int nodeindex, const vec3_t point);
 
 #ifndef DEDICATED_ONLY
 int		c_pointcontents;
@@ -619,11 +644,24 @@ CM_BoxLeafnums(vec3_t mins, vec3_t maxs, int *list, int listsize, int *topnode)
 int
 CM_PointContents(const vec3_t p, int headnode)
 {
-	int l;
+	int l, bspxmodel;
 
 	if (!cmod->numnodes) /* map not loaded */
 	{
 		return 0;
+	}
+
+	bspxmodel = CM_BSPXModelForHeadnode(headnode);
+	if (bspxmodel >= 0)
+	{
+		int contents = CM_BSPXPointContentsNode(cmod->bspx_roots[bspxmodel], p);
+
+		if (!bspxmodel)
+		{
+			l = CM_PointLeafnum_r(p, headnode);
+			contents |= cmod->map_leafs[l].contents;
+		}
+		return contents;
 	}
 
 	l = CM_PointLeafnum_r(p, headnode);
@@ -659,6 +697,11 @@ CM_TransformedPointContents(const vec3_t p, int headnode,
 		p_l[2] = DotProduct(temp, up);
 	}
 
+	if (CM_BSPXModelForHeadnode(headnode) >= 0)
+	{
+		return CM_PointContents(p_l, headnode);
+	}
+
 	l = CM_PointLeafnum_r(p_l, headnode);
 
 	if (!cmod->map_leafs || l >= (cmod->numleafs + EXTRA_LUMP_LEAFS) || l < 0)
@@ -671,7 +714,8 @@ CM_TransformedPointContents(const vec3_t p, int headnode,
 
 static void
 CM_ClipBoxToBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
-		vec3_t p2, trace_t *trace, const cbrush_t *brush)
+		vec3_t p2, trace_t *trace, const cbrush_t *brush,
+		cbrushside_t *brushsides, unsigned int numbrushsides)
 {
 	cbrushside_t *side, *leadside;
 	float enterfrac, leavefrac;
@@ -688,7 +732,7 @@ CM_ClipBoxToBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
 	leavefrac = 1;
 	clipplane = NULL;
 
-	if (!brush->numsides || !cmod->map_brushsides)
+	if (!brush->numsides || !brushsides)
 	{
 		return;
 	}
@@ -703,14 +747,14 @@ CM_ClipBoxToBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
 
 	for (i = 0; i < brush->numsides; i++)
 	{
-		if ((brush->firstbrushside + i) >= (cmod->numbrushsides + EXTRA_LUMP_BRUSHSIDES))
+		if ((brush->firstbrushside + i) >= numbrushsides)
 		{
 			Com_DPrintf("%s: Incorrect brushside %d\n",
 				__func__, brush->firstbrushside + i);
 			break;
 		}
 
-		side = &cmod->map_brushsides[brush->firstbrushside + i];
+		side = &brushsides[brush->firstbrushside + i];
 		plane = side->plane;
 
 		if (!trace_ispoint)
@@ -829,14 +873,15 @@ CM_ClipBoxToBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
 
 static void
 CM_TestBoxInBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
-		trace_t *trace, const cbrush_t *brush)
+		trace_t *trace, const cbrush_t *brush,
+		cbrushside_t *brushsides, unsigned int numbrushsides)
 {
 	int i, j;
 	cplane_t *plane;
 	vec3_t ofs;
 	cbrushside_t *side;
 
-	if (!brush->numsides || !cmod->map_brushsides)
+	if (!brush->numsides || !brushsides)
 	{
 		return;
 	}
@@ -845,14 +890,14 @@ CM_TestBoxInBrush(vec3_t mins, vec3_t maxs, vec3_t p1,
 	{
 		float d1, dist;
 
-		if ((brush->firstbrushside + i) >= (cmod->numbrushsides + EXTRA_LUMP_BRUSHSIDES))
+		if ((brush->firstbrushside + i) >= numbrushsides)
 		{
 			Com_DPrintf("%s: Incorrect brushside %d\n",
 				__func__, brush->firstbrushside + i);
 			break;
 		}
 
-		side = &cmod->map_brushsides[brush->firstbrushside + i];
+		side = &brushsides[brush->firstbrushside + i];
 		plane = side->plane;
 
 		/* general box case
@@ -943,7 +988,8 @@ CM_TraceToLeaf(int leafnum)
 		}
 
 		CM_ClipBoxToBrush(trace_mins, trace_maxs, trace_start,
-				trace_end, &trace_trace, b);
+				trace_end, &trace_trace, b, cmod->map_brushsides,
+				cmod->numbrushsides + EXTRA_LUMP_BRUSHSIDES);
 
 		if (!trace_trace.fraction)
 		{
@@ -1006,7 +1052,8 @@ CM_TestInLeaf(int leafnum)
 			continue;
 		}
 
-		CM_TestBoxInBrush(trace_mins, trace_maxs, trace_start, &trace_trace, b);
+		CM_TestBoxInBrush(trace_mins, trace_maxs, trace_start, &trace_trace, b,
+			cmod->map_brushsides, cmod->numbrushsides + EXTRA_LUMP_BRUSHSIDES);
 
 		if (!trace_trace.fraction)
 		{
@@ -1138,11 +1185,109 @@ CM_RecursiveHullCheck(int num, float p1f, float p2f, const vec3_t p1, const vec3
 	CM_RecursiveHullCheck(node->children[side ^ 1], midf, p2f, mid, p2);
 }
 
+static int
+CM_BSPXModelForHeadnode(int headnode)
+{
+	int i;
+
+	if (!cmod->bspx_brushlist || headnode == box_headnode)
+	{
+		return -1;
+	}
+	for (i = 0; i < cmod->numcmodels; i++)
+	{
+		if (cmod->map_cmodels[i].headnode == headnode)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+static void
+CM_BSPXTraceNode(int nodeindex, const vec3_t mins, const vec3_t maxs,
+	qboolean position)
+{
+	const bspxbrushnode_t *node;
+	int i;
+
+	if (nodeindex < 0)
+	{
+		return;
+	}
+	node = &cmod->bspx_nodes[nodeindex];
+	for (i = 0; i < 3; i++)
+	{
+		if (maxs[i] < node->mins[i] || mins[i] > node->maxs[i])
+		{
+			return;
+		}
+	}
+	if (!node->count)
+	{
+		CM_BSPXTraceNode(node->child[0], mins, maxs, position);
+		CM_BSPXTraceNode(node->child[1], mins, maxs, position);
+		return;
+	}
+	for (i = 0; i < node->count; i++)
+	{
+		const cbrush_t *brush = &cmod->bspx_brushes[node->first + i].brush;
+
+		if (!(brush->contents & trace_contents))
+		{
+			continue;
+		}
+		if (position)
+		{
+			CM_TestBoxInBrush(trace_mins, trace_maxs, trace_start, &trace_trace,
+				brush, cmod->bspx_sides, cmod->bspx_numsides);
+		}
+		else
+		{
+			CM_ClipBoxToBrush(trace_mins, trace_maxs, trace_start, trace_end,
+				&trace_trace, brush, cmod->bspx_sides, cmod->bspx_numsides);
+		}
+	}
+}
+
+static int
+CM_BSPXPointContentsNode(int nodeindex, const vec3_t point)
+{
+	const bspxbrushnode_t *node;
+	int i, contents = 0;
+
+	if (nodeindex < 0)
+		return 0;
+	node = &cmod->bspx_nodes[nodeindex];
+	for (i = 0; i < 3; i++)
+		if (point[i] < node->mins[i] || point[i] > node->maxs[i])
+			return 0;
+	if (!node->count)
+		return CM_BSPXPointContentsNode(node->child[0], point) |
+			CM_BSPXPointContentsNode(node->child[1], point);
+	for (i = 0; i < node->count; i++)
+	{
+		const cbrush_t *brush = &cmod->bspx_brushes[node->first + i].brush;
+		unsigned int j;
+
+		for (j = 0; j < brush->numsides; j++)
+		{
+			const cplane_t *plane = cmod->bspx_sides[brush->firstbrushside + j].plane;
+			if (DotProduct(point, plane->normal) > plane->dist)
+				break;
+		}
+		if (j == brush->numsides)
+			contents |= brush->contents;
+	}
+	return contents;
+}
+
 trace_t
 CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs,
 		int headnode, int brushmask)
 {
 	vec3_t hull_start, hull_end;
+	int bspxmodel;
 	checkcount++; /* for multi-check avoidance */
 
 #ifndef DEDICATED_ONLY
@@ -1164,6 +1309,28 @@ CM_BoxTrace(const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_
 	VectorCopy(end, trace_end);
 	VectorCopy(mins, trace_mins);
 	VectorCopy(maxs, trace_maxs);
+
+	bspxmodel = CM_BSPXModelForHeadnode(headnode);
+	if (bspxmodel >= 0)
+	{
+		vec3_t bounds_min, bounds_max;
+		int i;
+		qboolean position = VectorCompare(start, end);
+
+		trace_ispoint = mins[0] == 0 && mins[1] == 0 && mins[2] == 0 &&
+			maxs[0] == 0 && maxs[1] == 0 && maxs[2] == 0;
+		for (i = 0; i < 3; i++)
+		{
+			bounds_min[i] = Q_min(start[i], end[i]) + mins[i] - DIST_EPSILON;
+			bounds_max[i] = Q_max(start[i], end[i]) + maxs[i] + DIST_EPSILON;
+		}
+		CM_BSPXTraceNode(cmod->bspx_roots[bspxmodel], bounds_min, bounds_max, position);
+		for (i = 0; i < 3; i++)
+		{
+			trace_trace.endpos[i] = start[i] + trace_trace.fraction * (end[i] - start[i]);
+		}
+		return trace_trace;
+	}
 
 	/* check for position test special case */
 	if ((start[0] == end[0]) && (start[1] == end[1]) && (start[2] == end[2]))
@@ -1791,6 +1958,11 @@ CMod_LoadEntityString(const char *name, const char **map_entitystring, int *nume
 static void
 CM_ModFree(model_t *cmod)
 {
+	free(cmod->bspx_brushes);
+	free(cmod->bspx_nodes);
+	free(cmod->bspx_sides);
+	free(cmod->bspx_planes);
+
 	if (cmod->extradata && cmod->extradatasize)
 	{
 		Hunk_Free(cmod->extradata);
@@ -1849,6 +2021,290 @@ CM_ModFreeAll(void)
 	cached_phs_cluster = CLUSTER_NOT_CACHED;
 
 	Com_Printf("Server models free up\n");
+}
+
+static unsigned int
+CM_BSPXReadInt(const byte *p)
+{
+	int value;
+
+	memcpy(&value, p, sizeof(value));
+	return (unsigned int)LittleLong(value);
+}
+
+static float
+CM_BSPXReadFloat(const byte *p)
+{
+	float value;
+
+	memcpy(&value, p, sizeof(value));
+	return LittleFloat(value);
+}
+
+static int bspx_sort_axis;
+
+static int
+CM_BSPXCompareBrushes(const void *a, const void *b)
+{
+	const bspxbrush_t *x = a, *y = b;
+	float cx = x->mins[bspx_sort_axis] + x->maxs[bspx_sort_axis];
+	float cy = y->mins[bspx_sort_axis] + y->maxs[bspx_sort_axis];
+
+	return (cx > cy) - (cx < cy);
+}
+
+static int
+CM_BSPXBuildTree(model_t *mod, int first, int count, int *nextnode)
+{
+	int index = (*nextnode)++;
+	bspxbrushnode_t *node = &mod->bspx_nodes[index];
+	int i, axis;
+
+	for (axis = 0; axis < 3; axis++)
+	{
+		node->mins[axis] = mod->bspx_brushes[first].mins[axis];
+		node->maxs[axis] = mod->bspx_brushes[first].maxs[axis];
+	}
+	for (i = first + 1; i < first + count; i++)
+	{
+		for (axis = 0; axis < 3; axis++)
+		{
+			node->mins[axis] = Q_min(node->mins[axis], mod->bspx_brushes[i].mins[axis]);
+			node->maxs[axis] = Q_max(node->maxs[axis], mod->bspx_brushes[i].maxs[axis]);
+		}
+	}
+	if (count <= 4)
+	{
+		node->first = first;
+		node->count = count;
+		return index;
+	}
+	bspx_sort_axis = 0;
+	for (axis = 1; axis < 3; axis++)
+	{
+		if (node->maxs[axis] - node->mins[axis] >
+			node->maxs[bspx_sort_axis] - node->mins[bspx_sort_axis])
+		{
+			bspx_sort_axis = axis;
+		}
+	}
+	qsort(mod->bspx_brushes + first, count, sizeof(*mod->bspx_brushes),
+		CM_BSPXCompareBrushes);
+	node->child[0] = CM_BSPXBuildTree(mod, first, count / 2, nextnode);
+	node->child[1] = CM_BSPXBuildTree(mod, first + count / 2, count - count / 2, nextnode);
+	return index;
+}
+
+static const byte *
+CM_FindBSPXBrushList(const byte *data, size_t size, size_t *brushsize)
+{
+	const dheader_t *header = (const dheader_t *)data;
+	size_t end = 0, i, count;
+
+	for (i = 0; i < HEADER_LUMPS; i++)
+	{
+		size_t ofs = header->lumps[i].fileofs, len = header->lumps[i].filelen;
+		if (ofs > size || len > size - ofs)
+		{
+			return NULL;
+		}
+		end = Q_max(end, (ofs + len + 3) & ~(size_t)3);
+	}
+	if (end > size || size - end < 8 || memcmp(data + end, "BSPX", 4))
+	{
+		return NULL;
+	}
+	count = CM_BSPXReadInt(data + end + 4);
+	if (count > (size - end - 8) / sizeof(bspx_lump_t))
+	{
+		Com_Error(ERR_DROP, "%s: invalid BSPX directory", __func__);
+		return NULL;
+	}
+	for (i = 0; i < count; i++)
+	{
+		const byte *entry = data + end + 8 + i * sizeof(bspx_lump_t);
+		size_t ofs, len;
+
+		if (strncmp((const char *)entry, "BRUSHLIST", 24))
+		{
+			continue;
+		}
+		ofs = CM_BSPXReadInt(entry + 24);
+		len = CM_BSPXReadInt(entry + 28);
+		if (ofs > size || len > size - ofs)
+		{
+			Com_Error(ERR_DROP, "%s: invalid BRUSHLIST range", __func__);
+			return NULL;
+		}
+		*brushsize = len;
+		return data + ofs;
+	}
+	return NULL;
+}
+
+static void
+CM_LoadBSPXBrushList(model_t *mod, const byte *data, size_t size)
+{
+	size_t pos = 0, numbrushes = 0, numsides = 0;
+	unsigned int model_counts[MAX_MAP_MODELS] = {0};
+	unsigned int model_first[MAX_MAP_MODELS] = {0};
+	qboolean seen[MAX_MAP_MODELS] = {0};
+	int i, pass, nextnode = 0;
+
+	for (pass = 0; pass < 2; pass++)
+	{
+		size_t brushindex = 0, sideindex = 0;
+		pos = 0;
+		while (pos < size)
+		{
+			unsigned int model, count, declared, extra = 0, j;
+
+			if (size - pos < 16 || CM_BSPXReadInt(data + pos) != 1)
+				goto invalid;
+			model = CM_BSPXReadInt(data + pos + 4);
+			count = CM_BSPXReadInt(data + pos + 8);
+			declared = CM_BSPXReadInt(data + pos + 12);
+			pos += 16;
+			if (model >= (unsigned int)mod->numcmodels || count > (size - pos) / 28)
+				goto invalid;
+			if (!pass)
+			{
+				if (seen[model])
+					goto invalid;
+				seen[model] = true;
+				model_counts[model] = count;
+				model_first[model] = numbrushes;
+			}
+			for (j = 0; j < count; j++, brushindex++)
+			{
+				short contents, n;
+				unsigned int planes, k;
+				vec3_t bounds[2];
+				int converted;
+
+				if (size - pos < 28)
+					goto invalid;
+				for (k = 0; k < 6; k++)
+					bounds[k / 3][k % 3] = CM_BSPXReadFloat(data + pos + 4 * k);
+				memcpy(&contents, data + pos + 24, 2);
+				memcpy(&n, data + pos + 26, 2);
+				contents = LittleShort(contents);
+				planes = (unsigned short)LittleShort(n);
+				pos += 28;
+				if (planes > (size - pos) / 16 || extra > UINT32_MAX - planes)
+					goto invalid;
+				extra += planes;
+				for (k = 0; k < 3; k++)
+					if (!isfinite(bounds[0][k]) || !isfinite(bounds[1][k]) ||
+						bounds[0][k] > bounds[1][k] ||
+						fabsf(bounds[0][k]) > 10000000 || fabsf(bounds[1][k]) > 10000000)
+						goto invalid;
+				switch (contents)
+				{
+					case -1: converted = 0; break;
+					case -2: case -6: converted = CONTENTS_SOLID; break;
+					case -3: converted = CONTENTS_WATER; break;
+					case -4: converted = CONTENTS_SLIME; break;
+					case -5: converted = CONTENTS_LAVA; break;
+					case -8: converted = CONTENTS_PLAYERCLIP | CONTENTS_MONSTERCLIP; break;
+					case -16: converted = CONTENTS_LADDER; break;
+					default: goto invalid;
+				}
+				if (pass)
+				{
+					bspxbrush_t *brush = &mod->bspx_brushes[brushindex];
+					VectorCopy(bounds[0], brush->mins);
+					VectorCopy(bounds[1], brush->maxs);
+					brush->brush.contents = converted;
+					brush->brush.firstbrushside = sideindex;
+					brush->brush.numsides = 6 + planes;
+				}
+				for (k = 0; k < 6 + planes; k++, sideindex++)
+				{
+					cplane_t plane = {0};
+					int axis;
+					if (k < 6)
+					{
+						axis = k / 2;
+						plane.normal[axis] = (k & 1) ? -1 : 1;
+						plane.dist = (k & 1) ? -bounds[0][axis] : bounds[1][axis];
+						plane.type = (k & 1) ? 3 + axis : axis;
+					}
+					else
+					{
+						float length;
+						for (axis = 0; axis < 3; axis++)
+							plane.normal[axis] = CM_BSPXReadFloat(data + pos + (k - 6) * 16 + axis * 4);
+						plane.dist = CM_BSPXReadFloat(data + pos + (k - 6) * 16 + 12);
+						length = DotProduct(plane.normal, plane.normal);
+						if (!isfinite(length) || length < 0.99f || length > 1.01f ||
+							!isfinite(plane.dist))
+							goto invalid;
+						plane.type = 3;
+					}
+					for (axis = 0; axis < 3; axis++)
+						if (plane.normal[axis] < 0)
+							plane.signbits |= 1 << axis;
+					if (pass)
+					{
+						mod->bspx_planes[sideindex] = plane;
+						mod->bspx_sides[sideindex].plane = &mod->bspx_planes[sideindex];
+						mod->bspx_sides[sideindex].surface = &nullsurface;
+					}
+				}
+				pos += (size_t)planes * 16;
+			}
+			if (extra != declared)
+				goto invalid;
+			if (!pass)
+			{
+				numbrushes = brushindex;
+				numsides = sideindex;
+			}
+		}
+		if (!pass)
+		{
+			if (!seen[0] || numbrushes > INT_MAX / 2 || numsides > UINT32_MAX)
+				goto invalid;
+			for (i = 0; i < mod->numcmodels; i++)
+			{
+				int j;
+				mod->bspx_roots[i] = -1;
+				for (j = 0; j < i; j++)
+					if (mod->map_cmodels[i].headnode == mod->map_cmodels[j].headnode)
+						goto invalid;
+			}
+			if (numbrushes)
+			{
+				mod->bspx_brushes = calloc(numbrushes, sizeof(*mod->bspx_brushes));
+				mod->bspx_nodes = calloc(numbrushes * 2, sizeof(*mod->bspx_nodes));
+				mod->bspx_sides = calloc(numsides, sizeof(*mod->bspx_sides));
+				mod->bspx_planes = calloc(numsides, sizeof(*mod->bspx_planes));
+				if (!mod->bspx_brushes || !mod->bspx_nodes || !mod->bspx_sides || !mod->bspx_planes)
+				{
+					free(mod->bspx_brushes);
+					free(mod->bspx_nodes);
+					free(mod->bspx_sides);
+					free(mod->bspx_planes);
+					mod->bspx_brushes = NULL;
+					mod->bspx_nodes = NULL;
+					mod->bspx_sides = NULL;
+					mod->bspx_planes = NULL;
+					Com_Error(ERR_DROP, "%s: out of memory loading BRUSHLIST", __func__);
+					return;
+				}
+			}
+			mod->bspx_numsides = numsides;
+		}
+	}
+	for (i = 0; i < mod->numcmodels; i++)
+		if (model_counts[i])
+			mod->bspx_roots[i] = CM_BSPXBuildTree(mod, model_first[i], model_counts[i], &nextnode);
+	mod->bspx_brushlist = true;
+	return;
+
+invalid:
+	Com_Error(ERR_DROP, "%s: invalid BRUSHLIST in %s", __func__, mod->name);
 }
 
 static void
@@ -1941,6 +2397,16 @@ CM_LoadCachedMap(const char *name, model_t *mod)
 		mod->map_planes, mod->cache, &header->lumps[LUMP_NODES]);
 	CMod_LoadSubmodels(mod->name, mod->map_cmodels, &mod->numcmodels, mod->numnodes,
 		mod->cache, &header->lumps[LUMP_MODELS]);
+	if (maptype == map_quake1)
+	{
+		size_t brushsize;
+		const byte *brushlist = CM_FindBSPXBrushList(mod->cache, length, &brushsize);
+
+		if (brushlist)
+		{
+			CM_LoadBSPXBrushList(mod, brushlist, brushsize);
+		}
+	}
 	CMod_LoadAreas(mod->name, &mod->map_areas, &mod->numareas, mod->cache,
 		&header->lumps[LUMP_AREAS]);
 	CMod_LoadAreaPortals(mod->name, &mod->map_areaportals,
