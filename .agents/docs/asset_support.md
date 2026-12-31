@@ -67,6 +67,7 @@ All models support only single texture for all meshes and frames limit based on 
 
 Note:
 * Non Quake 2 maps are limited mostly view only, and could have issues with transparency or some animations flags and properties.
+* Quake 3 visibility is converted to Quake 2 PVS; sound visibility is conservatively unrestricted. Quake 1 visibility and collision hulls are not yet fully converted.
 * If you like support some other maps type, create pull request for `Mod_Load2QBSP` function and provide a link to demo maps.
 
 ## Sound support:

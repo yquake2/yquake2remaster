@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 1997-2001 Id Software, Inc.
+ * Copyright (C) 2026 Matt Stewart
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -27,6 +28,8 @@
 #include "header/common.h"
 #include "header/cmodel.h"
 #include "header/flags.h"
+
+#include <limits.h>
 
 /*
  * Convert Other games flags to Quake 2 flags
@@ -625,20 +628,39 @@ Mod_Load2QBSP_IBSP29_TEXINFO(byte *outbuf, dheader_t *outheader,
 	maptype_t maptype, int outlumppos, int inlumppos)
 {
 	const dq1mipheader_t *miptextures;
-	size_t i, count, tex_count, tex_offs;
+	size_t i, count, tex_count, tex_offs, tex_len;
 	const dq1texinfo_t *in;
 	xtexinfo_t *out;
 
 	count = lumps[inlumppos].filelen / rule_size;
 	in = (dq1texinfo_t *)(inbuf + lumps[inlumppos].fileofs);
 	out = (xtexinfo_t *)(outbuf + outheader->lumps[outlumppos].fileofs);
-	tex_count = lumps[LUMP_BSP29_MIPTEX].filelen;
+	tex_len = lumps[LUMP_BSP29_MIPTEX].filelen;
 	tex_offs = lumps[LUMP_BSP29_MIPTEX].fileofs;
 	miptextures = (dq1mipheader_t *)(inbuf + tex_offs);
+	tex_count = 0;
+	if (tex_len >= sizeof(int))
+	{
+		int numtex;
+
+		memcpy(&numtex, inbuf + tex_offs, sizeof(numtex));
+		numtex = LittleLong(numtex);
+		if ((numtex < 0) || ((size_t)numtex > (tex_len - sizeof(int)) / sizeof(int)))
+		{
+			Com_Error(ERR_DROP, "%s: Invalid miptexture directory", __func__);
+			return;
+		}
+		tex_count = numtex;
+	}
+	else if (tex_len != 0)
+	{
+		Com_Error(ERR_DROP, "%s: Truncated miptexture directory", __func__);
+		return;
+	}
 
 	for (i = 0; i < count; i++)
 	{
-		int j;
+		int j, texture_id;
 
 		for (j = 0; j < 4; j++)
 		{
@@ -648,16 +670,32 @@ Mod_Load2QBSP_IBSP29_TEXINFO(byte *outbuf, dheader_t *outheader,
 
 		out->flags = Mod_LoadSurfConvertFlags(LittleLong(in->animated), maptype);
 		out->nexttexinfo = -1;
-		snprintf(out->texture, sizeof(out->texture), "#%d", LittleLong(in->texture_id));
-		if (in->texture_id < tex_count)
+		texture_id = LittleLong(in->texture_id);
+		snprintf(out->texture, sizeof(out->texture), "#%d", texture_id);
+		if ((texture_id < 0) || ((size_t)texture_id >= tex_count))
+		{
+			Com_Error(ERR_DROP, "%s: Invalid miptexture index %d", __func__, texture_id);
+			return;
+		}
+		else
 		{
 			int texture_offset;
 
-			texture_offset = LittleLong(miptextures->offset[in->texture_id]);
-			if (texture_offset > 0)
+			memcpy(&texture_offset, (const byte *)miptextures + sizeof(int) +
+				(size_t)texture_id * sizeof(int), sizeof(texture_offset));
+			texture_offset = LittleLong(texture_offset);
+			if (texture_offset != -1)
 			{
 				const dq1miptex_t *texture;
 
+				if ((texture_offset < 0) ||
+					((size_t)texture_offset < sizeof(int) + tex_count * sizeof(int)) ||
+					((size_t)texture_offset > tex_len) ||
+					(tex_len - (size_t)texture_offset < sizeof(*texture)))
+				{
+					Com_Error(ERR_DROP, "%s: Invalid miptexture offset %d", __func__, texture_offset);
+					return;
+				}
 				texture = (dq1miptex_t *)(inbuf + tex_offs + texture_offset);
 
 				if (!strncmp(texture->name, "sky", 3))
@@ -1968,6 +2006,237 @@ Mod_Load2QBSP_AREAS_AdditionalSize(const lump_t *lumps)
 	return result_size;
 }
 
+/* Quake III stores uncompressed PVS rows; Quake II uses zero-run encoding.
+ * The PHS is conservatively all-visible rather than hiding audible entities. */
+static size_t
+Mod_Load2QBSP_IBSP46_VisRow(const byte *row, size_t rowbytes, int cluster, byte *out)
+{
+	size_t i, written;
+
+	written = 0;
+	for (i = 0; i < rowbytes; i++)
+	{
+		byte value = row[i];
+		size_t run;
+
+		if (i == (size_t)cluster / 8)
+		{
+			value |= 1u << (cluster & 7);
+		}
+		if (out)
+		{
+			out[written] = value;
+		}
+		written++;
+		if (value)
+		{
+			continue;
+		}
+
+		run = 1;
+		while ((i + 1 < rowbytes) && (run < 255) && !row[i + 1] &&
+			(i + 1 != (size_t)cluster / 8))
+		{
+			i++;
+			run++;
+		}
+		if (out)
+		{
+			out[written] = run;
+		}
+		written++;
+	}
+	return written;
+}
+
+static size_t
+Mod_Load2QBSP_IBSP46_Visibility(const char *name, const byte *inbuf,
+	const lump_t *lumps, byte *out)
+{
+	const lump_t *vislump = &lumps[LUMP_BSP46_VISIBILITY];
+	const dq3leaf_t *leafs;
+	const byte *rows;
+	size_t rowbytes, size, i;
+	int header[2], clusters, stride, maxcluster;
+
+	if (!vislump->filelen)
+	{
+		return 0;
+	}
+	if (vislump->filelen < sizeof(header))
+	{
+		Com_Error(ERR_DROP, "%s: Map %s has truncated BSP46 visibility",
+			__func__, name);
+		return 0;
+	}
+
+	memcpy(header, inbuf + vislump->fileofs, sizeof(header));
+	clusters = LittleLong(header[0]);
+	stride = LittleLong(header[1]);
+	if ((clusters == 0) && (stride >= 0))
+	{
+		return 0;
+	}
+	if ((clusters <= 0) || (clusters > MAX_MAP_LEAFS) || (stride < 0))
+	{
+		Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 visibility dimensions",
+			__func__, name);
+		return 0;
+	}
+	rowbytes = ((size_t)clusters + 7) / 8;
+	if (((size_t)stride < rowbytes) ||
+		((size_t)stride > ((size_t)vislump->filelen - sizeof(header)) / clusters))
+	{
+		Com_Error(ERR_DROP, "%s: Map %s has truncated BSP46 visibility rows",
+			__func__, name);
+		return 0;
+	}
+
+	leafs = (const dq3leaf_t *)(inbuf + lumps[LUMP_BSP46_LEAFS].fileofs);
+	if ((size_t)clusters > lumps[LUMP_BSP46_LEAFS].filelen / sizeof(*leafs))
+	{
+		Com_Error(ERR_DROP, "%s: Map %s has more BSP46 clusters than leaves",
+			__func__, name);
+		return 0;
+	}
+	maxcluster = -1;
+	for (i = 0; i < lumps[LUMP_BSP46_LEAFS].filelen / sizeof(*leafs); i++)
+	{
+		int cluster = LittleLong(leafs[i].cluster);
+
+		if ((cluster < -1) || (cluster >= clusters))
+		{
+			Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 leaf cluster %d",
+				__func__, name, cluster);
+			return 0;
+		}
+		maxcluster = Q_max(maxcluster, cluster);
+	}
+	if (maxcluster + 1 != clusters)
+	{
+		Com_Error(ERR_DROP, "%s: Map %s has inconsistent BSP46 cluster count",
+			__func__, name);
+		return 0;
+	}
+
+	rows = inbuf + vislump->fileofs + sizeof(header);
+	size = sizeof(int) + (size_t)clusters * 2 * sizeof(int);
+	if (out)
+	{
+		int value = LittleLong(clusters);
+
+		memcpy(out, &value, sizeof(value));
+		memset(out + size, 255, rowbytes);
+	}
+	/* A shared all-visible PHS. */
+	size += rowbytes;
+	for (i = 0; i < (size_t)clusters; i++)
+	{
+		int offsets[2];
+		size_t rowlen;
+
+		offsets[DVIS_PVS] = LittleLong((int)size);
+		offsets[DVIS_PHS] = LittleLong((int)(sizeof(int) +
+			(size_t)clusters * 2 * sizeof(int)));
+		rowlen = Mod_Load2QBSP_IBSP46_VisRow(rows + i * (size_t)stride,
+			rowbytes, (int)i, out ? out + size : NULL);
+		if (size > INT_MAX - rowlen)
+		{
+			Com_Error(ERR_DROP, "%s: Map %s visibility is too large", __func__, name);
+			return 0;
+		}
+		if (out)
+		{
+			memcpy(out + sizeof(int) + i * sizeof(offsets), offsets, sizeof(offsets));
+		}
+		size += rowlen;
+	}
+	return size;
+}
+
+static void
+Mod_Load2QBSP_IBSP46_ValidateSurfaces(const char *name, const byte *inbuf,
+	const lump_t *lumps)
+{
+	const dq3surface_t *surfaces;
+	const int *indexes;
+	size_t count, numverts, numindexes, i;
+
+	if ((lumps[LUMP_BSP46_SURFACES].filelen % sizeof(*surfaces)) ||
+		(lumps[LUMP_BSP46_DRAWINDEXES].filelen % sizeof(*indexes)))
+	{
+		Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 surface lumps", __func__, name);
+		return;
+	}
+	surfaces = (const dq3surface_t *)(inbuf + lumps[LUMP_BSP46_SURFACES].fileofs);
+	indexes = (const int *)(inbuf + lumps[LUMP_BSP46_DRAWINDEXES].fileofs);
+	count = lumps[LUMP_BSP46_SURFACES].filelen / sizeof(*surfaces);
+	numverts = lumps[LUMP_BSP46_DRAWVERTS].filelen / sizeof(q3drawvert_t);
+	numindexes = lumps[LUMP_BSP46_DRAWINDEXES].filelen / sizeof(*indexes);
+	for (i = 0; i < count; i++)
+	{
+		int type = LittleLong(surfaces[i].type);
+		int firstvert = LittleLong(surfaces[i].firstvert);
+		int verts = LittleLong(surfaces[i].numverts);
+		int firstindex = LittleLong(surfaces[i].firstindex);
+		int indexcount = LittleLong(surfaces[i].numindexes);
+		size_t j;
+
+		if ((type != 1) && (type != 2) && (type != 3))
+		{
+			continue;
+		}
+		if ((firstvert < 0) || (verts < 0) || ((size_t)firstvert > numverts) ||
+			((size_t)verts > numverts - (size_t)firstvert))
+		{
+			Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 surface vertex range",
+				__func__, name);
+			return;
+		}
+		if (type == 2)
+		{
+			int width = LittleLong(surfaces[i].patch_width);
+			int height = LittleLong(surfaces[i].patch_height);
+
+			if ((width < 3) || (width > 129) || !(width & 1) ||
+				(height < 3) || (height > 129) || !(height & 1) ||
+				(width * height > verts))
+			{
+				Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 patch dimensions",
+					__func__, name);
+				return;
+			}
+		}
+		else if (indexcount < 0 || (indexcount > 0 && (indexcount % 3)))
+		{
+			Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 index count",
+				__func__, name);
+			return;
+		}
+		else if (indexcount >= 3)
+		{
+			if ((firstindex < 0) || ((size_t)firstindex > numindexes) ||
+				((size_t)indexcount > numindexes - (size_t)firstindex))
+			{
+				Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 index range",
+					__func__, name);
+				return;
+			}
+			for (j = 0; j < (size_t)indexcount; j++)
+			{
+				int index = LittleLong(indexes[(size_t)firstindex + j]);
+
+				if ((index < 0) || (index >= verts))
+				{
+					Com_Error(ERR_DROP, "%s: Map %s has invalid BSP46 surface index %d",
+						__func__, name, index);
+					return;
+				}
+			}
+		}
+	}
+}
+
 static size_t
 Mod_Load2QBSP_IBSP46_AdditionalSize(const byte *inbuf, const lump_t *lumps)
 {
@@ -3161,7 +3430,13 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 	int ident, version;
 	int *inlumps;
 	size_t ofs, xofs;
+	size_t vis_size = 0, header_offset, input_lumps;
 
+	if (filesize < 2 * sizeof(int))
+	{
+		Com_Error(ERR_DROP, "%s: Map %s has a truncated header", __func__, name);
+		return NULL;
+	}
 	ident = LittleLong(((int *)inbuf)[0]);
 	version = LittleLong(((int *)inbuf)[1]);
 	inlumps = (int*)inbuf + 2; /* skip ident + version */
@@ -3172,11 +3447,42 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 		inlumps = (int*)inbuf + 1; /* version */
 	}
 
-	for (s = 0; s < sizeof(lumpsmem) / sizeof(int); s++)
+	header_offset = (const byte *)inlumps - inbuf;
+	memset(lumpsmem, 0, sizeof(lumpsmem));
+	for (s = 0; ((size_t)s < sizeof(lumpsmem) / sizeof(int)) &&
+		((size_t)s < (filesize - header_offset) / sizeof(int)); s++)
 	{
 		lumpsmem[s] = LittleLong(((int *)inlumps)[s]);
 	}
 	lumps = (lump_t *)&lumpsmem;
+
+	input_lumps = 0;
+	if ((ident == IDBSPHEADER) &&
+		((version == BSPQ1VERSION) || (version == BSPHL1VERSION)))
+	{
+		input_lumps = HEADER_Q1LUMPS;
+	}
+	else if ((ident == IDBSPHEADER) && (version == BSPQ3VERSION))
+	{
+		input_lumps = HEADER_Q3LUMPS;
+	}
+	if (input_lumps)
+	{
+		if (input_lumps > (filesize - header_offset) / sizeof(lump_t))
+		{
+			Com_Error(ERR_DROP, "%s: Map %s has a truncated lump directory", __func__, name);
+			return NULL;
+		}
+		for (s = 0; (size_t)s < input_lumps; s++)
+		{
+			if (((size_t)lumps[s].fileofs > filesize) ||
+				((size_t)lumps[s].filelen > filesize - (size_t)lumps[s].fileofs))
+			{
+				Com_Error(ERR_DROP, "%s: Map %s has invalid lump %d", __func__, name, s);
+				return NULL;
+			}
+		}
+	}
 
 	detected_maptype = Mod_LoadGetRules(ident, version, inbuf, lumps, filesize,
 		&rules, &numlumps, &numrules);
@@ -3232,7 +3538,10 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 
 	if (detected_maptype == map_quake3)
 	{
+		Mod_Load2QBSP_IBSP46_ValidateSurfaces(name, inbuf, lumps);
+		vis_size = Mod_Load2QBSP_IBSP46_Visibility(name, inbuf, lumps, NULL);
 		result_size += Mod_Load2QBSP_IBSP46_AdditionalSize(inbuf, lumps);
+		result_size += vis_size;
 	}
 
 	outbuf = malloc(result_size);
@@ -3268,6 +3577,14 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 		(detected_maptype == map_quake3))
 	{
 		ofs = Mod_Load2QBSP_AREAS_SetLumps(ofs, lumps, outheader->lumps);
+	}
+
+	if (vis_size)
+	{
+		outheader->lumps[LUMP_VISIBILITY].fileofs = ofs;
+		outheader->lumps[LUMP_VISIBILITY].filelen = vis_size;
+		Mod_Load2QBSP_IBSP46_Visibility(name, inbuf, lumps, outbuf + ofs);
+		ofs += vis_size;
 	}
 
 	if (filesize > xofs)
