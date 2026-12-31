@@ -217,6 +217,7 @@ All pipelines are initialized in [`src/client/refresh/vk/vk_common.c`](../../src
 * **Pipelines**: `vk_drawPolyWarpPipeline` (translucent), `vk_drawPolySolidWarpPipeline` (opaque)
 * **Vertex Shader**: [`polygon_warp.vert`](../../stuff/shaders/polygon_warp.vert)
 * **Fragment Shader**: [`basic.frag`](../../stuff/shaders/basic.frag)
+* **Tessellation**: When `vk_liquid_tessellation` is enabled (default) and the device supports tessellation shaders, alternate opaque and translucent patch pipelines use [`liquid_tess.vert`](../../stuff/shaders/liquid_tess.vert), [`liquid_tess.tesc`](../../stuff/shaders/liquid_tess.tesc), and [`liquid_tess.tese`](../../stuff/shaders/liquid_tess.tese). Displacement is visual only and fades to zero at triangle edges. Set the cvar to `0` to use the original pipeline.
 * **Vertex Constants**:
   * **Offset**: `0` | **Pipeline Layout Range**: `68 bytes`
   * **Shader Declared**: `64 bytes` (offsets `0`–`63`):
@@ -340,6 +341,7 @@ All pipelines are initialized in [`src/client/refresh/vk/vk_common.c`](../../src
 | **9** | `polygon.vert` | `basic.frag` | **`0`** | `64 B` (16 floats) | **`68`** | `28 B` (7 floats) | 68 B / 44 B |
 | **10** | `polygon_lmap.vert` | `polygon_lmap.frag` | **`0`** | `64 B` (16 floats) | **`72`** | `24 B` (6 floats) | 68 B / 44 B |
 | **11** | `polygon_warp.vert` | `basic.frag` | **`0`** | `64 B` (16 floats) | **`68`** | `28 B` (7 floats) | 68 B / 44 B |
+| **11a** | `liquid_tess.vert` + tessellation stages | `basic.frag` | **`0`** | `64 B` (16 floats) | **`68`** | `28 B` (7 floats) | 68 B / 44 B |
 | **12** | `beam.vert` | `basic_color_quad.frag` | **`0`** | `64 B` (16 floats) | **`72`** | `8 B` (2 floats) | 68 B / 44 B |
 | **13** | `skybox.vert` | `basic.frag` | **`0`** | `64 B` (16 floats) | **`68`** | `28 B` (7 floats) | 68 B / 44 B |
 | **14** | `d_light.vert` | `basic_color_quad.frag` | `0` | *None (UBO)* | **`72`** | `8 B` (2 floats) | 68 B / 44 B |

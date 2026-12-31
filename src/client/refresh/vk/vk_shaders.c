@@ -41,6 +41,9 @@
 #include "spirv/polygon_lmap_vert.c"
 #include "spirv/polygon_lmap_frag.c"
 #include "spirv/polygon_warp_vert.c"
+#include "spirv/liquid_tess_vert.c"
+#include "spirv/liquid_tess_tesc.c"
+#include "spirv/liquid_tess_tese.c"
 #include "spirv/shadows_vert.c"
 #include "spirv/postprocess_vert.c"
 #include "spirv/postprocess_frag.c"
@@ -78,6 +81,9 @@ const size_t polygon_lmap_vert_size = sizeof(polygon_lmap_vert_spv);
 const size_t polygon_lmap_frag_size = sizeof(polygon_lmap_frag_spv);
 
 const size_t polygon_warp_vert_size = sizeof(polygon_warp_vert_spv);
+const size_t liquid_tess_vert_size = sizeof(liquid_tess_vert_spv);
+const size_t liquid_tess_tesc_size = sizeof(liquid_tess_tesc_spv);
+const size_t liquid_tess_tese_size = sizeof(liquid_tess_tese_spv);
 
 const size_t shadows_vert_size = sizeof(shadows_vert_spv);
 

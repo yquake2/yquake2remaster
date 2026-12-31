@@ -99,6 +99,13 @@ extern const size_t polygon_lmap_frag_size;
 extern const uint32_t polygon_warp_vert_spv[];
 extern const size_t polygon_warp_vert_size;
 
+extern const uint32_t liquid_tess_vert_spv[];
+extern const size_t liquid_tess_vert_size;
+extern const uint32_t liquid_tess_tesc_spv[];
+extern const size_t liquid_tess_tesc_size;
+extern const uint32_t liquid_tess_tese_spv[];
+extern const size_t liquid_tess_tese_size;
+
 // entity shadows
 extern const uint32_t shadows_vert_spv[];
 extern const size_t shadows_vert_size;

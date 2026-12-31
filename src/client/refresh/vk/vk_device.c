@@ -263,6 +263,7 @@ static VkResult createLogicalDevice()
 		.samplerAnisotropy = vk_device.features.samplerAnisotropy,
 		.fillModeNonSolid  = vk_device.features.fillModeNonSolid,  // for wireframe rendering
 		.sampleRateShading = vk_device.features.sampleRateShading, // for sample shading
+		.tessellationShader = vk_device.features.tessellationShader,
 	};
 
 	// a graphics and present queue are different - two queues have to be created

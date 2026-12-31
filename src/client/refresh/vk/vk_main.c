@@ -98,6 +98,7 @@ cvar_t	*vk_texturemode;
 cvar_t	*vk_lmaptexturemode;
 cvar_t	*vk_mip_nearfilter;
 cvar_t	*vk_sampleshading;
+cvar_t	*vk_liquid_tessellation;
 cvar_t	*vk_device_idx;
 static cvar_t	*vk_underwater;
 
@@ -1182,6 +1183,7 @@ R_Register(void)
 	vk_lmaptexturemode = ri.Cvar_Get("vk_lmaptexturemode", "VK_MIPMAP_LINEAR", CVAR_ARCHIVE);
 	vk_mip_nearfilter = ri.Cvar_Get("vk_mip_nearfilter", "0", CVAR_ARCHIVE);
 	vk_sampleshading = ri.Cvar_Get("vk_sampleshading", "1", CVAR_ARCHIVE);
+	vk_liquid_tessellation = ri.Cvar_Get("vk_liquid_tessellation", "1", CVAR_ARCHIVE);
 	vk_device_idx = ri.Cvar_Get("vk_device", "-1", CVAR_ARCHIVE);
 #if defined(__APPLE__)
 	vk_molten_fastmath = ri.Cvar_Get("vk_molten_fastmath", "0", CVAR_ARCHIVE);

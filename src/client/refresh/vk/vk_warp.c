@@ -49,7 +49,13 @@ void
 EmitWaterPolys(const msurface_t *fa, image_t *texture, const float *modelMatrix,
 			  const float *color, qboolean solid_surface)
 {
+	VkDescriptorSet uboDescriptorSet;
+	qvkpipeline_t *pipeline;
+	VkDeviceSize dstOffset;
+	uint32_t uboOffset;
 	const mpoly_t *bp;
+	uint8_t *uboData;
+	VkBuffer *buffer;
 	int i;
 
 	struct {
@@ -59,9 +65,6 @@ EmitWaterPolys(const msurface_t *fa, image_t *texture, const float *modelMatrix,
 		float sscroll;
 		float tscroll;
 	} polyUbo;
-
-	VkBuffer *buffer;
-	VkDeviceSize dstOffset;
 
 	polyUbo.color[0] = color[0];
 	polyUbo.color[1] = color[1];
@@ -82,20 +85,17 @@ EmitWaterPolys(const msurface_t *fa, image_t *texture, const float *modelMatrix,
 		Mat_Identity(polyUbo.model);
 	}
 
-	if (solid_surface)
+	if (vk_liquid_tessellation->value && vk_device.features.tessellationShader)
 	{
-		// Solid surface
-		QVk_BindPipeline(&vk_drawPolySolidWarpPipeline);
+		pipeline = solid_surface ? &vk_drawPolySolidTessWarpPipeline : &vk_drawPolyTessWarpPipeline;
 	}
 	else
 	{
-		// Blend surface
-		QVk_BindPipeline(&vk_drawPolyWarpPipeline);
+		pipeline = solid_surface ? &vk_drawPolySolidWarpPipeline : &vk_drawPolyWarpPipeline;
 	}
+	QVk_BindPipeline(pipeline);
 
-	uint32_t uboOffset;
-	VkDescriptorSet uboDescriptorSet;
-	uint8_t *uboData = QVk_GetUniformBuffer(sizeof(polyUbo), &uboOffset, &uboDescriptorSet);
+	uboData = QVk_GetUniformBuffer(sizeof(polyUbo), &uboOffset, &uboDescriptorSet);
 	memcpy(uboData, &polyUbo, sizeof(polyUbo));
 
 	VkBuffer vbo;
@@ -111,22 +111,8 @@ EmitWaterPolys(const msurface_t *fa, image_t *texture, const float *modelMatrix,
 	vkCmdPushConstants(vk_activeCmdbuffer, vk_drawTexQuadPipeline[vk_state.current_renderpass].layout,
 		VK_SHADER_STAGE_FRAGMENT_BIT, PUSH_CONSTANT_VERTEX_SIZE * sizeof(float), sizeof(gamma), &gamma);
 
-	if (solid_surface)
-	{
-		// Solid surface
-		vkCmdBindDescriptorSets(
-			vk_activeCmdbuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-			vk_drawPolySolidWarpPipeline.layout, 0, 2,
-			descriptorSets, 1, &uboOffset);
-	}
-	else
-	{
-		// Blend surface
-		vkCmdBindDescriptorSets(
-			vk_activeCmdbuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-			vk_drawPolyWarpPipeline.layout, 0, 2,
-			descriptorSets, 1, &uboOffset);
-	}
+	vkCmdBindDescriptorSets(vk_activeCmdbuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+		pipeline->layout, 0, 2, descriptorSets, 1, &uboOffset);
 
 	int total_indices = 0;
 	for (bp = fa->polys; bp; bp = bp->next)

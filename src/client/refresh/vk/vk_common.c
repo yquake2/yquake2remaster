@@ -178,6 +178,8 @@ qvkpipeline_t vk_drawPolyPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolyLmapPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolyWarpPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolySolidWarpPipeline = QVKPIPELINE_INIT;
+qvkpipeline_t vk_drawPolyTessWarpPipeline = QVKPIPELINE_INIT;
+qvkpipeline_t vk_drawPolySolidTessWarpPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawBeamPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawSkyboxPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawDLightPipeline = QVKPIPELINE_INIT;
@@ -242,7 +244,9 @@ PFN_vkDestroyDebugReportCallbackEXT qvkDestroyDebugReportCallbackEXT;
 enum {
 	SHADER_VERT_INDEX = 0,
 	SHADER_FRAG_INDEX = 1,
-	SHADER_INDEX_SIZE = 2
+	SHADER_TESC_INDEX = 2,
+	SHADER_TESE_INDEX = 3,
+	SHADER_INDEX_SIZE = 4
 };
 
 #define VK_LOAD_VERTFRAG_SHADERS(shaders, namevert, namefrag) \
@@ -1436,6 +1440,11 @@ CreatePipelines(void)
 												VK_INPUTATTR_DESC(3, VK_FORMAT_R32G32B32_SFLOAT, offsetof(mvtx_t, normal)),
 												VK_INPUTATTR_DESC(4, VK_FORMAT_R32_SINT, offsetof(mvtx_t, lightFlags)));
 
+	VK_VERTINFO(LIQUID_VERTEX_T, sizeof(mvtx_t),
+		VK_INPUTATTR_DESC(0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(mvtx_t, pos)),
+		VK_INPUTATTR_DESC(1, VK_FORMAT_R32G32_SFLOAT, offsetof(mvtx_t, texCoord)),
+		VK_INPUTATTR_DESC(3, VK_FORMAT_R32G32B32_SFLOAT, offsetof(mvtx_t, normal)));
+
 	/* no vertices passed to the pipeline (postprocessing) */
 	VkPipelineVertexInputStateCreateInfo vertInfoNull = VK_NULL_VERTEXINPUT_CINF;
 
@@ -1607,6 +1616,22 @@ CreatePipelines(void)
 	QVk_DebugSetObjectName((uint64_t)vk_drawPolySolidWarpPipeline.pl,
 		VK_OBJECT_TYPE_PIPELINE, "Pipeline: warped solid polygon (liquids)");
 
+	if (vk_device.features.tessellationShader)
+	{
+		VK_LOAD_VERTFRAG_SHADERS(shaders, liquid_tess, basic);
+		shaders[SHADER_TESC_INDEX] = QVk_CreateShader(liquid_tess_tesc_spv,
+			liquid_tess_tesc_size, VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT);
+		shaders[SHADER_TESE_INDEX] = QVk_CreateShader(liquid_tess_tese_spv,
+			liquid_tess_tese_size, VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT);
+		vk_drawPolyTessWarpPipeline.topology = VK_PRIMITIVE_TOPOLOGY_PATCH_LIST;
+		vk_drawPolyTessWarpPipeline.blendOpts.blendEnable = VK_TRUE;
+		QVk_CreatePipeline(samplerUboLmapDsLayouts, 2, &vertInfoLIQUID_VERTEX_T,
+			&vk_drawPolyTessWarpPipeline, &vk_renderpasses[RP_WORLD], shaders, 4);
+		vk_drawPolySolidTessWarpPipeline.topology = VK_PRIMITIVE_TOPOLOGY_PATCH_LIST;
+		QVk_CreatePipeline(samplerUboLmapDsLayouts, 2, &vertInfoLIQUID_VERTEX_T,
+			&vk_drawPolySolidTessWarpPipeline, &vk_renderpasses[RP_WORLD], shaders, 4);
+	}
+
 	// draw beam pipeline
 	VK_LOAD_VERTFRAG_SHADERS(shaders, beam, basic_color_quad);
 	vk_drawBeamPipeline.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
@@ -1731,6 +1756,8 @@ QVk_Shutdown(void)
 		QVk_DestroyPipeline(&vk_drawPolyLmapPipeline);
 		QVk_DestroyPipeline(&vk_drawPolyWarpPipeline);
 		QVk_DestroyPipeline(&vk_drawPolySolidWarpPipeline);
+		QVk_DestroyPipeline(&vk_drawPolyTessWarpPipeline);
+		QVk_DestroyPipeline(&vk_drawPolySolidTessWarpPipeline);
 		QVk_DestroyPipeline(&vk_drawBeamPipeline);
 		QVk_DestroyPipeline(&vk_drawSkyboxPipeline);
 		QVk_DestroyPipeline(&vk_drawDLightPipeline);

@@ -18,6 +18,9 @@ glslangValidator --variable-name polygon_vert_spv -V polygon.vert -o ../../src/c
 glslangValidator --variable-name polygon_lmap_vert_spv -V polygon_lmap.vert -o ../../src/client/refresh/vk/spirv/polygon_lmap_vert.c
 glslangValidator --variable-name polygon_lmap_frag_spv -V polygon_lmap.frag -o ../../src/client/refresh/vk/spirv/polygon_lmap_frag.c
 glslangValidator --variable-name polygon_warp_vert_spv -V polygon_warp.vert -o ../../src/client/refresh/vk/spirv/polygon_warp_vert.c
+glslangValidator --variable-name liquid_tess_vert_spv -V liquid_tess.vert -o ../../src/client/refresh/vk/spirv/liquid_tess_vert.c
+glslangValidator --variable-name liquid_tess_tesc_spv -V liquid_tess.tesc -o ../../src/client/refresh/vk/spirv/liquid_tess_tesc.c
+glslangValidator --variable-name liquid_tess_tese_spv -V liquid_tess.tese -o ../../src/client/refresh/vk/spirv/liquid_tess_tese.c
 glslangValidator --variable-name shadows_vert_spv -V shadows.vert -o ../../src/client/refresh/vk/spirv/shadows_vert.c
 glslangValidator --variable-name postprocess_vert_spv -V postprocess.vert -o ../../src/client/refresh/vk/spirv/postprocess_vert.c
 glslangValidator --variable-name postprocess_frag_spv -V postprocess.frag -o ../../src/client/refresh/vk/spirv/postprocess_frag.c

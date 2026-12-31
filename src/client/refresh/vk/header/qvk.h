@@ -264,6 +264,8 @@ extern qvkpipeline_t vk_drawPolyPipeline;
 extern qvkpipeline_t vk_drawPolyLmapPipeline;
 extern qvkpipeline_t vk_drawPolyWarpPipeline;
 extern qvkpipeline_t vk_drawPolySolidWarpPipeline;
+extern qvkpipeline_t vk_drawPolyTessWarpPipeline;
+extern qvkpipeline_t vk_drawPolySolidTessWarpPipeline;
 extern qvkpipeline_t vk_drawBeamPipeline;
 extern qvkpipeline_t vk_drawSkyboxPipeline;
 extern qvkpipeline_t vk_drawDLightPipeline;

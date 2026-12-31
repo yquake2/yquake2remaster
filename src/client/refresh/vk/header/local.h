@@ -104,6 +104,7 @@ extern	cvar_t	*vk_finish;
 extern	cvar_t	*vk_texturemode;
 extern	cvar_t	*vk_lmaptexturemode;
 extern	cvar_t	*vk_sampleshading;
+extern	cvar_t	*vk_liquid_tessellation;
 extern	cvar_t	*vk_device_idx;
 extern	cvar_t	*vk_mip_nearfilter;
 #if defined(__APPLE__)

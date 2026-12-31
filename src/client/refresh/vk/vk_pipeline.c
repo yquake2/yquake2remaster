@@ -80,6 +80,11 @@ void QVk_CreatePipeline(const VkDescriptorSetLayout *descriptorLayout,
 		.primitiveRestartEnable = VK_FALSE
 	};
 
+	VkPipelineTessellationStateCreateInfo tessCreateInfo = {
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO,
+		.patchControlPoints = 3
+	};
+
 	VkViewport viewport = {
 		.x = 0.f,
 		.y = 0.f,
@@ -208,7 +213,8 @@ void QVk_CreatePipeline(const VkDescriptorSetLayout *descriptorLayout,
 		.pStages = ssCreateInfos,
 		.pVertexInputState = vertexInputInfo,
 		.pInputAssemblyState = &iaCreateInfo,
-		.pTessellationState = NULL,
+		.pTessellationState = pipeline->topology == VK_PRIMITIVE_TOPOLOGY_PATCH_LIST ?
+			&tessCreateInfo : NULL,
 		.pViewportState = &vpCreateInfo,
 		.pRasterizationState = &rCreateInfo,
 		.pMultisampleState = &msCreateInfo,
