@@ -488,6 +488,12 @@ G_RunFrame(void)
 	AI_SetSightClient();
 
 	/* exit intermissions */
+	if ((level.changelevel_flags & SPAWNFLAG_CHANGELEVEL_FADE_OUT) &&
+		(level.time >= level.intermissiontime + 1.0f))
+	{
+		level.exitintermission = true;
+	}
+
 	if (level.exitintermission)
 	{
 		ExitLevel();

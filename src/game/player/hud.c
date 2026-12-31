@@ -140,8 +140,28 @@ BeginIntermission(const edict_t *targ)
 
 	level.intermissiontime = level.time;
 	level.changemap = targ->map;
+	level.changelevel_flags = targ->spawnflags;
 
-	if (strstr(level.changemap, "*"))
+	if (targ->spawnflags & SPAWNFLAG_CHANGELEVEL_CLEAR_INVENTORY)
+	{
+		for (i = 0; i < maxclients->value; i++)
+		{
+			edict_t *client;
+
+			client = g_edicts + 1 + i;
+			if (!client->inuse)
+			{
+				continue;
+			}
+
+			memset(client->client->pers.inventory, 0,
+					sizeof(client->client->pers.inventory));
+			client->client->pers.selected_item = 0;
+		}
+	}
+
+	if (strstr(level.changemap, "*") &&
+		!(targ->spawnflags & SPAWNFLAG_CHANGELEVEL_NO_END_OF_UNIT))
 	{
 		if (coop->value)
 		{
@@ -172,7 +192,8 @@ BeginIntermission(const edict_t *targ)
 	}
 	else
 	{
-		if (!deathmatch->value)
+		if (!deathmatch->value &&
+			!(targ->spawnflags & SPAWNFLAG_CHANGELEVEL_FADE_OUT))
 		{
 			level.exitintermission = 1; /* go immediately to the next level */
 			return;
@@ -236,6 +257,11 @@ BeginIntermission(const edict_t *targ)
 		}
 
 		MoveClientToIntermission(client);
+	}
+
+	if (targ->spawnflags & SPAWNFLAG_CHANGELEVEL_IMMEDIATE_LEAVE)
+	{
+		level.exitintermission = true;
 	}
 }
 

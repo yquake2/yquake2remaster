@@ -591,7 +591,8 @@ use_target_changelevel(edict_t *self, edict_t *other, edict_t *activator)
 	}
 
 	/* if going to a new unit, clear cross triggers */
-	if (strstr(self->map, "*"))
+	if (strstr(self->map, "*") &&
+		!(self->spawnflags & SPAWNFLAG_CHANGELEVEL_NO_END_OF_UNIT))
 	{
 		game.serverflags &= ~(SFL_CROSS_TRIGGER_MASK);
 	}

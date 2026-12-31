@@ -389,6 +389,7 @@ typedef struct
 	float intermissiontime; /* time the intermission was started */
 	const char *changemap;
 	int exitintermission;
+	int changelevel_flags;
 	vec3_t intermission_origin;
 	vec3_t intermission_angle;
 
@@ -814,6 +815,10 @@ extern cvar_t *g_game;
 #define ITEM_NO_TOUCH SPAWNFLAG_ITEM_NO_TOUCH
 #define ITEM_TOSS_SPAWN SPAWNFLAG_ITEM_TOSS_SPAWN
 #define SPAWNFLAG_LANDMARK_KEEP_Z 0x00000001
+#define SPAWNFLAG_CHANGELEVEL_CLEAR_INVENTORY 0x00000008
+#define SPAWNFLAG_CHANGELEVEL_NO_END_OF_UNIT 0x00000010
+#define SPAWNFLAG_CHANGELEVEL_FADE_OUT 0x00000020
+#define SPAWNFLAG_CHANGELEVEL_IMMEDIATE_LEAVE 0x00000040
 /* 6 bits reserved for editor flags */
 /* 8 bits used as power cube id bits for coop games */
 #define DROPPED_ITEM 0x00010000

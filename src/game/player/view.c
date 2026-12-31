@@ -610,6 +610,16 @@ SV_CalcBlend(edict_t *ent)
 	ent->client->ps.blend[0] = ent->client->ps.blend[1] =
 		ent->client->ps.blend[2] = ent->client->ps.blend[3] = 0;
 
+	if (level.intermissiontime &&
+		(level.changelevel_flags & SPAWNFLAG_CHANGELEVEL_FADE_OUT))
+	{
+		float alpha;
+
+		alpha = Q_min(1.0f,
+				(level.time - level.intermissiontime));
+		SV_AddBlend(0, 0, 0, alpha, ent->client->ps.blend);
+	}
+
 	/* add for contents */
 	if (ent->client->chasetoggle)
 	{
