@@ -3293,6 +3293,11 @@ ClientThink(edict_t *ent, usercmd_t *ucmd)
 
 	if (level.intermissiontime)
 	{
+		if ((ucmd->buttons & BUTTON_ANY) && G_SkipCamera())
+		{
+			return;
+		}
+
 		if (client->chasetoggle)
 		{
 			ChasecamRemove(ent);

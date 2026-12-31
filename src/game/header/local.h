@@ -1186,6 +1186,7 @@ edict_t *PlayerTrail_LastSpot(void);
 /* g_client.c */
 void respawn(edict_t *self);
 void BeginIntermission(const edict_t *targ);
+qboolean G_SkipCamera(void);
 void PutClientInServer(edict_t *ent);
 void InitClientPersistant(edict_t *ent);
 void InitClientResp(gclient_t *client);
@@ -1757,6 +1758,7 @@ struct edict_s
 	const char *classname;
 	int spawnflags;
 	int crosslevel_flags;
+	int hackflags;
 
 	float timestamp;
 

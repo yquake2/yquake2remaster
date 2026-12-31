@@ -30,6 +30,7 @@
 {"model", FOFS(model), F_LRAWSTRING},
 {"spawnflags", FOFS(spawnflags), F_INT},
 {"crosslevel_flags", FOFS(crosslevel_flags), F_INT},
+{"hackflags", FOFS(hackflags), F_INT},
 {"speed", FOFS(speed), F_FLOAT},
 {"accel", FOFS(accel), F_FLOAT},
 {"decel", FOFS(decel), F_FLOAT},

@@ -24,6 +24,10 @@
  *
  * =======================================================================
  */
+#define CAMERA_HACK_TELEPORT_OUT 2
+#define CAMERA_HACK_SKIPPABLE 64
+#define CAMERA_HACK_END_OF_UNIT 128
+
 
 #include "header/local.h"
 
@@ -1910,14 +1914,26 @@ update_target_camera_think(edict_t *self)
 
 		if (self->moveinfo.remaining_distance <= 0)
 		{
+			edict_t *reached;
+
+			reached = self->movetarget;
 			VectorCopy(self->movetarget->s.origin, self->s.origin);
-			self->nextthink = level.time + self->movetarget->wait;
-			if (self->movetarget->target)
+			self->nextthink = level.time + reached->wait;
+			if (reached->target)
 			{
-				self->movetarget = G_PickTarget(self->movetarget->target);
+				self->movetarget = G_PickTarget(reached->target);
 
 				if (self->movetarget)
 				{
+					if (reached->hackflags & CAMERA_HACK_TELEPORT_OUT)
+					{
+						VectorCopy(self->movetarget->s.origin,
+								self->s.origin);
+						VectorCopy(self->movetarget->s.origin,
+								level.intermission_origin);
+						self->s.event = EV_OTHER_TELEPORT;
+					}
+
 					vec3_t diff;
 
 					self->moveinfo.move_speed = self->movetarget->speed ? self->movetarget->speed : 55;
@@ -1965,15 +1981,15 @@ update_target_camera_think(edict_t *self)
 	}
 	else
 	{
+		if (self->enemy)
+		{
+			G_FreeEdict(self->enemy);
+			self->enemy = NULL;
+		}
+
 		if (self->killtarget)
 		{
 			edict_t *t = NULL;
-
-			/* destroy dummy player */
-			if (self->enemy)
-			{
-				G_FreeEdict(self->enemy);
-			}
 
 			level.intermissiontime = 0;
 
@@ -1989,6 +2005,16 @@ update_target_camera_think(edict_t *self)
 			{
 				level.exitintermission = true;
 			}
+		}
+		else
+		{
+			G_UseTargets(self, self->activator);
+			level.intermissiontime = 0;
+		}
+
+		if (self->hackflags & CAMERA_HACK_END_OF_UNIT)
+		{
+			level.exitintermission = true;
 		}
 
 		self->think = NULL;
@@ -2030,16 +2056,9 @@ use_target_camera(edict_t *self, edict_t *other, edict_t *activator)
 		gi.configstring(CS_CDTRACK, va("%i", self->sounds));
 	}
 
-	if (!self->target)
+	if (self->target)
 	{
-		return;
-	}
-
-	self->movetarget = G_PickTarget(self->target);
-
-	if (!self->movetarget)
-	{
-		return;
+		self->movetarget = G_PickTarget(self->target);
 	}
 
 	level.intermissiontime = level.time;
@@ -2097,10 +2116,38 @@ use_target_camera(edict_t *self, edict_t *other, edict_t *activator)
 	self->nextthink = level.time + self->wait;
 	self->moveinfo.move_speed = self->speed;
 
-	VectorSubtract(self->movetarget->s.origin, self->s.origin,  diff);
+	if (self->movetarget)
+	{
+		VectorSubtract(self->movetarget->s.origin, self->s.origin, diff);
+		self->moveinfo.remaining_distance = VectorNormalize(diff);
+		self->moveinfo.distance = self->moveinfo.remaining_distance;
+	}
+}
 
-	self->moveinfo.remaining_distance = VectorNormalize(diff);
-	self->moveinfo.distance = self->moveinfo.remaining_distance;
+qboolean
+G_SkipCamera(void)
+{
+	edict_t *camera;
+
+	for (camera = g_edicts + 1;
+		camera < g_edicts + globals.num_edicts;
+		camera++)
+	{
+		if (!camera->inuse ||
+			!camera->classname ||
+			strcmp(camera->classname, "target_camera") ||
+			!(camera->hackflags & CAMERA_HACK_SKIPPABLE) ||
+			camera->think != update_target_camera_think)
+		{
+			continue;
+		}
+
+		camera->movetarget = NULL;
+		camera->nextthink = level.time + FRAMETIME;
+		return true;
+	}
+
+	return false;
 }
 
 void
