@@ -340,6 +340,12 @@ CL_AddPacketEntities(const frame_t *frame)
 			ent.flags = renderfx;
 		}
 
+		if ((s1->rr_alpha > 0.0f) && (s1->rr_alpha < 1.0f))
+		{
+			ent.flags |= RF_TRANSLUCENT;
+			ent.alpha = s1->rr_alpha;
+		}
+
 		/* calculate angles */
 		if (effects & EF_ROTATE)
 		{

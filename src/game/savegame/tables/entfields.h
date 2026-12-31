@@ -75,6 +75,7 @@
 {"angles", FOFS(s.angles), F_VECTOR},
 {"angle", FOFS(s.angles), F_ANGLEHACK},
 {"frame", FOFS(s.frame), F_INT},
+{"alpha", FOFS(rrs.alpha), F_FLOAT},
 {"origin", FOFS(s.origin), F_VECTOR},
 {"skinnum", FOFS(s.skinnum), F_INT},
 {"fog_color", FOFS(fog.color), F_VECTOR},

@@ -661,6 +661,7 @@ G_InitEdict(edict_t *e)
 	e->gravityVector[2] = -1.0;
 
 	VectorSet(e->rrs.scale, 1.0, 1.0, 1.0);
+	e->rrs.alpha = 1.0f;
 }
 
 /*
