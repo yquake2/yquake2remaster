@@ -108,8 +108,9 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 ### Goals, fully finished goals could be checked in [here](CHANGELOG):
 
-* [ ] ReRelease maps: shows shadow in the middle of model,
-* [ ] ReRelease maps: support non default monsters in `monster_medic` by `reinforcements`,
+* [ ] ReRelease: Healthbar is not showed `target_healthbar`,
+* [ ] ReRelease: shows shadow in the middle of model,
+* [ ] ReRelease: support non default monsters in `monster_medic` by `reinforcements`,
 * [ ] ReRelease: incorrect dead animation for Arachnid,
 * [ ] ReRelease: broken fire effect for Guardian.
 * [ ] ReRelease: water in basicsjam1_ziutek,
@@ -120,10 +121,8 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 * [ ] ReRelease: console `~` incorrectly show multibyte characters,
 * [ ] ReRelease: basicsjam1_detrohogga: fix droptofloor startsolid,
 * [ ] ReRelease: Add support of `func_eye`,
-* [x] ReRelease: Add support of `info_landmark`,
 * [ ] ReRelease: Add support of `info_nav_lock`,
 * [ ] ReRelease: Add support of `info_world_text`,
-* [x] ReRelease: Add support of `target_healthbar`,
 * [ ] ReRelease: Add support of `target_poi`,
 * [ ] soft: fix crash with md5 models in player model select and ASAN=1,
 * [ ] soft: q64/outpost scale textures unsupported,
@@ -186,6 +185,8 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 
 ### Next release:
 
+* [x] ReRelease: Add support of `info_landmark`,
+* [x] ReRelease: Add initial support of `target_healthbar`,
 * [x] ReRelease: incorrect fire with non Rogue assets `weapon_plasmabeam`,
 * [x] ReRelease: Add support of `trigger_coop_relay`,
 * [x] ReRelease: Add support of `trigger_health_relay`,
