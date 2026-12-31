@@ -1815,7 +1815,7 @@ SP_GetSpawnPoint(void)
 	return spot;
 }
 
-static void
+static qboolean
 TryLandmarkSpawn(const edict_t* ent, vec3_t origin, vec3_t angles)
 {
 	static const vec3_t mins = PLAYER_MINS;
@@ -1823,19 +1823,65 @@ TryLandmarkSpawn(const edict_t* ent, vec3_t origin, vec3_t angles)
 
 	if (ent->client->landmark_name && ent->client->landmark_name[0])
 	{
-		const edict_t* landmark = G_PickTarget(ent->client->landmark_name);
+		const edict_t *landmark;
+
+		landmark = G_PickTarget(ent->client->landmark_name);
 
 		if (landmark)
 		{
-			gi.dprintf("%s: TODO %s landmark at %s, going back?\n",
-					__func__,
-					ent->client->landmark_name,
-					vtos(landmark->s.origin));
+			static const int angle_order[3] = {PITCH, ROLL, YAW};
+			static const vec3_t landmark_axes[3] = {
+				{1.0f, 0.0f, 0.0f},
+				{0.0f, 1.0f, 0.0f},
+				{0.0f, 0.0f, 1.0f}
+			};
+			vec3_t old_origin;
+			int i;
+
+			VectorCopy(origin, old_origin);
+			VectorCopy(ent->client->landmark_rel_pos, origin);
+
+			for (i = 0; i < 3; i++)
+			{
+				vec3_t rotated;
+				int axis = angle_order[i];
+
+				RotatePointAroundVector(rotated, landmark_axes[axis], origin,
+					landmark->s.angles[axis]);
+				VectorCopy(rotated, origin);
+			}
+
+			VectorAdd(origin, landmark->s.origin, origin);
+			VectorAdd(ent->client->oldviewangles, landmark->s.angles, angles);
+
+			for (i = 0; i < 3; i++)
+			{
+				vec3_t rotated;
+				int axis = angle_order[i];
+
+				RotatePointAroundVector(rotated, landmark_axes[axis],
+					ent->client->oldvelocity, landmark->s.angles[axis]);
+				VectorCopy(rotated, ent->client->oldvelocity);
+			}
+
+			FixEntityPosition(mins, maxs, ent, origin, MASK_PLAYERSOLID);
+
+			if (gi.trace(origin, mins, maxs, origin, ent, MASK_PLAYERSOLID).allsolid)
+			{
+				VectorCopy(old_origin, origin);
+				ent->client->landmark_name = NULL;
+				return false;
+			}
+
+			return true;
 		}
+
+		ent->client->landmark_name = NULL;
 	}
 
 	/* originaly was origin[2] += 9 */
 	FixEntityPosition(mins, maxs, NULL, origin, MASK_PLAYERSOLID);
+	return false;
 }
 
 /*
@@ -2452,6 +2498,8 @@ PutClientInServer(edict_t *ent)
 	static const vec3_t maxs = PLAYER_MAXS;
 	int index;
 	vec3_t spawn_origin, spawn_angles;
+	vec3_t landmark_velocity;
+	qboolean landmark_spawn;
 	gclient_t *client;
 	int i, chasetoggle;
 	client_persistant_t saved;
@@ -2473,6 +2521,10 @@ PutClientInServer(edict_t *ent)
 	{
 		SelectSpawnPoint(ent, spawn_origin, spawn_angles);
 	}
+
+	landmark_spawn = (ent->client->landmark_name &&
+		ent->client->landmark_name[0]);
+	VectorCopy(ent->client->oldvelocity, landmark_velocity);
 
 	index = ent - g_edicts - 1;
 	client = ent->client;
@@ -2564,7 +2616,14 @@ PutClientInServer(edict_t *ent)
 
 	VectorCopy(mins, ent->mins);
 	VectorCopy(maxs, ent->maxs);
-	VectorClear(ent->velocity);
+	if (landmark_spawn)
+	{
+		VectorCopy(landmark_velocity, ent->velocity);
+	}
+	else
+	{
+		VectorClear(ent->velocity);
+	}
 
 	/* clear playerstate values */
 	memset(&ent->client->ps, 0, sizeof(client->ps));

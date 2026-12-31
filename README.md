@@ -120,7 +120,7 @@ For complete technical specifications and compatibility tables, see [.agents/doc
 * [ ] ReRelease: console `~` incorrectly show multibyte characters,
 * [ ] ReRelease: basicsjam1_detrohogga: fix droptofloor startsolid,
 * [ ] ReRelease: Add support of `func_eye`,
-* [ ] ReRelease: Add support of `info_landmark`,
+* [x] ReRelease: Add support of `info_landmark`,
 * [ ] ReRelease: Add support of `info_nav_lock`,
 * [ ] ReRelease: Add support of `info_world_text`,
 * [x] ReRelease: Add support of `target_healthbar`,

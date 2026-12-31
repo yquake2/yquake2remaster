@@ -599,17 +599,44 @@ use_target_changelevel(edict_t *self, edict_t *other, edict_t *activator)
 	/* if map has a landmark, store position instead of using spawn next map */
 	if (activator && activator->client && !deathmatch->value)
 	{
+		vec3_t landmark_axes[3] = {
+			{1.0f, 0.0f, 0.0f},
+			{0.0f, 1.0f, 0.0f},
+			{0.0f, 0.0f, 1.0f}
+		};
+
 		activator->client->landmark_name = NULL;
+		VectorClear(activator->client->landmark_rel_pos);
 		self->target_ent = NULL;
 
-		if (self->target && self->target[0])
+		if (self->target && self->target[0] &&
+			(self->target_ent = G_PickTarget(self->target)) != NULL)
 		{
-			self->target_ent = G_PickTarget(self->target);
+			const int angle_order[3] = {PITCH, ROLL, YAW};
+			int i;
 
-			if (self->target_ent && activator && activator->client)
+			activator->client->landmark_name =
+				G_CopyString(self->target_ent->targetname, TAG_GAME);
+			VectorSubtract(activator->s.origin, self->target_ent->s.origin,
+				activator->client->landmark_rel_pos);
+
+			for (i = 0; i < 3; i++)
 			{
-				activator->client->landmark_name = G_CopyString(self->target_ent->targetname, TAG_GAME);
+				int axis = angle_order[i];
+				vec3_t rotated;
+				float angle = -self->target_ent->s.angles[axis];
+
+				RotatePointAroundVector(rotated, landmark_axes[axis],
+					activator->client->landmark_rel_pos, angle);
+				VectorCopy(rotated, activator->client->landmark_rel_pos);
+
+				RotatePointAroundVector(rotated, landmark_axes[axis],
+					activator->client->oldvelocity, angle);
+				VectorCopy(rotated, activator->client->oldvelocity);
 			}
+
+			VectorSubtract(activator->client->ps.viewangles,
+				self->target_ent->s.angles, activator->client->oldviewangles);
 		}
 	}
 

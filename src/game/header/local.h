@@ -1623,6 +1623,7 @@ struct gclient_s
 
 	/* ReRelease landmark */
 	const char* landmark_name;
+	vec3_t landmark_rel_pos;
 };
 
 typedef struct {
