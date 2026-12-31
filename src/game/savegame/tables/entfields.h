@@ -155,3 +155,4 @@
 {"unduck", FOFS(monsterinfo.unduck), F_FUNCTION, FFL_NOSPAWN},
 {"sidestep", FOFS(monsterinfo.sidestep), F_FUNCTION, FFL_NOSPAWN},
 {"dead_frame", FOFS(monsterinfo.dead_frame), F_INT},
+{"monster_slots", FOFS(monsterinfo.monster_slots), F_INT},

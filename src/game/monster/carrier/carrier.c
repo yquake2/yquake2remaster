@@ -1552,6 +1552,11 @@ SP_monster_carrier(edict_t *self)
 
 	self->monsterinfo.attack_finished = 0;
 
+	if (self->monsterinfo.monster_slots > 0)
+	{
+		return;
+	}
+
 	switch ((int)skill->value)
 	{
 		case 0:
