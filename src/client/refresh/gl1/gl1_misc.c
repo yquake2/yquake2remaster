@@ -239,6 +239,5 @@ R_SetDefaultState(void)
 	if (r_msaa_samples->value)
 	{
 		glEnable(GL_MULTISAMPLE);
-		glHint(GL_MULTISAMPLE_FILTER_HINT_NV, GL_NICEST);
 	}
 }
