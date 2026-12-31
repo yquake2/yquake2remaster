@@ -2276,16 +2276,36 @@ target_light_think(edict_t *self)
 	float current_lerp, lerp, backlerp;
 	const char *style;
 	char style_value;
+	size_t style_length;
 
 	if (self->spawnflags & SPAWNFLAG_TARGET_LIGHT_FLICKER)
 	{
 		target_light_flicker_think(self);
 	}
 
-	style = gi.GetConfigString(CS_LIGHTS + self->style);
+	style = NULL;
+	if (self->style >= 0 && self->style < MAX_LIGHTSTYLES)
+	{
+		style = gi.GetConfigString(CS_LIGHTS + self->style);
+	}
 	self->delay += self->speed;
 
-	index = ((int) self->delay) % strlen(style);
+	if (!style || !*style)
+	{
+		if (!self->timestamp)
+		{
+			gi.dprintf("target_light at (%.0f %.0f %.0f): light style %d is unavailable\n",
+				self->s.origin[0], self->s.origin[1], self->s.origin[2],
+				self->style);
+			self->timestamp = 1;
+		}
+		self->nextthink = level.time + FRAMETIME;
+		return;
+	}
+
+	self->timestamp = 0;
+	style_length = strlen(style);
+	index = ((int) self->delay) % style_length;
 	style_value = style[index];
 	current_lerp = (float) (style_value - 'a') / (float) ('z' - 'a');
 
@@ -2295,7 +2315,7 @@ target_light_think(edict_t *self)
 		char next_style_value;
 		int next_index;
 
-		next_index = (index + 1) % strlen(style);
+		next_index = (index + 1) % style_length;
 		next_style_value = style[next_index];
 
 		next_lerp = (float) (next_style_value - 'a') / (float) ('z' - 'a');
@@ -2325,7 +2345,8 @@ target_light_think(edict_t *self)
 	g = (target_g * lerp) + (my_g * backlerp);
 	r = (target_r * lerp) + (my_r * backlerp);
 
-	self->s.skinnum = (b << 8) | (g << 16) | (r << 24);
+	self->s.skinnum = (int)(((unsigned int)b << 8) |
+		((unsigned int)g << 16) | ((unsigned int)r << 24));
 
 	self->nextthink = level.time + FRAMETIME;
 }

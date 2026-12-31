@@ -804,7 +804,14 @@ ED_ParseColorField(const char *value)
 
 		for (i = 0; i < 4; i++)
 		{
-			v[i] = (float)strtod(COM_Parse(&tmp), (char **)NULL);
+			const char *component = COM_Parse(&tmp);
+
+			if (!*component)
+			{
+				break;
+			}
+
+			v[i] = (float)strtod(component, (char **)NULL);
 
 			if (v[i] > 1.0f)
 			{
@@ -827,10 +834,10 @@ ED_ParseColorField(const char *value)
 			}
 		}
 
-		return ((byte)v[3]) |
-				(((byte)v[2]) << 8) |
-				(((byte)v[1]) << 16) |
-				(((byte)v[0]) << 24);
+		return (unsigned)(byte)v[3] |
+				((unsigned)(byte)v[2] << 8) |
+				((unsigned)(byte)v[1] << 16) |
+				((unsigned)(byte)v[0] << 24);
 	}
 
 	/* integral */
@@ -927,6 +934,10 @@ ED_ParseField(const char *key, const char *value, edict_t *ent)
 			break;
 		case F_RGBA:
 			*(unsigned *)b = ED_ParseColorField(value);
+			if (!strcmp(f->name, "rgba"))
+			{
+				ent->s.skinnum = (int)*(unsigned *)b;
+			}
 			break;
 		case F_SCALE:
 			ED_ParseScaleField(b, value, f->name, ent);
@@ -1929,6 +1940,14 @@ SP_worldspawn(edict_t *ent)
 
 	/* 11 SLOW PULSE NOT FADE TO BLACK */
 	gi.configstring(CS_LIGHTS + 11, "abcdefghijklmnopqrrqponmlkjihgfedcba");
+
+	if (level.is_n64)
+	{
+		/* Quake II rerelease N64 lightstyles 2-4. */
+		gi.configstring(CS_LIGHTS + 12, "zzazazzzzazzazazaaazazzza");
+		gi.configstring(CS_LIGHTS + 13, "abcdefghijklmnopqrstuvwxyz");
+		gi.configstring(CS_LIGHTS + 14, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
+	}
 
 	/* styles 32-62 are assigned by the light program for switchable lights */
 
