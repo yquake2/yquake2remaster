@@ -497,6 +497,37 @@ DynamicSpawnSearch(const char *name)
 	return -1;
 }
 
+qboolean
+DynamicSpawnGetBounds(const char *classname, vec3_t mins, vec3_t maxs)
+{
+	int index, i;
+
+	if (!classname || !dynamicentities || !ndynamicentities)
+	{
+		return false;
+	}
+
+	index = DynamicSpawnSearch(classname);
+	if (index < 0)
+	{
+		return false;
+	}
+
+	for (i = 0; i < 3; i++)
+	{
+		if (!isfinite(dynamicentities[index].mins[i]) ||
+			!isfinite(dynamicentities[index].maxs[i]) ||
+			dynamicentities[index].mins[i] >= dynamicentities[index].maxs[i])
+		{
+			return false;
+		}
+	}
+
+	VectorCopy(dynamicentities[index].mins, mins);
+	VectorCopy(dynamicentities[index].maxs, maxs);
+	return true;
+}
+
 static qboolean
 Spawn_CheckCoop_MapHacks(edict_t *ent)
 {

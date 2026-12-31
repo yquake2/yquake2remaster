@@ -28,6 +28,10 @@
 #include "../../header/local.h"
 #include "medic.h"
 
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
+
 #define MEDIC_MIN_DISTANCE 32
 #define MEDIC_MAX_HEAL_DISTANCE 400
 #define MEDIC_TRY_TIME 10.0
@@ -96,6 +100,121 @@ static const vec3_t reinforcement_position[] = {
 	{0, 80, 0},
 	{0, -80, 0}
 };
+
+typedef struct
+{
+	char classname[MAX_QPATH];
+	int strength;
+	vec3_t mins, maxs;
+} medic_reinforcement_t;
+
+static qboolean
+medic_next_reinforcement(const char **cursor, medic_reinforcement_t *entry,
+		qboolean report_errors)
+{
+	while (*cursor && **cursor)
+	{
+		const char *start, *end, *name_end;
+		char *number_end;
+		size_t length;
+		long strength;
+		qboolean has_number;
+
+		start = *cursor;
+		end = strchr(start, ';');
+		if (end)
+		{
+			*cursor = end + 1;
+		}
+		else
+		{
+			end = start + strlen(start);
+			*cursor = NULL;
+		}
+
+		while (start < end && isspace((unsigned char)*start))
+		{
+			start++;
+		}
+		name_end = start;
+		while (name_end < end && !isspace((unsigned char)*name_end))
+		{
+			name_end++;
+		}
+		length = name_end - start;
+		errno = 0;
+		strength = strtol(name_end, &number_end, 10);
+		has_number = number_end != name_end;
+		while (number_end < end && isspace((unsigned char)*number_end))
+		{
+			number_end++;
+		}
+
+		if (!length || length >= sizeof(entry->classname) || !has_number ||
+			errno == ERANGE || strength < 0 || strength > INT_MAX ||
+			number_end != end)
+		{
+			if (report_errors)
+			{
+				gi.dprintf("Invalid medic reinforcement: '%.*s'\n", (int)(end - start), start);
+			}
+			continue;
+		}
+
+		memcpy(entry->classname, start, length);
+		entry->classname[length] = '\0';
+		entry->strength = (int)strength;
+		if (!DynamicSpawnGetBounds(entry->classname, entry->mins, entry->maxs))
+		{
+			if (report_errors)
+			{
+				gi.dprintf("No valid dynamic bounds for medic reinforcement '%s'\n",
+					entry->classname);
+			}
+			continue;
+		}
+
+		return true;
+	}
+
+	return false;
+}
+
+static qboolean
+medic_get_reinforcement(const edict_t *self, int strength,
+		medic_reinforcement_t *result)
+{
+	if (self->reinforcements && self->reinforcements[0])
+	{
+		const char *cursor = self->reinforcements;
+		medic_reinforcement_t entry;
+		long long best = LLONG_MAX;
+		qboolean found = false;
+
+		while (medic_next_reinforcement(&cursor, &entry, false))
+		{
+			long long distance = (long long)entry.strength - strength;
+
+			if (distance < 0)
+			{
+				distance = -distance;
+			}
+			if (distance < best)
+			{
+				*result = entry;
+				best = distance;
+				found = true;
+			}
+		}
+		return found;
+	}
+
+	Q_strlcpy(result->classname, reinforcements[strength], sizeof(result->classname));
+	result->strength = strength;
+	VectorCopy(reinforcement_mins[strength], result->mins);
+	VectorCopy(reinforcement_maxs[strength], result->maxs);
+	return true;
+}
 
 static void
 cleanupHeal(edict_t *self, qboolean change_frame)
@@ -1421,19 +1540,30 @@ medic_determine_spawn(edict_t *self)
 		num_summoned = 1;
 	}
 
+	if (self->reinforcements && self->reinforcements[0])
+	{
+		num_summoned = Q_min(num_summoned, self->monsterinfo.monster_slots);
+	}
+
 	for (count = 0; count < num_summoned; count++)
 	{
+		medic_reinforcement_t reinforcement;
+
 		inc = count + (count % 2); /* 0, 2, 2, 4, 4 */
+		if (!medic_get_reinforcement(self, summonStr - inc, &reinforcement))
+		{
+			continue;
+		}
 		VectorCopy(reinforcement_position[count], offset);
 
 		M_ProjectFlashSource(self, offset, f, r, startpoint);
 		startpoint[2] += 10;
 
-		if (FindSpawnPoint(startpoint, reinforcement_mins[summonStr - inc],
-					reinforcement_maxs[summonStr - inc], spawnpoint, 32))
+		if (FindSpawnPoint(startpoint, reinforcement.mins,
+					reinforcement.maxs, spawnpoint, 32))
 		{
-			if (CheckGroundSpawnPoint(spawnpoint, reinforcement_mins[summonStr - inc],
-						reinforcement_maxs[summonStr - inc], 256, -1))
+			if (CheckGroundSpawnPoint(spawnpoint, reinforcement.mins,
+						reinforcement.maxs, 256, -1))
 			{
 				num_success++;
 				/* we found a spot, we're done here */
@@ -1446,7 +1576,13 @@ medic_determine_spawn(edict_t *self)
 	{
 		for (count = 0; count < num_summoned; count++)
 		{
+			medic_reinforcement_t reinforcement;
+
 			inc = count + (count % 2); /* 0, 2, 2, 4, 4 */
+			if (!medic_get_reinforcement(self, summonStr - inc, &reinforcement))
+			{
+				continue;
+			}
 			VectorCopy(reinforcement_position[count], offset);
 
 			/* check behind */
@@ -1456,11 +1592,11 @@ medic_determine_spawn(edict_t *self)
 			/* a little off the ground */
 			startpoint[2] += 10;
 
-			if (FindSpawnPoint(startpoint, reinforcement_mins[summonStr - inc],
-						reinforcement_maxs[summonStr - inc], spawnpoint, 32))
+			if (FindSpawnPoint(startpoint, reinforcement.mins,
+						reinforcement.maxs, spawnpoint, 32))
 			{
-				if (CheckGroundSpawnPoint(spawnpoint, reinforcement_mins[summonStr - inc],
-							reinforcement_maxs[summonStr - inc], 256, -1))
+				if (CheckGroundSpawnPoint(spawnpoint, reinforcement.mins,
+							reinforcement.maxs, 256, -1))
 				{
 					num_success++;
 					/* we found a spot, we're done here */
@@ -1531,26 +1667,39 @@ medic_spawngrows(edict_t *self)
 		num_summoned = 1;
 	}
 
+	if (self->reinforcements && self->reinforcements[0])
+	{
+		num_summoned = Q_min(num_summoned, self->monsterinfo.monster_slots);
+	}
+
 	for (count = 0; count < num_summoned; count++)
 	{
+		medic_reinforcement_t reinforcement;
 		int inc;
 
 		inc = count + (count % 2); /* 0, 2, 2, 4, 4 */
+		if (!medic_get_reinforcement(self, summonStr - inc, &reinforcement))
+		{
+			continue;
+		}
 		VectorCopy(reinforcement_position[count], offset);
 
 		M_ProjectFlashSource(self, offset, f, r, startpoint);
 		/* a little off the ground */
 		startpoint[2] += 10;
 
-		if (FindSpawnPoint(startpoint, reinforcement_mins[summonStr - inc],
-					reinforcement_maxs[summonStr - inc], spawnpoint, 32))
+		if (FindSpawnPoint(startpoint, reinforcement.mins,
+					reinforcement.maxs, spawnpoint, 32))
 		{
-			if (CheckGroundSpawnPoint(spawnpoint, reinforcement_mins[summonStr - inc],
-						reinforcement_maxs[summonStr - inc], 256, -1))
+			if (CheckGroundSpawnPoint(spawnpoint, reinforcement.mins,
+						reinforcement.maxs, 256, -1))
 			{
 				num_success++;
 
-				if ((summonStr - inc) > 3)
+				if ((self->reinforcements && self->reinforcements[0]) ?
+					(reinforcement.maxs[0] - reinforcement.mins[0] > 32 ||
+					 reinforcement.maxs[1] - reinforcement.mins[1] > 32) :
+					(summonStr - inc) > 3)
 				{
 					SpawnGrow_Spawn(spawnpoint, 1);         /* big monster */
 				}
@@ -1600,53 +1749,27 @@ medic_finish_spawn(edict_t *self)
 		num_summoned = 1;
 	}
 
+	if (self->reinforcements && self->reinforcements[0])
+	{
+		num_summoned = Q_min(num_summoned, self->monsterinfo.monster_slots);
+	}
+
 	for (count = 0; count < num_summoned; count++)
 	{
 		edict_t *ent;
+		medic_reinforcement_t reinforcement;
 		int inc;
 
 		inc = count + (count % 2); /* 0, 2, 2, 4, 4 */
 
-		if (self->reinforcements && self->reinforcements[0])
+		if (self->reinforcements && self->reinforcements[0] &&
+			self->monsterinfo.monster_slots <= 0)
 		{
-			/* could be: monster_soldier_lasergun 1;monster_soldier_hypergun 2 */
-			char *reinforcements_str, *curr;
-			int ent_count;
-
-			ent_count = 0;
-			reinforcements_str = curr = strdup(self->reinforcements);
-			while (curr)
-			{
-				qboolean found = false;
-				const char *token;
-
-				/* name */
-				token = COM_Parse(&curr);
-				if (!strcmp(token, reinforcements[summonStr - inc]))
-				{
-					found = true;
-				}
-
-				/* count skip*/
-				token = COM_Parse(&curr);
-				if (found)
-				{
-					ent_count = (int)strtol(token, (char **)NULL, 10);
-					break;
-				}
-
-				/* end */
-				if (strcmp(COM_Parse(&curr), ";"))
-				{
-					break;
-				}
-			}
-
-			free(reinforcements_str);
-			if (ent_count > num_summoned)
-			{
-				continue;
-			}
+			break;
+		}
+		if (!medic_get_reinforcement(self, summonStr - inc, &reinforcement))
+		{
+			continue;
 		}
 
 		VectorCopy(reinforcement_position[count], offset);
@@ -1658,16 +1781,14 @@ medic_finish_spawn(edict_t *self)
 
 		ent = NULL;
 
-		if (FindSpawnPoint(startpoint, reinforcement_mins[summonStr - inc],
-					reinforcement_maxs[summonStr - inc], spawnpoint, 32))
+		if (FindSpawnPoint(startpoint, reinforcement.mins,
+					reinforcement.maxs, spawnpoint, 32))
 		{
-			if (CheckSpawnPoint(spawnpoint, reinforcement_mins[summonStr - inc],
-						reinforcement_maxs[summonStr - inc]))
+			if (CheckSpawnPoint(spawnpoint, reinforcement.mins, reinforcement.maxs))
 			{
 				ent = CreateGroundMonster(spawnpoint, self->s.angles,
-						reinforcement_mins[summonStr - inc],
-						reinforcement_maxs[summonStr - inc],
-						reinforcements[summonStr - inc], 256);
+						reinforcement.mins, reinforcement.maxs,
+						reinforcement.classname, 256);
 			}
 		}
 
@@ -1676,10 +1797,28 @@ medic_finish_spawn(edict_t *self)
 			continue;
 		}
 
+		if (!ent->inuse || !(ent->svflags & SVF_MONSTER) || !ent->monsterinfo.stand)
+		{
+			gi.dprintf("Medic reinforcement '%s' did not spawn a monster\n",
+				reinforcement.classname);
+			if (ent->inuse)
+			{
+				G_FreeEdict(ent);
+			}
+			continue;
+		}
+
 		if (ent->think)
 		{
 			ent->nextthink = level.time;
 			ent->think(ent);
+		}
+
+		if (!ent->inuse)
+		{
+			gi.dprintf("Medic reinforcement '%s' was removed during initialization\n",
+				reinforcement.classname);
+			continue;
 		}
 
 		ent->monsterinfo.aiflags |= AI_IGNORE_SHOTS | AI_DO_NOT_COUNT |
@@ -1892,9 +2031,18 @@ medic_checkattack(edict_t *self)
 }
 
 static void
-MedicCommanderCache(void)
+MedicCommanderCache(edict_t *self)
 {
+	static qboolean caching;
+	const char *cursor;
+	medic_reinforcement_t entry;
 	int i;
+
+	if (caching)
+	{
+		return;
+	}
+	caching = true;
 
 	/* better way to do this?  this is quick and dirty */
 	for (i = 0; i < 7; i++)
@@ -1913,8 +2061,28 @@ MedicCommanderCache(void)
 		G_FreeEdict(newEnt);
 	}
 
+	cursor = self->reinforcements;
+	while (cursor && medic_next_reinforcement(&cursor, &entry, true))
+	{
+		edict_t *newEnt = G_Spawn();
+
+		newEnt->classname = ED_NewString(entry.classname, true, TAG_LEVEL);
+		newEnt->monsterinfo.aiflags |= AI_DO_NOT_COUNT;
+		ED_CallSpawn(newEnt);
+		if (newEnt->inuse)
+		{
+			if (!(newEnt->svflags & SVF_MONSTER) || !newEnt->monsterinfo.stand)
+			{
+				gi.dprintf("Medic reinforcement '%s' did not spawn a monster\n",
+					entry.classname);
+			}
+			G_FreeEdict(newEnt);
+		}
+	}
+
 	gi.modelindex("models/items/spawngro/tris.md2");
 	gi.modelindex("models/items/spawngro2/tris.md2");
+	caching = false;
 }
 
 void
@@ -2001,6 +2169,10 @@ medic_blocked(edict_t *self, float dist)
 
 /*
  * QUAKED monster_medic_commander (1 .5 0) (-16 -16 -24) (16 16 32) Ambush Trigger_Spawn Sight
+ * "reinforcements" is a semicolon-separated list of monster classnames and
+ * nonnegative strengths, e.g. "monster_soldier 1;monster_gunner 4".
+ * The nearest strength is selected, with the first entry winning ties.
+ * Each spawned monster uses one commander slot.
  *
  * QUAKED monster_medic (1 .5 0) (-16 -16 -24) (16 16 32) Ambush Trigger_Spawn Sight
  */
@@ -2035,7 +2207,7 @@ SP_monster_medic(edict_t *self)
 		self->gib_health = -130;
 		self->mass = 600;
 		self->yaw_speed = 40;
-		MedicCommanderCache();
+		MedicCommanderCache(self);
 	}
 	else
 	{
