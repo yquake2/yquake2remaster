@@ -957,6 +957,8 @@ ED_ParseEdict(char *data, edict_t *ent)
 	init = false;
 	memset(&st, 0, sizeof(st));
 	st.skyautorotate = 1;
+	st.power_armor_type = -1;
+	st.power_armor_power = -1;
 
 	ent_begin = data;
 

@@ -41,6 +41,8 @@
 {"shadowlightstyle", STOFS(sl_lightstyle), F_INT},
 {"shadowlightconeangle", STOFS(sl_coneangle), F_FLOAT},
 {"shadowlightstyletarget", STOFS(sl_lightstyletarget), F_LRAWSTRING},
+{"power_armor_type", STOFS(power_armor_type), F_INT},
+{"power_armor_power", STOFS(power_armor_power), F_INT},
 {"renderfx", STOFS(renderfx), F_INT},
 {"_color", STOFS(rgba), F_RGBA},
 {"rgba", STOFS(rgba), F_RGBA},

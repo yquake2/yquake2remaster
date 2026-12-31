@@ -163,3 +163,7 @@
 {"sidestep", FOFS(monsterinfo.sidestep), F_FUNCTION, FFL_NOSPAWN},
 {"dead_frame", FOFS(monsterinfo.dead_frame), F_INT},
 {"monster_slots", FOFS(monsterinfo.monster_slots), F_INT},
+{"power_armor_type", FOFS(monsterinfo.power_armor_type), F_INT, FFL_NOSPAWN},
+{"power_armor_power", FOFS(monsterinfo.power_armor_power), F_INT, FFL_NOSPAWN},
+{"power_armor_initial_type", FOFS(monsterinfo.power_armor_initial_type), F_INT, FFL_NOSPAWN},
+{"power_armor_initial_power", FOFS(monsterinfo.power_armor_initial_power), F_INT, FFL_NOSPAWN},

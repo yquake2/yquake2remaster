@@ -511,6 +511,9 @@ typedef struct
 	char *sl_lightstyletarget; /* target used to bind a lightstyle */
 	qboolean sl_angles_set;
 
+	int power_armor_type;
+	int power_armor_power;
+
 	/* Addional fields for models */
 	vec3_t scale;
 	float health_multiplier;
@@ -604,6 +607,8 @@ typedef struct
 
 	int power_armor_type;
 	int power_armor_power;
+	int power_armor_initial_type;
+	int power_armor_initial_power;
 
 	qboolean (*blocked)(edict_t *self, float dist);
 	float last_hint_time;           /* last time the monster checked for hintpaths. */

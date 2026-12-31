@@ -2013,6 +2013,39 @@ monster_start(edict_t *self)
 		return false;
 	}
 
+	if (self->monsterinfo.aiflags & AI_RESURRECTING)
+	{
+		self->monsterinfo.power_armor_type =
+			self->monsterinfo.power_armor_initial_type;
+		self->monsterinfo.power_armor_power =
+			self->monsterinfo.power_armor_initial_power;
+	}
+	else
+	{
+		if (st.power_armor_type >= 0)
+		{
+			self->monsterinfo.power_armor_type = st.power_armor_type;
+		}
+
+		if (st.power_armor_power >= 0)
+		{
+			self->monsterinfo.power_armor_power = st.power_armor_power;
+		}
+
+		if (self->monsterinfo.power_armor_type < POWER_ARMOR_NONE ||
+			self->monsterinfo.power_armor_type > POWER_ARMOR_SHIELD)
+		{
+			self->monsterinfo.power_armor_type = POWER_ARMOR_NONE;
+		}
+
+		self->monsterinfo.power_armor_power =
+			Q_max(0, self->monsterinfo.power_armor_power);
+		self->monsterinfo.power_armor_initial_type =
+			self->monsterinfo.power_armor_type;
+		self->monsterinfo.power_armor_initial_power =
+			self->monsterinfo.power_armor_power;
+	}
+
 	if ((self->spawnflags & SPAWNFLAG_MONSTER_FUBAR) && !(self->monsterinfo.aiflags & AI_GOOD_GUY))
 	{
 		self->spawnflags &= ~SPAWNFLAG_MONSTER_FUBAR;
