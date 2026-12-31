@@ -449,7 +449,8 @@ DrawInlineBModel(const entity_t *currententity, model_t *currentmodel, gl4drawCm
 		dot = DotProduct(modelorg, pplane->normal) - pplane->dist;
 
 		/* draw the polygon */
-		if (((psurf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
+		if (currentmodel->q3_surface_visibility ||
+			((psurf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
 			(!(psurf->flags & SURF_PLANEBACK) && (dot > BACKFACE_EPSILON)))
 		{
 			if (psurf->texinfo->flags & SURF_TRANSPARENT)

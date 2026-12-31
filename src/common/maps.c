@@ -47,7 +47,7 @@ Mod_LoadConvertFlags(int flags, const int *convert)
 
 	for (i = 0; i < 32; i++)
 	{
-		if (flags & (1 << i))
+		if ((unsigned int)flags & (1u << i))
 		{
 			sflags |= convert[i];
 		}
@@ -1110,8 +1110,12 @@ Mod_Load2QBSP_IBSP46_PatchCellCount(const dq3surface_t *surface)
 }
 
 static size_t
-Mod_Load2QBSP_IBSP46_SurfaceVertexCount(const dq3surface_t *surface)
+Mod_Load2QBSP_IBSP46_SurfaceVertexCount(const dq3surface_t *surface, qboolean defer_patches)
 {
+	if (defer_patches)
+	{
+		return 0;
+	}
 	return Mod_Load2QBSP_IBSP46_PatchCellCount(surface) *
 		(BSP46_PATCH_STEPS + 1) * (BSP46_PATCH_STEPS + 1);
 }
@@ -1227,13 +1231,17 @@ Mod_Load2QBSP_IBSP46_SolveTexVec(const vec3_t p0, const vec3_t p1,
 }
 
 static size_t
-Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(const dq3surface_t *surface)
+Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(const dq3surface_t *surface, qboolean defer_patches)
 {
 	int type, numindexes, numverts;
 
 	type = LittleLong(surface->type);
 	if (type == 2)
 	{
+		if (defer_patches)
+		{
+			return Mod_Load2QBSP_IBSP46_PatchCellCount(surface);
+		}
 		return Mod_Load2QBSP_IBSP46_PatchCellCount(surface) *
 			BSP46_PATCH_STEPS * BSP46_PATCH_STEPS * 2;
 	}
@@ -1259,7 +1267,7 @@ Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(const dq3surface_t *surface)
 }
 
 static size_t
-Mod_Load2QBSP_IBSP46_TotalVertexes(const byte *inbuf, const lump_t *lumps)
+Mod_Load2QBSP_IBSP46_TotalVertexes(const byte *inbuf, const lump_t *lumps, qboolean defer_patches)
 {
 	const dq3surface_t *surfaces;
 	size_t i, count, vertexes;
@@ -1275,14 +1283,15 @@ Mod_Load2QBSP_IBSP46_TotalVertexes(const byte *inbuf, const lump_t *lumps)
 	vertexes = 0;
 	for (i = 0; i < count; i++)
 	{
-		vertexes += Mod_Load2QBSP_IBSP46_SurfaceVertexCount(&surfaces[i]);
+		vertexes += Mod_Load2QBSP_IBSP46_SurfaceVertexCount(&surfaces[i], defer_patches);
 	}
 
 	return vertexes;
 }
 
 static size_t
-Mod_Load2QBSP_IBSP46_SurfaceFirstFace(const dq3surface_t *surfaces, int surface_index)
+Mod_Load2QBSP_IBSP46_SurfaceFirstFace(const dq3surface_t *surfaces, int surface_index,
+	qboolean defer_patches)
 {
 	size_t firstface;
 	int i;
@@ -1290,14 +1299,14 @@ Mod_Load2QBSP_IBSP46_SurfaceFirstFace(const dq3surface_t *surfaces, int surface_
 	firstface = 0;
 	for (i = 0; i < surface_index; i++)
 	{
-		firstface += Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[i]);
+		firstface += Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[i], defer_patches);
 	}
 
 	return firstface;
 }
 
 static size_t
-Mod_Load2QBSP_IBSP46_TotalFaces(const byte *inbuf, const lump_t *lumps)
+Mod_Load2QBSP_IBSP46_TotalFaces(const byte *inbuf, const lump_t *lumps, qboolean defer_patches)
 {
 	const dq3surface_t *surfaces;
 	size_t i, count, faces;
@@ -1313,14 +1322,14 @@ Mod_Load2QBSP_IBSP46_TotalFaces(const byte *inbuf, const lump_t *lumps)
 	faces = 0;
 	for (i = 0; i < count; i++)
 	{
-		faces += Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[i]);
+		faces += Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[i], defer_patches);
 	}
 
 	return faces;
 }
 
 static size_t
-Mod_Load2QBSP_IBSP46_TotalLeafFaces(const byte *inbuf, const lump_t *lumps)
+Mod_Load2QBSP_IBSP46_TotalLeafFaces(const byte *inbuf, const lump_t *lumps, qboolean defer_patches)
 {
 	const dq3surface_t *surfaces;
 	const dq3leaf_t *leafs;
@@ -1365,7 +1374,7 @@ Mod_Load2QBSP_IBSP46_TotalLeafFaces(const byte *inbuf, const lump_t *lumps)
 				continue;
 			}
 
-			total += Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[surface_index]);
+			total += Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[surface_index], defer_patches);
 		}
 	}
 
@@ -1373,9 +1382,9 @@ Mod_Load2QBSP_IBSP46_TotalLeafFaces(const byte *inbuf, const lump_t *lumps)
 }
 
 static void
-Mod_Load2QBSP_IBSP46_LEAFS(byte *outbuf, dheader_t *outheader,
+Mod_Load2QBSP_IBSP46_LEAFS_Mode(byte *outbuf, dheader_t *outheader,
 	const byte *inbuf, const lump_t *lumps, size_t rule_size,
-	maptype_t maptype, int outlumppos, int inlumppos)
+	maptype_t maptype, int outlumppos, int inlumppos, qboolean defer_patches)
 {
 	int i, count, count_leafbrush, count_brush, count_shader, count_leafsurface;
 	const int *in_leafsurface;
@@ -1457,7 +1466,7 @@ Mod_Load2QBSP_IBSP46_LEAFS(byte *outbuf, dheader_t *outheader,
 				}
 
 				out->firstleafface +=
-					Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&in_surface[face_index]);
+					Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&in_surface[face_index], defer_patches);
 			}
 		}
 
@@ -1473,7 +1482,7 @@ Mod_Load2QBSP_IBSP46_LEAFS(byte *outbuf, dheader_t *outheader,
 			}
 
 			out->numleaffaces +=
-				Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&in_surface[face_index]);
+				Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&in_surface[face_index], defer_patches);
 		}
 
 		out->firstleafbrush = LittleLong(in->firstleafbrush) & 0xFFFFFFFF;
@@ -1528,6 +1537,15 @@ Mod_Load2QBSP_IBSP46_LEAFS(byte *outbuf, dheader_t *outheader,
 		out++;
 		in++;
 	}
+}
+
+static void
+Mod_Load2QBSP_IBSP46_LEAFS(byte *outbuf, dheader_t *outheader,
+	const byte *inbuf, const lump_t *lumps, size_t rule_size,
+	maptype_t maptype, int outlumppos, int inlumppos)
+{
+	Mod_Load2QBSP_IBSP46_LEAFS_Mode(outbuf, outheader, inbuf, lumps, rule_size,
+		maptype, outlumppos, inlumppos, false);
 }
 
 static void
@@ -1769,9 +1787,9 @@ Mod_Load2QBSP_IBSP29_H2MODELS(byte *outbuf, dheader_t *outheader,
 }
 
 static void
-Mod_Load2QBSP_IBSP46_MODELS(byte *outbuf, dheader_t *outheader,
+Mod_Load2QBSP_IBSP46_MODELS_Mode(byte *outbuf, dheader_t *outheader,
 	const byte *inbuf, const lump_t *lumps, size_t rule_size,
-	maptype_t maptype, int outlumppos, int inlumppos)
+	maptype_t maptype, int outlumppos, int inlumppos, qboolean defer_patches)
 {
 	size_t i, count;
 	const dq3surface_t *surfaces;
@@ -1807,13 +1825,22 @@ Mod_Load2QBSP_IBSP46_MODELS(byte *outbuf, dheader_t *outheader,
 		}
 
 		out->headnode = 0;
-		out->firstface = Mod_Load2QBSP_IBSP46_SurfaceFirstFace(surfaces, firstface);
+		out->firstface = Mod_Load2QBSP_IBSP46_SurfaceFirstFace(surfaces, firstface, defer_patches);
 		out->numfaces = Mod_Load2QBSP_IBSP46_SurfaceFirstFace(surfaces,
-			firstface + numfaces) - out->firstface;
+			firstface + numfaces, defer_patches) - out->firstface;
 
 		out++;
 		in++;
 	}
+}
+
+static void
+Mod_Load2QBSP_IBSP46_MODELS(byte *outbuf, dheader_t *outheader,
+	const byte *inbuf, const lump_t *lumps, size_t rule_size,
+	maptype_t maptype, int outlumppos, int inlumppos)
+{
+	Mod_Load2QBSP_IBSP46_MODELS_Mode(outbuf, outheader, inbuf, lumps, rule_size,
+		maptype, outlumppos, inlumppos, false);
 }
 
 static void
@@ -2238,13 +2265,14 @@ Mod_Load2QBSP_IBSP46_ValidateSurfaces(const char *name, const byte *inbuf,
 }
 
 static size_t
-Mod_Load2QBSP_IBSP46_AdditionalSize(const byte *inbuf, const lump_t *lumps)
+Mod_Load2QBSP_IBSP46_AdditionalSize(const byte *inbuf, const lump_t *lumps,
+	qboolean defer_patches)
 {
 	size_t result_size, face_count, leafface_count, vertex_count, surface_count;
 
-	face_count = Mod_Load2QBSP_IBSP46_TotalFaces(inbuf, lumps);
-	leafface_count = Mod_Load2QBSP_IBSP46_TotalLeafFaces(inbuf, lumps);
-	vertex_count = Mod_Load2QBSP_IBSP46_TotalVertexes(inbuf, lumps);
+	face_count = Mod_Load2QBSP_IBSP46_TotalFaces(inbuf, lumps, defer_patches);
+	leafface_count = Mod_Load2QBSP_IBSP46_TotalLeafFaces(inbuf, lumps, defer_patches);
+	vertex_count = Mod_Load2QBSP_IBSP46_TotalVertexes(inbuf, lumps, defer_patches);
 	surface_count = lumps[LUMP_BSP46_SURFACES].filelen / sizeof(dq3surface_t);
 
 	result_size = surface_count * sizeof(xtexinfo_t);
@@ -2254,6 +2282,7 @@ Mod_Load2QBSP_IBSP46_AdditionalSize(const byte *inbuf, const lump_t *lumps)
 	result_size += (face_count * 3 + 1) * sizeof(dqedge_t);
 	result_size += face_count * 3 * sizeof(int);
 	result_size += leafface_count * sizeof(int);
+	result_size += HEADER_LUMPS * 3;
 
 	return result_size;
 }
@@ -2307,14 +2336,14 @@ Mod_Load2QBSP_AREAS_SetLumps(size_t ofs, const lump_t *lumps, lump_t *outlumps)
 
 static size_t
 Mod_Load2QBSP_IBSP46_SetLumps(size_t ofs, const byte *inbuf,
-	const lump_t *lumps, lump_t *outlumps)
+	const lump_t *lumps, lump_t *outlumps, qboolean defer_patches)
 {
 	size_t face_count, leafface_count, vertex_count, surface_count;
 	int i;
 
-	face_count = Mod_Load2QBSP_IBSP46_TotalFaces(inbuf, lumps);
-	leafface_count = Mod_Load2QBSP_IBSP46_TotalLeafFaces(inbuf, lumps);
-	vertex_count = Mod_Load2QBSP_IBSP46_TotalVertexes(inbuf, lumps);
+	face_count = Mod_Load2QBSP_IBSP46_TotalFaces(inbuf, lumps, defer_patches);
+	leafface_count = Mod_Load2QBSP_IBSP46_TotalLeafFaces(inbuf, lumps, defer_patches);
+	vertex_count = Mod_Load2QBSP_IBSP46_TotalVertexes(inbuf, lumps, defer_patches);
 	surface_count = lumps[LUMP_BSP46_SURFACES].filelen / sizeof(dq3surface_t);
 
 	outlumps[LUMP_TEXINFO].filelen += surface_count * sizeof(xtexinfo_t);
@@ -2330,6 +2359,7 @@ Mod_Load2QBSP_IBSP46_SetLumps(size_t ofs, const byte *inbuf,
 	{
 		if (outlumps[i].filelen)
 		{
+			ofs = (ofs + 3) & ~(size_t)3;
 			outlumps[i].fileofs = ofs;
 			ofs += outlumps[i].filelen;
 		}
@@ -2529,7 +2559,7 @@ Mod_Load2QBSP_IBSP46_SurfaceTexinfo(xtexinfo_t *out, const xtexinfo_t *shader,
 
 static void
 Mod_Load2QBSP_IBSP46_Fix(const char *name, maptype_t maptype, const lump_t *lumps,
-	const dheader_t *outheader, const byte *inbuf, byte *outbuf)
+	const dheader_t *outheader, const byte *inbuf, byte *outbuf, qboolean defer_patches)
 {
 	const dq3surface_t *surfaces;
 	const q3drawvert_t *drawverts;
@@ -2607,7 +2637,7 @@ Mod_Load2QBSP_IBSP46_Fix(const char *name, maptype_t maptype, const lump_t *lump
 		int lightofs;
 
 		surface = &surfaces[i];
-		num_tris = Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(surface);
+		num_tris = Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(surface, defer_patches);
 		if (!num_tris)
 		{
 			continue;
@@ -2650,6 +2680,34 @@ Mod_Load2QBSP_IBSP46_Fix(const char *name, maptype_t maptype, const lump_t *lump
 			{
 				for (cell_x = 0; cell_x < (width - 1) / 2; cell_x++)
 				{
+					if (defer_patches)
+					{
+						int verts[3];
+						size_t edge_index = out_face * 3 + 1;
+						size_t surfedge_index = out_face * 3;
+						int j;
+
+						verts[0] = firstvert + cell_y * 2 * width + cell_x * 2;
+						verts[1] = verts[0] + 2 * width;
+						verts[2] = verts[0] + 2;
+						for (j = 0; j < 3; j++)
+						{
+							out_edges[edge_index + j].v[0] = verts[j];
+							out_edges[edge_index + j].v[1] = verts[(j + 1) % 3];
+							out_surfedges[surfedge_index + j] = edge_index + j;
+						}
+						out_faces[out_face].planenum = 0;
+						out_faces[out_face].side = 0;
+						out_faces[out_face].firstedge = surfedge_index;
+						out_faces[out_face].numedges = 3;
+						out_faces[out_face].texinfo = texinfo;
+						memset(out_faces[out_face].styles, 255,
+							sizeof(out_faces[out_face].styles));
+						out_faces[out_face].styles[0] = 0;
+						out_faces[out_face].lightofs = lightofs;
+						out_face++;
+						continue;
+					}
 					base_vertex = out_vertex;
 					for (step_y = 0; step_y <= BSP46_PATCH_STEPS; step_y++)
 					{
@@ -2808,8 +2866,8 @@ Mod_Load2QBSP_IBSP46_Fix(const char *name, maptype_t maptype, const lump_t *lump
 				return;
 			}
 
-			firstface = Mod_Load2QBSP_IBSP46_SurfaceFirstFace(surfaces, surface_index);
-			num_tris = Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[surface_index]);
+			firstface = Mod_Load2QBSP_IBSP46_SurfaceFirstFace(surfaces, surface_index, defer_patches);
+			num_tris = Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[surface_index], defer_patches);
 			for (tri = 0; tri < num_tris; tri++, out_leafface++)
 			{
 				out_leaffaces[out_leafface] = firstface + tri;
@@ -3413,9 +3471,172 @@ Mod_Load2QBSPSizeByRules(const rule_t *rules, size_t numrules, dheader_t *outhea
 	return ofs;
 }
 
+/* Repack the source BSPX directory so its data remains valid after adding
+ * patch control grids. The source data may precede the BSPX directory. */
+static size_t
+Mod_Load2QBSP_IBSP46_PatchBSPX(const char *name, const byte *inbuf,
+	size_t filesize, const lump_t *lumps, size_t xofs, byte *outbuf, size_t ofs,
+	qboolean defer_patches)
+{
+	const dq3surface_t *surfaces = (const dq3surface_t *)(inbuf +
+		lumps[LUMP_BSP46_SURFACES].fileofs);
+	const q3drawvert_t *verts = (const q3drawvert_t *)(inbuf +
+		lumps[LUMP_BSP46_DRAWVERTS].fileofs);
+	const bspx_lump_t *inentries = NULL;
+	bspx_header_t *header = NULL;
+	bspx_lump_t *entries = NULL;
+	bspx_q3patch_header_t *patchheader = NULL;
+	bspx_q3patch_t *records = NULL;
+	size_t n, count, patches, data_size, size, pos, patchpos, face;
+	int input_count = 0;
+
+	count = lumps[LUMP_BSP46_SURFACES].filelen / sizeof(*surfaces);
+	patches = data_size = face = 0;
+	for (n = 0; n < count; n++)
+	{
+		size_t numfaces = Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[n], defer_patches);
+
+		if (numfaces > INT_MAX - face)
+		{
+			goto invalid;
+		}
+		face += numfaces;
+		if (Mod_Load2QBSP_IBSP46_SurfaceIsPatch(&surfaces[n]))
+		{
+			size_t numverts = (size_t)LittleLong(surfaces[n].patch_width) *
+				(size_t)LittleLong(surfaces[n].patch_height);
+
+			patches++;
+			if (numverts > (INT_MAX - data_size) / sizeof(*verts))
+			{
+				goto invalid;
+			}
+			data_size += numverts * sizeof(*verts);
+		}
+	}
+	if (!patches)
+	{
+		return 0;
+	}
+
+	if (xofs < filesize)
+	{
+		const bspx_header_t *inheader;
+
+		if (filesize - xofs < sizeof(*inheader))
+		{
+			goto invalid;
+		}
+		inheader = (const bspx_header_t *)(inbuf + xofs);
+		input_count = LittleLong(inheader->numlumps);
+		if ((input_count < 0) ||
+			((size_t)input_count > (filesize - xofs - sizeof(*inheader)) /
+				sizeof(*inentries)))
+		{
+			goto invalid;
+		}
+		inentries = (const bspx_lump_t *)(inheader + 1);
+	}
+
+	if ((data_size > INT_MAX - sizeof(*patchheader)) ||
+		(patches > (INT_MAX - sizeof(*patchheader) - data_size) / sizeof(*records)))
+	{
+		goto invalid;
+	}
+	patchpos = sizeof(*patchheader) + patches * sizeof(*records);
+	size = sizeof(*header) + ((size_t)input_count + 1) * sizeof(*entries);
+	for (n = 0; n < (size_t)input_count; n++)
+	{
+		int start = LittleLong(inentries[n].fileofs);
+		int len = LittleLong(inentries[n].filelen);
+		size_t padded;
+
+		if ((start < 0) || (len < 0) || ((size_t)start > filesize) ||
+			((size_t)len > filesize - (size_t)start) ||
+			!strncmp(inentries[n].lumpname, BSPX_Q3PATCH_NAME,
+				sizeof(inentries[n].lumpname)))
+		{
+			goto invalid;
+		}
+		padded = ((size_t)len + 3) & ~(size_t)3;
+		if ((padded > INT_MAX) || (size > INT_MAX - padded))
+		{
+			goto invalid;
+		}
+		size += padded;
+	}
+	if ((size > INT_MAX - patchpos) || (size + patchpos > INT_MAX - data_size) ||
+		(ofs > INT_MAX - (size + patchpos + data_size)))
+	{
+		goto invalid;
+	}
+	size += patchpos + data_size;
+	if (!outbuf)
+	{
+		return size;
+	}
+
+	header = (bspx_header_t *)(outbuf + ofs);
+	header->ident = LittleLong(BSPXHEADER);
+	header->numlumps = LittleLong(input_count + 1);
+	entries = (bspx_lump_t *)(header + 1);
+	pos = sizeof(*header) + ((size_t)input_count + 1) * sizeof(*entries);
+	for (n = 0; n < (size_t)input_count; n++)
+	{
+		size_t len = (size_t)LittleLong(inentries[n].filelen);
+
+		entries[n] = inentries[n];
+		entries[n].fileofs = LittleLong((int)(ofs + pos));
+		memcpy(outbuf + ofs + pos, inbuf + LittleLong(inentries[n].fileofs), len);
+		pos += len;
+		while (pos & 3)
+		{
+			outbuf[ofs + pos++] = 0;
+		}
+	}
+	memset(&entries[input_count], 0, sizeof(*entries));
+	memcpy(entries[input_count].lumpname, BSPX_Q3PATCH_NAME, sizeof(BSPX_Q3PATCH_NAME));
+	entries[input_count].fileofs = LittleLong((int)(ofs + pos));
+	entries[input_count].filelen = LittleLong((int)(patchpos + data_size));
+	patchheader = (bspx_q3patch_header_t *)(outbuf + ofs + pos);
+	patchheader->version = LittleLong(BSPX_Q3PATCH_VERSION);
+	patchheader->numpatches = LittleLong((int)patches);
+	patchheader->flags = LittleLong(defer_patches ? BSPX_Q3PATCH_DEFERRED : 0);
+	records = (bspx_q3patch_t *)(patchheader + 1);
+
+	face = patches = 0;
+	for (n = 0; n < count; n++)
+	{
+		size_t numfaces = Mod_Load2QBSP_IBSP46_SurfaceTriangleCount(&surfaces[n], defer_patches);
+
+		if (Mod_Load2QBSP_IBSP46_SurfaceIsPatch(&surfaces[n]))
+		{
+			size_t numverts = (size_t)LittleLong(surfaces[n].patch_width) *
+				(size_t)LittleLong(surfaces[n].patch_height);
+			size_t bytes = numverts * sizeof(*verts);
+			int firstvert = LittleLong(surfaces[n].firstvert);
+
+			records[patches].firstface = LittleLong((int)face);
+			records[patches].numfaces = LittleLong((int)numfaces);
+			records[patches].control_offset = LittleLong((int)patchpos);
+			records[patches].surface = surfaces[n];
+			memcpy((byte *)patchheader + patchpos, verts + firstvert, bytes);
+			patchpos += bytes;
+			patches++;
+		}
+		face += numfaces;
+	}
+	return size;
+
+invalid:
+	Com_Error(ERR_DROP, "%s: Map %s has invalid or oversized Q3 patch BSPX data",
+		__func__, name);
+	return 0;
+}
+
 byte *
 Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
-	maptype_t *maptype)
+	maptype_t *maptype, qboolean defer_q3_patches)
 {
 	/* max lump count * lumps + ident + version */
 	int lumpsmem[64];
@@ -3430,7 +3651,7 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 	int ident, version;
 	int *inlumps;
 	size_t ofs, xofs;
-	size_t vis_size = 0, header_offset, input_lumps;
+	size_t vis_size = 0, header_offset, input_lumps, q3bspx_size = 0;
 
 	if (filesize < 2 * sizeof(int))
 	{
@@ -3540,8 +3761,25 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 	{
 		Mod_Load2QBSP_IBSP46_ValidateSurfaces(name, inbuf, lumps);
 		vis_size = Mod_Load2QBSP_IBSP46_Visibility(name, inbuf, lumps, NULL);
-		result_size += Mod_Load2QBSP_IBSP46_AdditionalSize(inbuf, lumps);
+		result_size += Mod_Load2QBSP_IBSP46_AdditionalSize(inbuf, lumps, defer_q3_patches);
 		result_size += vis_size;
+		q3bspx_size = Mod_Load2QBSP_IBSP46_PatchBSPX(name, inbuf, filesize, lumps,
+			bspx_map ? xofs : filesize, NULL, 0, defer_q3_patches);
+		if (q3bspx_size)
+		{
+			if (bspx_map)
+			{
+				result_size -= (filesize - xofs) + 4;
+			}
+			if ((result_size > INT_MAX - 4) ||
+				(q3bspx_size > INT_MAX - 4 - result_size))
+			{
+				Com_Error(ERR_DROP, "%s: Map %s is too large for Q3 patch BSPX",
+					__func__, name);
+				return NULL;
+			}
+			result_size += q3bspx_size + 4;
+		}
 	}
 
 	outbuf = malloc(result_size);
@@ -3553,7 +3791,14 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 	}
 
 	outheader = (dheader_t*)outbuf;
-	memset(outheader, 0, sizeof(dheader_t));
+	if (detected_maptype == map_quake3)
+	{
+		memset(outbuf, 0, result_size);
+	}
+	else
+	{
+		memset(outheader, 0, sizeof(dheader_t));
+	}
 	outheader->ident = QBSPHEADER;
 	outheader->version = BSPVERSION;
 
@@ -3568,7 +3813,7 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 
 	if (detected_maptype == map_quake3)
 	{
-		ofs = Mod_Load2QBSP_IBSP46_SetLumps(ofs, inbuf, lumps, outheader->lumps);
+		ofs = Mod_Load2QBSP_IBSP46_SetLumps(ofs, inbuf, lumps, outheader->lumps, defer_q3_patches);
 	}
 
 	if ((detected_maptype == map_quake1) ||
@@ -3587,7 +3832,13 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 		ofs += vis_size;
 	}
 
-	if (filesize > xofs)
+	if (q3bspx_size)
+	{
+		ofs = (ofs + 3) & ~(size_t)3;
+		Mod_Load2QBSP_IBSP46_PatchBSPX(name, inbuf, filesize, lumps,
+			bspx_map ? xofs : filesize, outbuf, ofs, defer_q3_patches);
+	}
+	else if (filesize > xofs)
 	{
 		bspx_header_t *bspx_header;
 		bspx_lump_t *lump;
@@ -3635,8 +3886,21 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 			return NULL;
 		}
 
-		rules[s].func(outbuf, outheader, inbuf, lumps, rules[s].size, *maptype,
-			rules[s].pos, s);
+		if (defer_q3_patches && rules[s].func == Mod_Load2QBSP_IBSP46_LEAFS)
+		{
+			Mod_Load2QBSP_IBSP46_LEAFS_Mode(outbuf, outheader, inbuf, lumps,
+				rules[s].size, *maptype, rules[s].pos, s, true);
+		}
+		else if (defer_q3_patches && rules[s].func == Mod_Load2QBSP_IBSP46_MODELS)
+		{
+			Mod_Load2QBSP_IBSP46_MODELS_Mode(outbuf, outheader, inbuf, lumps,
+				rules[s].size, *maptype, rules[s].pos, s, true);
+		}
+		else
+		{
+			rules[s].func(outbuf, outheader, inbuf, lumps, rules[s].size, *maptype,
+				rules[s].pos, s);
+		}
 	}
 
 	if (!bspx_map)
@@ -3654,7 +3918,8 @@ Mod_Load2QBSP(const char *name, byte *inbuf, size_t filesize, size_t *out_len,
 
 	if (detected_maptype == map_quake3)
 	{
-		Mod_Load2QBSP_IBSP46_Fix(name, *maptype, lumps, outheader, inbuf, outbuf);
+		Mod_Load2QBSP_IBSP46_Fix(name, *maptype, lumps, outheader, inbuf, outbuf,
+			defer_q3_patches);
 	}
 
 	if ((detected_maptype == map_quake1) ||

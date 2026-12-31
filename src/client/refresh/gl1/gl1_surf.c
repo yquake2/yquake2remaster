@@ -850,7 +850,8 @@ R_DrawInlineBModel(const entity_t *currententity, const model_t *currentmodel)
 		dot = DotProduct(modelorg, pplane->normal) - pplane->dist;
 
 		/* draw the polygon */
-		if (((psurf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
+		if (currentmodel->q3_surface_visibility ||
+			((psurf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
 			(!(psurf->flags & SURF_PLANEBACK) && (dot > BACKFACE_EPSILON)))
 		{
 			if (psurf->texinfo->flags & SURF_TRANSPARENT)
@@ -1087,7 +1088,8 @@ R_GetBrushesLighting(void)
 			pplane = surf->plane;
 			dot = DotProduct(modelorg, pplane->normal) - pplane->dist;
 
-			if (((surf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
+			if (currentmodel->q3_surface_visibility ||
+				((surf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
 				(!(surf->flags & SURF_PLANEBACK) && (dot > BACKFACE_EPSILON)))
 			{
 				surf->lmchain_frame = r_framecount;	// don't add this twice to the chain

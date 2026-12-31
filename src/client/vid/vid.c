@@ -436,6 +436,7 @@ VID_LoadRenderer(void)
 	rimport.FS_AllocFile = Z_Malloc;
 	rimport.Mod_LoadFile = Mod_LoadFile;
 	rimport.Mod_FreeFile = Mod_FreeFile;
+	rimport.CM_LoadFileDeferred = CM_LoadFileDeferred;
 	rimport.GLimp_InitGraphics = GLimp_InitGraphics;
 	rimport.GLimp_GetDesktopMode = GLimp_GetDesktopMode;
 	rimport.Sys_Error = Com_Error;

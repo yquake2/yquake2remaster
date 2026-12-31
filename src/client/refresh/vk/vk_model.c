@@ -25,6 +25,8 @@
  * =======================================================================
  */
 
+#include <limits.h>
+
 #include "header/local.h"
 
 static model_t *models_known;
@@ -201,12 +203,170 @@ Mod_LoadQFaces(model_t *loadmodel, const byte *mod_base, const lump_t *l,
 	}
 }
 
+static qboolean
+Vk_CanUseDeferredQ3(const byte *buffer, int length)
+{
+	const dheader_t *header = (const dheader_t *)buffer;
+	const bspx_header_t *bspx;
+	const byte *data;
+	bspx_q3patch_header_t patches;
+	size_t cells;
+	int size, i, facecount, texcount;
+
+	if (length < sizeof(*header) || LittleLong(header->ident) != QBSPHEADER)
+	{
+		Com_Error(ERR_DROP, "%s: invalid converted Q3 map", __func__);
+		return false;
+	}
+	bspx = Mod_LoadBSPX(length, buffer);
+	data = Mod_LoadBSPXFindLump(bspx, BSPX_Q3PATCH_NAME, &size, buffer);
+	if (!data)
+	{
+		return true;
+	}
+	facecount = header->lumps[LUMP_FACES].filelen / sizeof(dqface_t);
+	texcount = header->lumps[LUMP_TEXINFO].filelen / sizeof(xtexinfo_t);
+	if (!Mod_ValidateBSPXQ3Patches(data, size, facecount, &cells))
+	{
+		Com_Error(ERR_DROP, "%s: invalid deferred Q3 patch data", __func__);
+		return false;
+	}
+	memcpy(&patches, data, sizeof(patches));
+	for (i = 0; i < LittleLong(patches.numpatches); i++)
+	{
+		bspx_q3patch_t record;
+		dqface_t face;
+		xtexinfo_t texinfo;
+		int tex;
+
+		memcpy(&record, data + sizeof(patches) + i * sizeof(record), sizeof(record));
+		memcpy(&face, buffer + header->lumps[LUMP_FACES].fileofs +
+			(size_t)LittleLong(record.firstface) * sizeof(face), sizeof(face));
+		tex = LittleLong(face.texinfo);
+		if (tex < 0 || tex >= texcount)
+		{
+			Com_Error(ERR_DROP, "%s: invalid Q3 patch texture", __func__);
+			return false;
+		}
+		memcpy(&texinfo, buffer + header->lumps[LUMP_TEXINFO].fileofs +
+			(size_t)tex * sizeof(texinfo), sizeof(texinfo));
+		if (LittleLong(texinfo.flags) & (SURF_SKY | SURF_TRANSPARENT | SURF_WARP))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+typedef struct
+{
+	int x, y, texture;
+	qboolean allocated;
+} q3lightmap_t;
+
+static void
+Vk_LoadQ3Patches(model_t *mod, const byte *data, size_t numcells, size_t numlightmaps)
+{
+	bspx_q3patch_header_t header;
+	mq3patch_t *patches = Hunk_Alloc(numcells * sizeof(*patches));
+	q3lightmap_t *lightmaps = Hunk_Alloc(numlightmaps * sizeof(*lightmaps));
+	size_t next = 0;
+	int i;
+
+	memset(lightmaps, 0, numlightmaps * sizeof(*lightmaps));
+	memcpy(&header, data, sizeof(header));
+	for (i = 0; i < LittleLong(header.numpatches); i++)
+	{
+		bspx_q3patch_t record;
+		int width, height, firstface, faces_per_cell, x, y;
+		int lm_x, lm_y, lm_texture, lightmap;
+		size_t lm_index;
+		const byte *controls;
+		msurface_t *first;
+
+		memcpy(&record, data + sizeof(header) + i * sizeof(record), sizeof(record));
+		width = LittleLong(record.surface.patch_width);
+		height = LittleLong(record.surface.patch_height);
+		firstface = LittleLong(record.firstface);
+		faces_per_cell = LittleLong(header.flags) == BSPX_Q3PATCH_DEFERRED ? 1 : 32;
+		first = &mod->surfaces[firstface];
+		controls = data + LittleLong(record.control_offset);
+		lightmap = LittleLong(record.surface.lightmapnum);
+
+		if (first->texinfo->flags & (SURF_SKY | SURF_TRANSPARENT | SURF_WARP))
+		{
+			continue;
+		}
+		lm_index = lightmap < 0 ? 0 : (size_t)lightmap + 1;
+		if (lm_index >= numlightmaps)
+		{
+			Com_Error(ERR_DROP, "%s: invalid Q3 lightmap %d", __func__, lightmap);
+			return;
+		}
+		if (!lightmaps[lm_index].allocated)
+		{
+			LM_CreateQ3PatchLightmap(mod, first, lightmap, &lightmaps[lm_index].x,
+				&lightmaps[lm_index].y, &lightmaps[lm_index].texture);
+			lightmaps[lm_index].allocated = true;
+		}
+		lm_x = lightmaps[lm_index].x;
+		lm_y = lightmaps[lm_index].y;
+		lm_texture = lightmaps[lm_index].texture;
+
+		for (y = 0; y < (height - 1) / 2; y++)
+		{
+			for (x = 0; x < (width - 1) / 2; x++)
+			{
+				int cell = y * ((width - 1) / 2) + x;
+				msurface_t *surface = &mod->surfaces[firstface + cell * faces_per_cell];
+				mq3patch_t *patch = &patches[next++];
+				int cx, cy, k;
+
+				for (cy = 0; cy < 3; cy++)
+				{
+					for (cx = 0; cx < 3; cx++)
+					{
+						q3drawvert_t source;
+						mvtx_t *dest = &patch->control[cy * 3 + cx];
+						size_t index = (size_t)(y * 2 + cy) * width + x * 2 + cx;
+
+						memcpy(&source, controls + index * sizeof(source), sizeof(source));
+						for (k = 0; k < 3; k++)
+						{
+							dest->pos[k] = LittleFloat(source.xyz[k]);
+							dest->normal[k] = LittleFloat(source.normal[k]);
+						}
+						for (k = 0; k < 2; k++)
+						{
+							dest->texCoord[k] = LittleFloat(source.st[k]);
+							dest->lmTexCoord[k] = lightmap < 0 ?
+								((k ? lm_y : lm_x) + 0.5f) / BLOCK_WIDTH :
+								((k ? lm_y : lm_x) + LittleFloat(source.lightmap[k]) * 128.0f) / BLOCK_WIDTH;
+						}
+						dest->lightFlags = 0;
+					}
+				}
+				surface->q3patch = patch;
+				vk_has_q3_patches = true;
+				surface->lightmaptexturenum = lm_texture;
+				for (k = 1; k < faces_per_cell; k++)
+				{
+					mod->surfaces[firstface + cell * faces_per_cell + k].q3patch_skip = true;
+				}
+			}
+		}
+	}
+}
+
 static void
 Mod_LoadBrushModel(model_t *mod, const void *buffer, int modfilelen)
 {
 	const bspx_header_t *bspx_header;
 	dheader_t *header;
 	byte *mod_base;
+	const byte *q3patch_data = NULL;
+	size_t q3cells = 0, q3lightmaps = 0, extra_hunk = 0;
+	int q3patch_size = 0;
 
 	if (mod != models_known)
 	{
@@ -216,17 +376,63 @@ Mod_LoadBrushModel(model_t *mod, const void *buffer, int modfilelen)
 
 	mod_base = (byte *)buffer;
 	header = (dheader_t *)mod_base;
+	vk_has_q3_patches = false;
+
+	if (vk_q3_patches->value && vk_device.features.tessellationShader &&
+		LittleLong(1) == 1)
+	{
+		const bspx_header_t *bspx = Mod_LoadBSPX(modfilelen, mod_base);
+		q3patch_data = Mod_LoadBSPXFindLump(bspx, BSPX_Q3PATCH_NAME,
+			&q3patch_size, mod_base);
+		if (q3patch_data &&
+			!Mod_ValidateBSPXQ3Patches(q3patch_data, q3patch_size,
+				LittleLong(header->lumps[LUMP_FACES].filelen) / sizeof(dqface_t), &q3cells))
+		{
+			Com_Error(ERR_DROP, "%s: invalid Q3 patch data in %s", __func__, mod->name);
+			return;
+		}
+		if (q3cells > (size_t)INT_MAX / sizeof(mq3patch_t))
+		{
+			Com_Error(ERR_DROP, "%s: Q3 patch data is too large in %s", __func__, mod->name);
+			return;
+		}
+		if (q3cells)
+		{
+			int lightbytes = LittleLong(header->lumps[LUMP_LIGHTING].filelen);
+			if (lightbytes < 0)
+			{
+				Com_Error(ERR_DROP, "%s: invalid Q3 lightmap data in %s", __func__, mod->name);
+				return;
+			}
+			q3lightmaps = (size_t)lightbytes / (128 * 128 * 3) + 1;
+			extra_hunk = q3cells * sizeof(mq3patch_t);
+			if (q3lightmaps > ((size_t)INT_MAX - extra_hunk) / sizeof(q3lightmap_t))
+			{
+				Com_Error(ERR_DROP, "%s: Q3 lightmap data is too large in %s", __func__, mod->name);
+				return;
+			}
+			extra_hunk += q3lightmaps * sizeof(q3lightmap_t);
+		}
+	}
 
 	/* load into heap */
-	bspx_header = Mod_LoadSectionsBeforeFaces(mod_base, modfilelen, mod,
-		(findimage_t)Vk_FindImage, r_notexture);
+	bspx_header = Mod_LoadSectionsBeforeFacesExtra(mod_base, modfilelen, mod,
+		(findimage_t)Vk_FindImage, r_notexture, extra_hunk);
 
 	LM_BeginBuildingLightmaps(mod);
 	Mod_LoadQFaces(mod, mod_base, &header->lumps[LUMP_FACES], bspx_header);
 	Mod_LoadBSPXFaceNormals(mod, bspx_header, mod_base);
+	if (q3patch_data && q3cells)
+	{
+		Vk_LoadQ3Patches(mod, q3patch_data, q3cells, q3lightmaps);
+	}
 	LM_EndBuildingLightmaps();
 
 	Mod_LoadSectionsAfterFaces(mod_base, mod);
+	if (vk_has_q3_patches && mod->numsubmodels == 0)
+	{
+		Com_Error(ERR_DROP, "%s: Q3 patch map has no world model", __func__);
+	}
 }
 
 /*
@@ -309,7 +515,24 @@ Mod_ForName(const char *name, model_t *parent_model, qboolean crash)
 	}
 
 	/* load the file */
-	modfilelen = ri.Mod_LoadFile(filename, &buf);
+	modfilelen = -1;
+	buf = NULL;
+	if (mod == models_known && vk_q3_patches->value && vk_device.features.tessellationShader &&
+		LittleLong(1) == 1 && strlen(filename) > 4 &&
+		!Q_stricmp(filename + strlen(filename) - 4, ".bsp"))
+	{
+		modfilelen = ri.CM_LoadFileDeferred(filename, &buf);
+		if (modfilelen > 0 && !Vk_CanUseDeferredQ3(buf, modfilelen))
+		{
+			ri.FS_FreeFile(buf);
+			buf = NULL;
+			modfilelen = -1;
+		}
+	}
+	if (modfilelen < 0)
+	{
+		modfilelen = ri.Mod_LoadFile(filename, &buf);
+	}
 
 	if (!buf)
 	{

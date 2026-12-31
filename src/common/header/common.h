@@ -784,6 +784,7 @@ qboolean CM_HeadnodeVisible(int nodenum, const byte *visbits);
 
 void CM_WritePortalState(FILE *f);
 int CM_LoadFile(const char *path, void **buffer);
+int CM_LoadFileDeferred(const char *path, void **buffer);
 
 /* Shared Model load code */
 int Mod_LoadFile(const char *name, void **buffer);

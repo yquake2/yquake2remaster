@@ -201,6 +201,11 @@ typedef struct mvtx_s {
 	int	lightFlags; /* bit i set means: dynlight i affects surface */
 } mvtx_t;
 
+typedef struct mq3patch_s
+{
+	mvtx_t control[9];
+} mq3patch_t;
+
 typedef struct mpoly_s
 {
 	struct mpoly_s	*next;
@@ -243,6 +248,8 @@ typedef struct msurface_s
 	int	dlight_s, dlight_t;         /* lightmap coordinates for dynamic lightmaps */
 
 	mpoly_t	*polys;                 /* multiple if warped */
+	mq3patch_t *q3patch;
+	qboolean q3patch_skip;
 	struct msurface_s	*texturechain;
 	struct msurface_s	*lightmapchain;
 	int lmchain_frame;	// avoids adding this surface twice to the lightmap chain
@@ -333,6 +340,7 @@ typedef struct model_s
 	/* brush model */
 	int firstmodelsurface, nummodelsurfaces;
 	int lightmap; /* only for submodels */
+	qboolean q3_surface_visibility;
 
 	int numsubmodels;
 	struct model_s *submodels;
@@ -520,6 +528,11 @@ extern void R_GenStripIndexes(unsigned short *data, unsigned from, unsigned to);
 /* Lights logic */
 extern const bspx_header_t *Mod_LoadSectionsBeforeFaces(const byte *mod_base,
 	size_t modfilelen, model_t *mod, findimage_t find_image, struct image_s *notexture);
+extern const bspx_header_t *Mod_LoadSectionsBeforeFacesExtra(const byte *mod_base,
+	size_t modfilelen, model_t *mod, findimage_t find_image, struct image_s *notexture,
+	size_t extra_hunk);
+extern qboolean Mod_ValidateBSPXQ3Patches(const byte *data, size_t size,
+	int numsurfaces, size_t *numcells);
 extern void Mod_LoadSectionsAfterFaces(const byte *mod_base, model_t *mod);
 extern void R_LightPoint(const model_t *model, const entity_t *currententity,
 	const vec3_t p, vec3_t color, vec3_t lightspot);

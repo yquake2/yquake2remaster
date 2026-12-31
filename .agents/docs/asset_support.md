@@ -68,6 +68,7 @@ All models support only single texture for all meshes and frames limit based on 
 Note:
 * Non Quake 2 maps are limited mostly view only, and could have issues with transparency or some animations flags and properties.
 * Quake 3 visibility is converted to Quake 2 PVS; sound visibility is conservatively unrestricted. Quake 1 visibility and collision hulls are not yet fully converted.
+* Quake 3 patch control grids are retained in the private, in-memory `YQ2_Q3_PATCHES` BSPX lump. Vulkan tessellates opaque patches on supported devices; other renderers, unsupported devices and special materials use a CPU fallback generated when the renderer loads the map. Set `vk_q3_patches 0` and restart the renderer to disable Vulkan patch tessellation. Exported maps use the CPU-tessellated representation.
 * Quake 1 BSPX `BRUSHLIST` provides brush-based world and inline-model traces. Clip brushes use Quake II player and monster clip masks. Maps without this extension still use the incomplete hull conversion.
 * BSPX `FACENORMALS` supplies per-corner normals for non-warp polygons. GL3, GL4 and Vulkan use them for dynamic lighting; GL1 and software retain their existing lighting.
 * If you like support some other maps type, create pull request for `Mod_Load2QBSP` function and provide a link to demo maps.

@@ -106,6 +106,11 @@ extern const size_t liquid_tess_tesc_size;
 extern const uint32_t liquid_tess_tese_spv[];
 extern const size_t liquid_tess_tese_size;
 
+extern const uint32_t q3patch_tesc_spv[];
+extern const size_t q3patch_tesc_size;
+extern const uint32_t q3patch_tese_spv[];
+extern const size_t q3patch_tese_size;
+
 // entity shadows
 extern const uint32_t shadows_vert_spv[];
 extern const size_t shadows_vert_size;

@@ -200,6 +200,7 @@ All pipelines are initialized in [`src/client/refresh/vk/vk_common.c`](../../src
 * **Pipelines**: `vk_drawPolyLmapPipeline`
 * **Vertex Shader**: [`polygon_lmap.vert`](../../stuff/shaders/polygon_lmap.vert)
 * **Fragment Shader**: [`polygon_lmap.frag`](../../stuff/shaders/polygon_lmap.frag)
+* **Q3 patches**: `vk_drawQ3PatchPipeline` uses the same vertex and fragment shaders with [`q3patch.tesc`](../../stuff/shaders/q3patch.tesc) and [`q3patch.tese`](../../stuff/shaders/q3patch.tese), nine control points and tessellation level 4. It uses the same descriptor sets and push constant ranges as the lightmapped polygon pipeline.
 * **Vertex Constants**:
   * **Offset**: `0` | **Pipeline Layout Range**: `68 bytes`
   * **Shader Declared**: `64 bytes` (offsets `0`–`63`):
@@ -340,6 +341,7 @@ All pipelines are initialized in [`src/client/refresh/vk/vk_common.c`](../../src
 | **8** | `sprite.vert` | `basic.frag` | **`0`** | `68 B` (17 floats) | **`68`** | `28 B` (7 floats) | **80 B** / 44 B |
 | **9** | `polygon.vert` | `basic.frag` | **`0`** | `64 B` (16 floats) | **`68`** | `28 B` (7 floats) | 68 B / 44 B |
 | **10** | `polygon_lmap.vert` | `polygon_lmap.frag` | **`0`** | `64 B` (16 floats) | **`72`** | `24 B` (6 floats) | 68 B / 44 B |
+| **10a** | `polygon_lmap.vert` + Q3 patch tessellation stages | `polygon_lmap.frag` | **`0`** | `64 B` (16 floats) | **`72`** | `24 B` (6 floats) | 68 B / 44 B |
 | **11** | `polygon_warp.vert` | `basic.frag` | **`0`** | `64 B` (16 floats) | **`68`** | `28 B` (7 floats) | 68 B / 44 B |
 | **11a** | `liquid_tess.vert` + tessellation stages | `basic.frag` | **`0`** | `64 B` (16 floats) | **`68`** | `28 B` (7 floats) | 68 B / 44 B |
 | **12** | `beam.vert` | `basic_color_quad.frag` | **`0`** | `64 B` (16 floats) | **`72`** | `8 B` (2 floats) | 68 B / 44 B |

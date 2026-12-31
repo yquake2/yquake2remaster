@@ -176,6 +176,7 @@ qvkpipeline_t vk_drawSpritePipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawSpriteFlaresPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolyPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolyLmapPipeline = QVKPIPELINE_INIT;
+qvkpipeline_t vk_drawQ3PatchPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolyWarpPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolySolidWarpPipeline = QVKPIPELINE_INIT;
 qvkpipeline_t vk_drawPolyTessWarpPipeline = QVKPIPELINE_INIT;
@@ -1618,6 +1619,17 @@ CreatePipelines(void)
 
 	if (vk_device.features.tessellationShader)
 	{
+		VK_LOAD_VERTFRAG_SHADERS(shaders, polygon_lmap, polygon_lmap);
+		shaders[SHADER_TESC_INDEX] = QVk_CreateShader(q3patch_tesc_spv,
+			q3patch_tesc_size, VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT);
+		shaders[SHADER_TESE_INDEX] = QVk_CreateShader(q3patch_tese_spv,
+			q3patch_tese_size, VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT);
+		vk_drawQ3PatchPipeline.topology = VK_PRIMITIVE_TOPOLOGY_PATCH_LIST;
+		vk_drawQ3PatchPipeline.patchControlPoints = 9;
+		vk_drawQ3PatchPipeline.depthBiasEnable = VK_TRUE;
+		QVk_CreatePipeline(samplerUboLmapDlightDsLayouts, 4, &vertInfoMEM_VERTEX_T,
+			&vk_drawQ3PatchPipeline, &vk_renderpasses[RP_WORLD], shaders, 4);
+
 		VK_LOAD_VERTFRAG_SHADERS(shaders, liquid_tess, basic);
 		shaders[SHADER_TESC_INDEX] = QVk_CreateShader(liquid_tess_tesc_spv,
 			liquid_tess_tesc_size, VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT);
@@ -1754,6 +1766,7 @@ QVk_Shutdown(void)
 		QVk_DestroyPipeline(&vk_drawSpriteFlaresPipeline);
 		QVk_DestroyPipeline(&vk_drawPolyPipeline);
 		QVk_DestroyPipeline(&vk_drawPolyLmapPipeline);
+		QVk_DestroyPipeline(&vk_drawQ3PatchPipeline);
 		QVk_DestroyPipeline(&vk_drawPolyWarpPipeline);
 		QVk_DestroyPipeline(&vk_drawPolySolidWarpPipeline);
 		QVk_DestroyPipeline(&vk_drawPolyTessWarpPipeline);

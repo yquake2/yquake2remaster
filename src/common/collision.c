@@ -87,6 +87,10 @@ typedef struct
 	unsigned checksum;
 	byte *cache; /* raw converted map */
 	size_t cache_size;
+	byte *q3_source;
+	size_t q3_source_size;
+	byte *q3_fallback;
+	size_t q3_fallback_size;
 
 	cleaf_t *map_leafs;
 	int emptyleaf;
@@ -1958,6 +1962,8 @@ CMod_LoadEntityString(const char *name, const char **map_entitystring, int *nume
 static void
 CM_ModFree(model_t *cmod)
 {
+	free(cmod->q3_source);
+	free(cmod->q3_fallback);
 	free(cmod->bspx_brushes);
 	free(cmod->bspx_nodes);
 	free(cmod->bspx_sides);
@@ -2340,7 +2346,22 @@ CM_LoadCachedMap(const char *name, model_t *mod)
 	/* Can't detect will use provided */
 	maptype = r_maptype->value;
 
-	cmod_base = Mod_Load2QBSP(name, (byte *)filebuf, filelen, &length, &maptype);
+	cmod_base = Mod_Load2QBSP(name, (byte *)filebuf, filelen, &length, &maptype, true);
+	if (maptype == map_quake3 && filelen >= 2 * sizeof(int) &&
+		LittleLong(((const int *)filebuf)[0]) == IDBSPHEADER &&
+		LittleLong(((const int *)filebuf)[1]) == BSPQ3VERSION)
+	{
+		mod->q3_source = malloc(filelen);
+		YQ2_COM_CHECK_OOM(mod->q3_source, "malloc()", filelen)
+		if (!mod->q3_source)
+		{
+			FS_FreeFile(filebuf);
+			free(cmod_base);
+			return;
+		}
+		memcpy(mod->q3_source, filebuf, filelen);
+		mod->q3_source_size = filelen;
+	}
 	FS_FreeFile(filebuf);
 
 	header = (dheader_t *)cmod_base;
@@ -2480,6 +2501,25 @@ CM_LoadCachedMap(const char *name, model_t *mod)
 	}
 }
 
+static qboolean
+CM_EnsureQ3Fallback(model_t *mod)
+{
+	maptype_t type = map_quake3;
+
+	if (!mod->q3_source || mod->q3_fallback)
+	{
+		return true;
+	}
+	mod->q3_fallback = Mod_Load2QBSP(mod->name, mod->q3_source,
+		mod->q3_source_size, &mod->q3_fallback_size, &type, false);
+	if (!mod->q3_fallback)
+	{
+		Com_Error(ERR_DROP, "%s: could not convert Q3 patches in %s", __func__, mod->name);
+		return false;
+	}
+	return true;
+}
+
 const byte *
 CM_GetRawMap(int *len)
 {
@@ -2488,6 +2528,15 @@ CM_GetRawMap(int *len)
 		return NULL;
 	}
 
+	if (!CM_EnsureQ3Fallback(cmod))
+	{
+		return NULL;
+	}
+	if (cmod->q3_fallback)
+	{
+		*len = cmod->q3_fallback_size;
+		return cmod->q3_fallback;
+	}
 	*len = cmod->cache_size;
 	return cmod->cache;
 }
@@ -2768,8 +2817,8 @@ CM_ClusterPTS(size_t *size)
 /*
  * Return file content for most case but could cache converted file in future
  */
-int
-CM_LoadFile(const char *path, void **buffer)
+static int
+CM_LoadFileMode(const char *path, void **buffer, qboolean defer_q3_patches)
 {
 	int i;
 
@@ -2780,13 +2829,44 @@ CM_LoadFile(const char *path, void **buffer)
 			models[i].cache &&
 			models[i].extradatasize)
 		{
-			*buffer = Z_Malloc(models[i].cache_size);
-			memcpy(*buffer, models[i].cache, models[i].cache_size);
-			return models[i].cache_size;
+			const byte *data;
+			size_t size;
+
+			if (defer_q3_patches && !models[i].q3_source)
+			{
+				return -1;
+			}
+			if (!defer_q3_patches)
+			{
+				if (!CM_EnsureQ3Fallback(&models[i]))
+				{
+					return -1;
+				}
+			}
+			data = !defer_q3_patches && models[i].q3_fallback ?
+				models[i].q3_fallback : models[i].cache;
+			size = !defer_q3_patches && models[i].q3_fallback ?
+				models[i].q3_fallback_size : models[i].cache_size;
+			*buffer = Z_Malloc(size);
+			memcpy(*buffer, data, size);
+			return size;
 		}
+
 	}
 
 	Com_Printf("%s: render asked about '%s' but have not loaded it yet?\n",
 		__func__, path);
 	return -1;
+}
+
+int
+CM_LoadFile(const char *path, void **buffer)
+{
+	return CM_LoadFileMode(path, buffer, false);
+}
+
+int
+CM_LoadFileDeferred(const char *path, void **buffer)
+{
+	return CM_LoadFileMode(path, buffer, true);
 }

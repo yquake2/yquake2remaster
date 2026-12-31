@@ -169,6 +169,7 @@ typedef struct
 	VkPipelineCreateFlags flags;
 	VkCullModeFlags cullMode;
 	VkPrimitiveTopology topology;
+	uint32_t patchControlPoints;
 	VkPipelineColorBlendAttachmentState blendOpts;
 	VkBool32 depthTestEnable;
 	VkBool32 depthWriteEnable;
@@ -188,6 +189,7 @@ typedef struct
 	.flags = 0, \
 	.cullMode = VK_CULL_MODE_BACK_BIT, \
 	.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, \
+	.patchControlPoints = 3, \
 	.blendOpts = { \
 		.blendEnable = VK_FALSE, \
 		.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA, \
@@ -262,6 +264,7 @@ extern qvkpipeline_t vk_drawSpritePipeline;
 extern qvkpipeline_t vk_drawSpriteFlaresPipeline;
 extern qvkpipeline_t vk_drawPolyPipeline;
 extern qvkpipeline_t vk_drawPolyLmapPipeline;
+extern qvkpipeline_t vk_drawQ3PatchPipeline;
 extern qvkpipeline_t vk_drawPolyWarpPipeline;
 extern qvkpipeline_t vk_drawPolySolidWarpPipeline;
 extern qvkpipeline_t vk_drawPolyTessWarpPipeline;

@@ -44,6 +44,8 @@
 #include "spirv/liquid_tess_vert.c"
 #include "spirv/liquid_tess_tesc.c"
 #include "spirv/liquid_tess_tese.c"
+#include "spirv/q3patch_tesc.c"
+#include "spirv/q3patch_tese.c"
 #include "spirv/shadows_vert.c"
 #include "spirv/postprocess_vert.c"
 #include "spirv/postprocess_frag.c"
@@ -84,6 +86,8 @@ const size_t polygon_warp_vert_size = sizeof(polygon_warp_vert_spv);
 const size_t liquid_tess_vert_size = sizeof(liquid_tess_vert_spv);
 const size_t liquid_tess_tesc_size = sizeof(liquid_tess_tesc_spv);
 const size_t liquid_tess_tese_size = sizeof(liquid_tess_tese_spv);
+const size_t q3patch_tesc_size = sizeof(q3patch_tesc_spv);
+const size_t q3patch_tese_size = sizeof(q3patch_tese_spv);
 
 const size_t shadows_vert_size = sizeof(shadows_vert_spv);
 

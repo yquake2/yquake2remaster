@@ -134,7 +134,7 @@ typedef enum {
 	RESTART_PARTIAL
 } ref_restart_t;
 
-#define	API_VERSION		10
+#define	API_VERSION		11
 #define EXPORT
 #define IMPORT
 
@@ -282,6 +282,7 @@ typedef struct
 	/* Rerelease: Get file from cache/converted */
 	int (IMPORT *Mod_LoadFile)(const char *path, void **buffer);
 	void (IMPORT *Mod_FreeFile)(const char *path);
+	int (IMPORT *CM_LoadFileDeferred)(const char *path, void **buffer);
 } refimport_t;
 
 // this is the only function actually exported at the linker level

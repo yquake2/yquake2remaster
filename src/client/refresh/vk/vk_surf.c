@@ -32,6 +32,7 @@
 int c_visible_textures;
 static vec3_t modelorg; /* relative to viewpoint */
 msurface_t *r_alpha_surfaces;
+qboolean vk_has_q3_patches;
 
 static void
 R_DrawPoly(const msurface_t *fa, image_t *texture, const float *color)
@@ -93,6 +94,62 @@ R_DrawPoly(const msurface_t *fa, image_t *texture, const float *color)
 
 #define LINE_VTX_COUNT (256 * 6)
 
+typedef struct {
+	vec3_t v;
+	vec3_t color;
+} triVert_t;
+
+static void
+R_DrawQ3PatchOutlines(const mq3patch_t *patch)
+{
+	vec3_t points[5][5];
+	VkDeviceSize offset;
+	VkBuffer vbo;
+	triVert_t *vertices = (triVert_t *)QVk_GetVertexBuffer(
+		32 * 6 * sizeof(*vertices), &vbo, &offset);
+	int x, y, i, j, k, n = 0;
+
+	for (y = 0; y <= 4; y++)
+	{
+		float v = y * 0.25f;
+		float bv[3] = {(1-v)*(1-v), 2*v*(1-v), v*v};
+		for (x = 0; x <= 4; x++)
+		{
+			float u = x * 0.25f;
+			float bu[3] = {(1-u)*(1-u), 2*u*(1-u), u*u};
+			VectorClear(points[y][x]);
+			for (i = 0; i < 3; i++)
+			{
+				for (j = 0; j < 3; j++)
+				{
+					for (k = 0; k < 3; k++)
+					{
+						points[y][x][k] += patch->control[i * 3 + j].pos[k] * bv[i] * bu[j];
+					}
+				}
+			}
+		}
+	}
+	for (y = 0; y < 4; y++)
+	{
+		for (x = 0; x < 4; x++)
+		{
+			const float *corners[] = {
+				points[y][x], points[y][x+1], points[y+1][x], points[y+1][x+1]
+			};
+			static const int edges[] = {0, 1, 1, 2, 2, 0, 1, 3, 3, 2, 2, 1};
+			for (i = 0; i < ARRLEN(edges); i++, n++)
+			{
+				VectorCopy(corners[edges[i]], vertices[n].v);
+				VectorSet(vertices[n].color, 1.f, 1.f, 1.f);
+			}
+		}
+	}
+	vkCmdBindVertexBuffers(vk_activeCmdbuffer, 0, 1, &vbo, &offset);
+	vkCmdDraw(vk_activeCmdbuffer, n, 1, 0, 0);
+	vk_num3Ddraws++;
+}
+
 static void
 R_DrawTriangleOutlines(void)
 {
@@ -107,11 +164,6 @@ R_DrawTriangleOutlines(void)
 	}
 
 	vec3_t color = { 1.f, 1.f, 1.f };
-
-	typedef struct {
-		vec3_t v;
-		vec3_t color;
-	} triVert_t;
 
 	static triVert_t triVert[LINE_VTX_COUNT];
 
@@ -129,6 +181,15 @@ R_DrawTriangleOutlines(void)
 
 		if (surf->visframe != r_framecount)
 		{
+			continue;
+		}
+		if (surf->q3patch_skip)
+		{
+			continue;
+		}
+		if (surf->q3patch)
+		{
+			R_DrawQ3PatchOutlines(surf->q3patch);
 			continue;
 		}
 
@@ -402,6 +463,40 @@ FlushLmChainBatch(int *pos_vect, int *index_pos)
    ================
 */
 static void
+Vk_DrawQ3Patch(const msurface_t *surface, const image_t *image,
+	VkDescriptorSet ubo, uint32_t ubo_offset, unsigned int light_flags)
+{
+	VkBuffer vbo;
+	VkDeviceSize vbo_offset;
+	mvtx_t *vertices = (mvtx_t *)QVk_GetVertexBuffer(
+		sizeof(surface->q3patch->control), &vbo, &vbo_offset);
+	VkDescriptorSet descriptors[] = {
+		image->vk_texture.descriptorSet, ubo,
+		vk_state.lightmap_textures[surface->lightmaptexturenum].descriptorSet,
+		vk_dlightUboDescriptorSet
+	};
+	uint32_t offsets[] = {ubo_offset, vk_dlightUboOffset};
+	float sscroll, tscroll;
+	int i;
+
+	memcpy(vertices, surface->q3patch->control, sizeof(surface->q3patch->control));
+	R_FlowingScroll(&r_newrefdef, surface->texinfo->flags, &sscroll, &tscroll);
+	for (i = 0; i < 9; i++)
+	{
+		vertices[i].lightFlags = light_flags;
+		vertices[i].texCoord[0] += sscroll;
+		vertices[i].texCoord[1] += tscroll;
+	}
+	QVk_BindPipeline(&vk_drawQ3PatchPipeline);
+	vkCmdBindDescriptorSets(vk_activeCmdbuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+		vk_drawQ3PatchPipeline.layout, 0, ARRLEN(descriptors), descriptors,
+		ARRLEN(offsets), offsets);
+	vkCmdBindVertexBuffers(vk_activeCmdbuffer, 0, 1, &vbo, &vbo_offset);
+	vkCmdDraw(vk_activeCmdbuffer, 9, 1, 0, 0);
+	vk_num3Ddraws++;
+}
+
+static void
 DrawLightmappedChains(const entity_t *currententity)
 {
 	int i;
@@ -461,6 +556,21 @@ DrawLightmappedChains(const entity_t *currententity)
 
 			if (!s->polys)
 			{
+				continue;
+			}
+
+			if (s->q3patch)
+			{
+				unsigned int flags = r_dynamic->value ? 0xffffffffu : 0;
+				FlushLmChainBatch(&pos_vect, &index_pos);
+				Vk_DrawQ3Patch(s, image, uboDescriptorSet, uboOffset, flags);
+				QVk_BindPipeline(&vk_drawPolyLmapPipeline);
+				vkCmdBindDescriptorSets(vk_activeCmdbuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+					vk_drawPolyLmapPipeline.layout, 1, 1, &uboDescriptorSet, 1, &uboOffset);
+				vkCmdBindDescriptorSets(vk_activeCmdbuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+					vk_drawPolyLmapPipeline.layout, 3, 1, &vk_dlightUboDescriptorSet,
+					1, &vk_dlightUboOffset);
+				lastLmtex = ~0u;
 				continue;
 			}
 
@@ -646,6 +756,13 @@ Vk_RenderLightmappedPoly(msurface_t *surf, float alpha,
 	unsigned lmtex = surf->lightmaptexturenum;
 	const mpoly_t *p;
 
+	if (surf->q3patch)
+	{
+		Vk_DrawQ3Patch(surf, image, *uboDescriptorSet, *uboOffset,
+			r_dynamic->value ? 0xffffffffu : 0);
+		return;
+	}
+
 	/* check for a light style that changed since the lightmap was built,
 	   dynamic lights are applied by the shader */
 	for (map = 0; map < MAXLIGHTMAPS && surf->styles[map] != 255; map++)
@@ -821,13 +938,19 @@ R_DrawInlineBModel(const entity_t *currententity, const model_t *currentmodel,
 		cplane_t *pplane;
 		float dot;
 
+		if (psurf->q3patch_skip)
+		{
+			continue;
+		}
+
 		/* find which side of the node we are on */
 		pplane = psurf->plane;
 
 		dot = DotProduct(modelorg, pplane->normal) - pplane->dist;
 
 		/* draw the polygon */
-		if (((psurf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
+		if (currentmodel->q3_surface_visibility ||
+			((psurf->flags & SURF_PLANEBACK) && (dot < -BACKFACE_EPSILON)) ||
 			(!(psurf->flags & SURF_PLANEBACK) && (dot > BACKFACE_EPSILON)))
 		{
 			if (psurf->texinfo->flags & SURF_TRANSPARENT)
@@ -836,7 +959,8 @@ R_DrawInlineBModel(const entity_t *currententity, const model_t *currentmodel,
 				psurf->texturechain = r_alpha_surfaces;
 				r_alpha_surfaces = psurf;
 			}
-			else if (!(psurf->flags & SURF_DRAWTURB) && !r_showtris->value)
+			else if (!(psurf->flags & SURF_DRAWTURB) &&
+				(psurf->q3patch || !r_showtris->value))
 			{
 				SetAllLightFlags(psurf);
 				Vk_RenderLightmappedPoly(psurf, alpha, currententity,
@@ -920,6 +1044,11 @@ R_DrawBrushModel(entity_t *currententity, const model_t *currentmodel)
 static void
 R_RenderFace(entity_t *currententity, msurface_t *surf, int clipflags)
 {
+	if (surf->q3patch_skip)
+	{
+		return;
+	}
+
 	if (surf->texinfo->flags & SURF_SKY)
 	{
 		/* just adds to visible sky bounds */

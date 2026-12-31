@@ -82,7 +82,7 @@ void QVk_CreatePipeline(const VkDescriptorSetLayout *descriptorLayout,
 
 	VkPipelineTessellationStateCreateInfo tessCreateInfo = {
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO,
-		.patchControlPoints = 3
+		.patchControlPoints = pipeline->patchControlPoints
 	};
 
 	VkViewport viewport = {

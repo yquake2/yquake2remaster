@@ -116,6 +116,69 @@ LM_CreateLightmapsPoligon(model_t *currentmodel, msurface_t *fa)
 }
 
 void
+LM_CreateQ3PatchLightmap(const model_t *model, msurface_t *surface,
+	int lightmapnum, int *x, int *y, int *texture)
+{
+	const size_t lightmap_bytes = 128 * 128 * 3;
+	int width = lightmapnum < 0 ? 1 : 128;
+	int allocation = lightmapnum < 0 ? 1 : 130;
+	msurface_t sample = {0};
+	byte *base;
+	int row;
+
+	if (lightmapnum >= 0 &&
+		((size_t)lightmapnum >= (size_t)model->numlightdata / lightmap_bytes))
+	{
+		Com_Error(ERR_DROP, "%s: invalid Q3 lightmap %d", __func__, lightmapnum);
+		return;
+	}
+	if (!LM_AllocBlock(allocation, allocation, x, y))
+	{
+		LM_UploadBlock();
+		LM_InitBlock(false);
+		if (!LM_AllocBlock(allocation, allocation, x, y))
+		{
+			Com_Error(ERR_DROP, "%s: cannot allocate Q3 lightmap", __func__);
+			return;
+		}
+	}
+	*texture = r_lms.current_lightmap_texture;
+	if (lightmapnum >= 0)
+	{
+		(*x)++;
+		(*y)++;
+	}
+	base = r_lms.lightmap_buffer[0] + (*y * BLOCK_WIDTH + *x) * LIGHTMAP_BYTES;
+	sample.texinfo = surface->texinfo;
+	sample.lmshift = DEFAULT_LMSHIFT;
+	sample.extents[0] = sample.extents[1] = (width - 1) << sample.lmshift;
+	sample.dlightframe = -1;
+	memset(sample.styles, 255, sizeof(sample.styles));
+	sample.styles[0] = 0;
+	if (lightmapnum >= 0)
+	{
+		sample.samples = model->lightdata + (size_t)lightmapnum * lightmap_bytes;
+	}
+	R_BuildLightMap(&sample, base, BLOCK_WIDTH * LIGHTMAP_BYTES,
+		&r_newrefdef, r_modulate->value, NULL, NULL);
+	if (lightmapnum >= 0)
+	{
+		for (row = 0; row < width; row++)
+		{
+			byte *line = base + row * BLOCK_WIDTH * LIGHTMAP_BYTES;
+			memcpy(line - LIGHTMAP_BYTES, line, LIGHTMAP_BYTES);
+			memcpy(line + width * LIGHTMAP_BYTES,
+				line + (width - 1) * LIGHTMAP_BYTES, LIGHTMAP_BYTES);
+		}
+		memcpy(base - (BLOCK_WIDTH + 1) * LIGHTMAP_BYTES,
+			base - LIGHTMAP_BYTES, allocation * LIGHTMAP_BYTES);
+		memcpy(base + (width * BLOCK_WIDTH - 1) * LIGHTMAP_BYTES,
+			base + ((width - 1) * BLOCK_WIDTH - 1) * LIGHTMAP_BYTES,
+			allocation * LIGHTMAP_BYTES);
+	}
+}
+
+void
 LM_BeginBuildingLightmaps(model_t *m)
 {
 	static lightstyle_t lightstyles[MAX_LIGHTSTYLES];

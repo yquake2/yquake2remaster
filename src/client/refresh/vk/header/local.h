@@ -105,6 +105,8 @@ extern	cvar_t	*vk_texturemode;
 extern	cvar_t	*vk_lmaptexturemode;
 extern	cvar_t	*vk_sampleshading;
 extern	cvar_t	*vk_liquid_tessellation;
+extern	cvar_t	*vk_q3_patches;
+extern	qboolean vk_has_q3_patches;
 extern	cvar_t	*vk_device_idx;
 extern	cvar_t	*vk_mip_nearfilter;
 #if defined(__APPLE__)
@@ -194,6 +196,8 @@ void Vk_LmapTextureMode(const char *string);
 void Vk_ImageList_f (void);
 
 void LM_CreateLightmapsPoligon(model_t *currentmodel, msurface_t *fa);
+void LM_CreateQ3PatchLightmap(const model_t *model, msurface_t *surface,
+	int lightmapnum, int *x, int *y, int *texture);
 void LM_EndBuildingLightmaps(void);
 void LM_BeginBuildingLightmaps(model_t *m);
 

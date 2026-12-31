@@ -1739,4 +1739,23 @@ typedef struct {
 	int patch_height;
 } dq3surface_t;
 
+/* Private, in-memory BSPX extension. All integers and floats are little-endian.
+ * Control vertices follow the records at offsets relative to the lump start. */
+typedef struct {
+	int version;
+	int numpatches;
+	int flags;
+} bspx_q3patch_header_t;
+
+typedef struct {
+	int firstface;
+	int numfaces;
+	int control_offset;
+	dq3surface_t surface;
+} bspx_q3patch_t;
+
+#define BSPX_Q3PATCH_NAME "YQ2_Q3_PATCHES"
+#define BSPX_Q3PATCH_VERSION 1
+#define BSPX_Q3PATCH_DEFERRED 1
+
 #endif

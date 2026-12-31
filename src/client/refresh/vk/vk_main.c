@@ -99,6 +99,7 @@ cvar_t	*vk_lmaptexturemode;
 cvar_t	*vk_mip_nearfilter;
 cvar_t	*vk_sampleshading;
 cvar_t	*vk_liquid_tessellation;
+cvar_t	*vk_q3_patches;
 cvar_t	*vk_device_idx;
 static cvar_t	*vk_underwater;
 
@@ -869,8 +870,12 @@ R_SetupVulkan(void)
 	// precalculate view-projection matrix
 	Mat_Mul(r_view_matrix, r_projection_matrix, r_viewproj_matrix);
 	// view-projection matrix will always be stored as the first push constant item, so set no offset
-	vkCmdPushConstants(vk_activeCmdbuffer, vk_drawTexQuadPipeline[vk_state.current_renderpass].layout,
-		VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(r_viewproj_matrix), r_viewproj_matrix);
+	{
+		float vertex_push[PUSH_CONSTANT_VERTEX_SIZE] = {0};
+		memcpy(vertex_push, r_viewproj_matrix, sizeof(r_viewproj_matrix));
+		vkCmdPushConstants(vk_activeCmdbuffer, vk_drawTexQuadPipeline[vk_state.current_renderpass].layout,
+			VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(vertex_push), vertex_push);
+	}
 }
 
 static void
@@ -1184,6 +1189,7 @@ R_Register(void)
 	vk_mip_nearfilter = ri.Cvar_Get("vk_mip_nearfilter", "0", CVAR_ARCHIVE);
 	vk_sampleshading = ri.Cvar_Get("vk_sampleshading", "1", CVAR_ARCHIVE);
 	vk_liquid_tessellation = ri.Cvar_Get("vk_liquid_tessellation", "1", CVAR_ARCHIVE);
+	vk_q3_patches = ri.Cvar_Get("vk_q3_patches", "1", CVAR_ARCHIVE);
 	vk_device_idx = ri.Cvar_Get("vk_device", "-1", CVAR_ARCHIVE);
 #if defined(__APPLE__)
 	vk_molten_fastmath = ri.Cvar_Get("vk_molten_fastmath", "0", CVAR_ARCHIVE);

@@ -935,7 +935,7 @@ R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int clipflags,
 	}
 
 	/* draw stuff */
-	for (c = node->numsurfaces,
+	for (c = model->q3_surface_visibility ? 0 : node->numsurfaces,
 		 surf = model->surfaces + node->firstsurface;
 		 c; c--, surf++)
 	{
@@ -960,4 +960,32 @@ R_RecursiveWorldNode(entity_t *currententity, mnode_t *node, int clipflags,
 
 	/* recurse down the back side */
 	R_RecursiveWorldNode(currententity, node->children[!side], clipflags, facerender);
+
+	if (model->q3_surface_visibility && node == model->nodes)
+	{
+		model_t *world;
+		int i;
+
+		if (!model->numsubmodels)
+		{
+			Com_Error(ERR_DROP, "%s: Q3 map has no world model", __func__);
+			return;
+		}
+		world = &model->submodels[0];
+		if (world->firstmodelsurface < 0 || world->nummodelsurfaces < 0 ||
+			world->firstmodelsurface > model->numsurfaces ||
+			world->nummodelsurfaces > model->numsurfaces - world->firstmodelsurface)
+		{
+			Com_Error(ERR_DROP, "%s: invalid Q3 world face range", __func__);
+			return;
+		}
+		for (i = 0; i < world->nummodelsurfaces; i++)
+		{
+			surf = &model->surfaces[world->firstmodelsurface + i];
+			if (surf->visframe == r_framecount)
+			{
+				facerender(currententity, surf, clipflags);
+			}
+		}
+	}
 }

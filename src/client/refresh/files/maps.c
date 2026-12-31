@@ -25,6 +25,8 @@
  * =======================================================================
  */
 
+#include <limits.h>
+
 #include "../ref_shared.h"
 
 /*
@@ -620,6 +622,97 @@ Mod_LoadBSPXFindLump(const bspx_header_t *bspx_header, const char *lumpname,
 	return NULL;
 }
 
+qboolean
+Mod_ValidateBSPXQ3Patches(const byte *data, size_t size, int numsurfaces,
+	size_t *numcells)
+{
+	bspx_q3patch_header_t header;
+	size_t count, i, next_control, lastface = 0, cells = 0;
+	int flags;
+
+	if (!data || !numcells || numsurfaces < 0 || size < sizeof(header))
+	{
+		return false;
+	}
+	memcpy(&header, data, sizeof(header));
+	flags = LittleLong(header.flags);
+	if (LittleLong(header.version) != BSPX_Q3PATCH_VERSION ||
+		(flags != 0 && flags != BSPX_Q3PATCH_DEFERRED) ||
+		LittleLong(header.numpatches) <= 0)
+	{
+		return false;
+	}
+	count = LittleLong(header.numpatches);
+	if (count > (size - sizeof(header)) / sizeof(bspx_q3patch_t))
+	{
+		return false;
+	}
+	next_control = sizeof(header) + count * sizeof(bspx_q3patch_t);
+	for (i = 0; i < count; i++)
+	{
+		bspx_q3patch_t record;
+		int width, height, firstface, facecount, offset;
+		size_t vertices, bytes, j;
+
+		memcpy(&record, data + sizeof(header) + i * sizeof(record), sizeof(record));
+		width = LittleLong(record.surface.patch_width);
+		height = LittleLong(record.surface.patch_height);
+		firstface = LittleLong(record.firstface);
+		facecount = LittleLong(record.numfaces);
+		offset = LittleLong(record.control_offset);
+		if (LittleLong(record.surface.type) != 2 ||
+			width < 3 || width > 129 || !(width & 1) ||
+			height < 3 || height > 129 || !(height & 1) ||
+			LittleLong(record.surface.numverts) < width * height ||
+			firstface < 0 || facecount != ((width - 1) / 2) * ((height - 1) / 2) *
+				(flags == BSPX_Q3PATCH_DEFERRED ? 1 : 32) ||
+			(size_t)firstface < lastface || firstface > numsurfaces ||
+			facecount > numsurfaces - firstface ||
+			offset < 0 || (size_t)offset != next_control)
+		{
+			return false;
+		}
+		vertices = (size_t)width * height;
+		bytes = vertices * sizeof(q3drawvert_t);
+		if (next_control > size || bytes > size - next_control)
+		{
+			return false;
+		}
+		for (j = 0; j < vertices; j++)
+		{
+			q3drawvert_t vert;
+			int k;
+
+			memcpy(&vert, data + next_control + j * sizeof(vert), sizeof(vert));
+			for (k = 0; k < 3; k++)
+			{
+				if (!isfinite(LittleFloat(vert.xyz[k])) ||
+					!isfinite(LittleFloat(vert.normal[k])))
+				{
+					return false;
+				}
+			}
+			for (k = 0; k < 2; k++)
+			{
+				if (!isfinite(LittleFloat(vert.st[k])) ||
+					!isfinite(LittleFloat(vert.lightmap[k])))
+				{
+					return false;
+				}
+			}
+		}
+		next_control += bytes;
+		lastface = (size_t)firstface + facecount;
+		cells += ((width - 1) / 2) * ((height - 1) / 2);
+	}
+	if (next_control != size)
+	{
+		return false;
+	}
+	*numcells = cells;
+	return true;
+}
+
 static unsigned int
 Mod_ReadBSPXFaceNormalIndex(const byte *data)
 {
@@ -1128,8 +1221,8 @@ Mod_LoadBSPXLightGrid(const bspx_header_t *bspx_header, const byte *mod_base)
 }
 
 const bspx_header_t *
-Mod_LoadSectionsBeforeFaces(const byte *mod_base, size_t modfilelen,
-	model_t *mod, findimage_t find_image, struct image_s *notexture)
+Mod_LoadSectionsBeforeFacesExtra(const byte *mod_base, size_t modfilelen,
+	model_t *mod, findimage_t find_image, struct image_s *notexture, size_t extra_hunk)
 {
 	int lightgridsize = 0, hunkSize;
 	const bspx_header_t *bspx_header;
@@ -1139,6 +1232,24 @@ Mod_LoadSectionsBeforeFaces(const byte *mod_base, size_t modfilelen,
 
 	/* check for BSPX extensions */
 	bspx_header = Mod_LoadBSPX(modfilelen, mod_base);
+	{
+		const byte *patches;
+		int patchsize = 0;
+		size_t cells;
+
+		patches = Mod_LoadBSPXFindLump(bspx_header, BSPX_Q3PATCH_NAME,
+			&patchsize, mod_base);
+		if (patches)
+		{
+			if (!Mod_ValidateBSPXQ3Patches(patches, patchsize,
+				header->lumps[LUMP_FACES].filelen / sizeof(dqface_t), &cells))
+			{
+				Com_Error(ERR_DROP, "%s: invalid Q3 patch data in %s", __func__, mod->name);
+				return NULL;
+			}
+			mod->q3_surface_visibility = true;
+		}
+	}
 
 	// calculate the needed hunksize from the lumps
 	hunkSize = Mod_CalcNonModelLumpHunkSize(mod_base, header);
@@ -1152,6 +1263,16 @@ Mod_LoadSectionsBeforeFaces(const byte *mod_base, size_t modfilelen,
 		hunkSize += lightgridsize * 4;
 	}
 
+	if (hunkSize < 0 || hunkSize > INT_MAX - 64 ||
+		extra_hunk > (size_t)(INT_MAX - 64 - hunkSize))
+	{
+		Com_Error(ERR_DROP, "%s: %s has oversized patch data", __func__, mod->name);
+		return NULL;
+	}
+	if (extra_hunk)
+	{
+		hunkSize += extra_hunk + 64;
+	}
 	mod->extradata = Hunk_Begin(hunkSize);
 
 	if (bspx_header)
@@ -1179,6 +1300,14 @@ Mod_LoadSectionsBeforeFaces(const byte *mod_base, size_t modfilelen,
 		mod_base, &header->lumps[LUMP_TEXINFO], find_image, notexture);
 
 	return bspx_header;
+}
+
+const bspx_header_t *
+Mod_LoadSectionsBeforeFaces(const byte *mod_base, size_t modfilelen,
+	model_t *mod, findimage_t find_image, struct image_s *notexture)
+{
+	return Mod_LoadSectionsBeforeFacesExtra(mod_base, modfilelen, mod,
+		find_image, notexture, 0);
 }
 
 static void
