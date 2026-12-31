@@ -932,6 +932,7 @@ extern void plat_go_up (edict_t *);
 extern void plat_hit_bottom (edict_t *);
 extern void plat_hit_top (edict_t *);
 extern void rotate_train_wait (edict_t *);
+extern void train_team_done (edict_t *);
 extern void train_wait (edict_t *);
 extern void turret_wake (edict_t *);
 extern void wizard_finish_attack (edict_t *);

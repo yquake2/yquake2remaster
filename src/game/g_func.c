@@ -70,6 +70,7 @@
 #define TRAIN_START_ON 1
 #define TRAIN_TOGGLE 2
 #define TRAIN_BLOCK_STOPS 4
+#define TRAIN_MOVE_TEAMCHAIN 8
 #define TRAIN_FIX_OFFSET 16
 #define TRAIN_USE_ORIGIN 32
 
@@ -3268,6 +3269,78 @@ train_blocked(edict_t *self, edict_t *other)
 
 /* ->moveinfo.endfunc = train_wait; */
 void
+train_team_done(edict_t *self /* unused */)
+{
+}
+
+static void
+train_reposition_teamchain(const edict_t *self, const vec3_t dest)
+{
+	edict_t *member;
+	vec3_t delta;
+
+	if (!(self->spawnflags & TRAIN_MOVE_TEAMCHAIN))
+	{
+		return;
+	}
+
+	VectorSubtract(dest, self->s.origin, delta);
+	for (member = self->teamchain; member; member = member->teamchain)
+	{
+		VectorAdd(member->s.origin, delta, member->s.origin);
+		VectorCopy(member->s.origin, member->s.old_origin);
+		gi.linkentity(member);
+	}
+}
+
+static void
+train_move_teamchain(edict_t *self, const vec3_t dest)
+{
+	edict_t *member;
+	vec3_t delta;
+
+	if (!(self->spawnflags & TRAIN_MOVE_TEAMCHAIN))
+	{
+		return;
+	}
+
+	VectorSubtract(dest, self->s.origin, delta);
+	for (member = self->teamchain; member; member = member->teamchain)
+	{
+		vec3_t member_dest;
+
+		VectorAdd(member->s.origin, delta, member_dest);
+		member->movetype = MOVETYPE_PUSH;
+		member->moveinfo.speed = self->moveinfo.speed;
+		member->moveinfo.accel = self->moveinfo.accel;
+		member->moveinfo.decel = self->moveinfo.decel;
+		member->moveinfo.current_speed = self->moveinfo.current_speed;
+		VectorCopy(member->s.origin, member->moveinfo.start_origin);
+		VectorCopy(member_dest, member->moveinfo.end_origin);
+		member->moveinfo.endfunc = train_team_done;
+		Move_Calc(member, member_dest, train_team_done);
+	}
+}
+
+static void
+train_stop_teamchain(edict_t *self)
+{
+	edict_t *member;
+
+	if (!(self->spawnflags & TRAIN_MOVE_TEAMCHAIN))
+	{
+		return;
+	}
+
+	for (member = self->teamchain; member; member = member->teamchain)
+	{
+		VectorClear(member->velocity);
+		member->nextthink = 0;
+		member->think = NULL;
+	}
+}
+
+void
 train_wait(edict_t *self)
 {
 	if (!self)
@@ -3304,6 +3377,7 @@ train_wait(edict_t *self)
 		{
 			self->target_ent = NULL;
 			train_next(self);
+			train_stop_teamchain(self);
 			self->spawnflags &= ~TRAIN_START_ON;
 			VectorClear(self->velocity);
 			self->nextthink = 0;
@@ -3361,6 +3435,8 @@ again:
 	/* check for a teleport path_corner */
 	if (ent->spawnflags & SPAWNFLAG_PATH_CORNER_TELEPORT)
 	{
+		vec3_t teleport_dest;
+
 		if (!first)
 		{
 			gi.dprintf("connected teleport path_corners, see %s at %s\n",
@@ -3372,20 +3448,22 @@ again:
 
 		if (self->spawnflags & TRAIN_USE_ORIGIN)
 		{
-			VectorCopy(ent->s.origin, self->s.origin);
+			VectorCopy(ent->s.origin, teleport_dest);
 		}
 		else
 		{
-			VectorSubtract(ent->s.origin, self->mins, self->s.origin);
+			VectorSubtract(ent->s.origin, self->mins, teleport_dest);
 
 			if (self->spawnflags & TRAIN_FIX_OFFSET)
 			{
 				vec3_t diff = {1.f, 1.f, 1.f};
 
-				VectorSubtract(self->s.origin, diff, self->s.origin);
+				VectorSubtract(teleport_dest, diff, teleport_dest);
 			}
 		}
 
+		train_reposition_teamchain(self, teleport_dest);
+		VectorCopy(teleport_dest, self->s.origin);
 		VectorCopy(self->s.origin, self->s.old_origin);
 		self->s.event = EV_OTHER_TELEPORT;
 		gi.linkentity(self);
@@ -3452,6 +3530,7 @@ again:
 	self->moveinfo.state = STATE_TOP;
 	VectorCopy(self->s.origin, self->moveinfo.start_origin);
 	VectorCopy(dest, self->moveinfo.end_origin);
+	train_move_teamchain(self, dest);
 	Move_Calc(self, dest, train_wait);
 	self->spawnflags |= TRAIN_START_ON;
 }
@@ -3488,6 +3567,7 @@ train_resume(edict_t *self)
 	self->moveinfo.state = STATE_TOP;
 	VectorCopy(self->s.origin, self->moveinfo.start_origin);
 	VectorCopy(dest, self->moveinfo.end_origin);
+	train_move_teamchain(self, dest);
 	Move_Calc(self, dest, train_wait);
 	self->spawnflags |= TRAIN_START_ON;
 }
@@ -3496,6 +3576,7 @@ void
 func_train_find(edict_t *self)
 {
 	edict_t *ent;
+	vec3_t dest;
 
 	if (!self)
 	{
@@ -3520,20 +3601,22 @@ func_train_find(edict_t *self)
 
 	if (self->spawnflags & TRAIN_USE_ORIGIN)
 	{
-		VectorCopy(ent->s.origin, self->s.origin);
+		VectorCopy(ent->s.origin, dest);
 	}
 	else
 	{
-		VectorSubtract(ent->s.origin, self->mins, self->s.origin);
+		VectorSubtract(ent->s.origin, self->mins, dest);
 
 		if (self->spawnflags & TRAIN_FIX_OFFSET)
 		{
 			vec3_t diff = {1.f, 1.f, 1.f};
 
-			VectorSubtract(self->s.origin, diff, self->s.origin);
+			VectorSubtract(dest, diff, dest);
 		}
 	}
 
+	train_reposition_teamchain(self, dest);
+	VectorCopy(dest, self->s.origin);
 	gi.linkentity(self);
 
 	/* if not triggered, start immediately */
@@ -3570,6 +3653,7 @@ train_use(edict_t *self, edict_t *other /* unused */,
 
 		self->spawnflags &= ~TRAIN_START_ON;
 		VectorClear(self->velocity);
+		train_stop_teamchain(self);
 		self->nextthink = 0;
 	}
 	else

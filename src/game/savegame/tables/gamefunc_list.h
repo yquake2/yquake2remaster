@@ -1101,6 +1101,7 @@ static const fnlist_entry_t fnentries_mv_end[] =
 	{"plat_hit_bottom", (byte *)plat_hit_bottom},
 	{"plat_hit_top", (byte *)plat_hit_top},
 	{"rotate_train_wait", (byte *)rotate_train_wait},
+	{"train_team_done", (byte *)train_team_done},
 	{"train_wait", (byte *)train_wait},
 	{"turret_wake", (byte *)turret_wake},
 	{"wizard_finish_attack", (byte *)wizard_finish_attack},
