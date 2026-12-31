@@ -92,6 +92,7 @@ R_ParallelTasks(size_t rows, size_t min_rows_per_task,
 {
 #if !defined(DEDICATED_ONLY) && !defined(NO_THREADS)
 	size_t chunk, t, jobcount, threads;
+	qboolean run_main_task = true;
 	SDL_Thread *th[R_MAX_THREADS];
 	rowjob_t jobs[R_MAX_THREADS];
 
@@ -108,10 +109,16 @@ R_ParallelTasks(size_t rows, size_t min_rows_per_task,
 		threads = rows / min_rows_per_task + 1;
 	}
 
+	if (threads <= 1)
+	{
+		fn(0, rows, user);
+		return;
+	}
+
 	chunk = (rows + threads - 1) / threads;
 	jobcount = 0;
 
-	for (t = 0; t < threads; ++t)
+	for (t = 0; t < threads - 1; ++t)
 	{
 		size_t start, end;
 		char name[32];
@@ -121,6 +128,7 @@ R_ParallelTasks(size_t rows, size_t min_rows_per_task,
 
 		if (start >= rows)
 		{
+			run_main_task = false;
 			break;
 		}
 
@@ -143,10 +151,28 @@ R_ParallelTasks(size_t rows, size_t min_rows_per_task,
 			Com_Printf("%s: Failed to create thread "YQ2_COM_PRIdS": %s\n",
 				__func__, jobcount, SDL_GetError());
 			fn(start, rows, user);
+			run_main_task = false;
 			break;
 		}
 
 		++jobcount;
+	}
+
+	if (run_main_task)
+	{
+		size_t start, end;
+
+		start = (threads - 1) * chunk;
+		end = start + chunk;
+
+		if (start < rows)
+		{
+			if (end > rows)
+			{
+				end = rows;
+			}
+			fn(start, end, user);
+		}
 	}
 
 	for (t = 0; t < jobcount; ++t)
@@ -158,7 +184,7 @@ R_ParallelTasks(size_t rows, size_t min_rows_per_task,
 	}
 
 	Com_DPrintf("%s: %s threads " YQ2_COM_PRIdS " # " YQ2_COM_PRIdS "/" YQ2_COM_PRIdS "\n",
-		__func__, func_name, jobcount, min_rows_per_task, rows);
+		__func__, func_name, jobcount + (run_main_task ? 1 : 0), min_rows_per_task, rows);
 #else
 	fn(0, rows, user);
 #endif
