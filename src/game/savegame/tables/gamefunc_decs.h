@@ -497,6 +497,7 @@ extern void target_light_use (edict_t *, edict_t *, edict_t *);
 extern void target_lightramp_use (edict_t *, edict_t *, edict_t *);
 extern void target_mal_laser_use (edict_t *, edict_t *, edict_t *);
 extern void target_music_use (edict_t *, edict_t *, edict_t *);
+extern void target_poi_use (edict_t *, edict_t *, edict_t *);
 extern void target_sky_use (edict_t *, edict_t *, edict_t *);
 extern void target_string_use (edict_t *, edict_t *, edict_t *);
 extern void train_use (edict_t *, edict_t *, edict_t *);

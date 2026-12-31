@@ -839,6 +839,28 @@ G_SetStats(edict_t *ent)
 		ent->client->ps_rrstats[STAT_RADAR] = 0;
 	}
 
+	edict_t *poi = G_SelectPOI(ent);
+	if (!ent->client->showradar && poi)
+	{
+		char layout[256];
+		vec3_t delta, forward, right;
+		float relative;
+		int x;
+
+		VectorSubtract(poi->s.origin, ent->s.origin, delta);
+		AngleVectors(ent->client->v_angle, forward, right, NULL);
+		relative = (DotProduct(delta, right) /
+				(Q_max(VectorLength(delta), 1.0f))) * 96.0f;
+		x = Q_clamp(160 + (int)relative, 32, 288);
+
+		Com_sprintf(layout, sizeof(layout), "xv %d yt 8 picn %s",
+				x, poi->image && poi->image[0] ? poi->image : "i_help");
+		gi.WriteByte(svc_layout);
+		gi.WriteString(layout);
+		gi.unicast(ent, true);
+		ent->client->ps_rrstats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
+	}
+
 	if (deathmatch->value)
 	{
 		if ((ent->client->pers.health <= 0) || level.intermissiontime ||

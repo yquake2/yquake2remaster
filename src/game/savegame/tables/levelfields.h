@@ -29,6 +29,7 @@
 
 {"changemap", LLOFS(changemap), F_LSTRING},
 {"changelevel_flags", LLOFS(changelevel_flags), F_INT},
+{"poi_stage", LLOFS(poi_stage), F_INT},
 {"hub_map", LLOFS(hub_map), F_INT},
 {"instantitems", LLOFS(instantitems), F_INT},
 {"no_grapple", LLOFS(no_grapple), F_INT},

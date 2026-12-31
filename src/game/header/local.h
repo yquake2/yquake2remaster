@@ -390,6 +390,7 @@ typedef struct
 	const char *changemap;
 	int exitintermission;
 	int changelevel_flags;
+	int poi_stage;
 	qboolean hub_map;
 	qboolean instantitems;
 	qboolean no_grapple;
@@ -1168,6 +1169,7 @@ void Grenade_Explode(edict_t *ent);
 #define SPAWNFLAG_TRAIN_START_ON 1
 #define SPAWNFLAG_PATH_CORNER_TELEPORT 1
 void target_laser_start(edict_t *self);
+edict_t *G_SelectPOI(const edict_t *client);
 
 /* g_trigger.c */
 #define SPAWNFLAG_HURT_NO_PLAYERS 32
@@ -1768,6 +1770,7 @@ struct edict_s
 	const char *combattarget;
 	const char *itemtarget; /* extra target string used by dynamic lights */
 	const char *healthtarget;
+	const char *image;
 	edict_t *target_ent;
 
 	float speed, accel, decel;

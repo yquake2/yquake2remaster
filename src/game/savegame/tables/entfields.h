@@ -43,6 +43,7 @@
 {"killtarget", FOFS(killtarget), F_LRAWSTRING},
 {"combattarget", FOFS(combattarget), F_LRAWSTRING},
 {"healthtarget", FOFS(healthtarget), F_LRAWSTRING},
+{"image", FOFS(image), F_LRAWSTRING},
 {"itemtarget", FOFS(itemtarget), F_LRAWSTRING},
 {"message", FOFS(message), F_LSTRING},
 {"message2", FOFS(message2), F_LSTRING},

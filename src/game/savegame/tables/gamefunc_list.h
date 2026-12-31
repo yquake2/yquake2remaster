@@ -538,6 +538,7 @@ static const fnlist_entry_t fnentries_use[] =
 	{"target_lightramp_use", (byte *)target_lightramp_use},
 	{"target_mal_laser_use", (byte *)target_mal_laser_use},
 	{"target_music_use", (byte *)target_music_use},
+	{"target_poi_use", (byte *)target_poi_use},
 	{"target_sky_use", (byte *)target_sky_use},
 	{"target_string_use", (byte *)target_string_use},
 	{"train_use", (byte *)train_use},

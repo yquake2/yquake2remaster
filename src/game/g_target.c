@@ -475,6 +475,99 @@ SP_target_goal(edict_t *ent)
 
 /* ========================================================== */
 
+#define SPAWNFLAG_POI_NEAREST 1
+#define SPAWNFLAG_POI_DUMMY 2
+#define SPAWNFLAG_POI_DYNAMIC 4
+#define SPAWNFLAG_POI_DISABLED 8
+
+void
+target_poi_use(edict_t *self, edict_t *other /* unused */,
+		edict_t *activator /* unused */)
+{
+	if (self->spawnflags & SPAWNFLAG_POI_DISABLED)
+	{
+		self->spawnflags &= ~SPAWNFLAG_POI_DISABLED;
+		if (self->count)
+		{
+			level.poi_stage = self->count;
+		}
+	}
+	else
+	{
+		self->spawnflags |= SPAWNFLAG_POI_DISABLED;
+	}
+}
+
+edict_t *
+G_SelectPOI(const edict_t *client)
+{
+	edict_t *poi;
+	edict_t *selected = NULL;
+	edict_t *dummy = NULL;
+	float selected_distance = 1.0e30f;
+	float dummy_distance = 1.0e30f;
+
+	for (poi = g_edicts + 1; poi < g_edicts + globals.num_edicts; poi++)
+	{
+		float distance;
+		vec3_t delta;
+
+		if (!poi->inuse ||
+			!poi->classname ||
+			strcmp(poi->classname, "target_poi") ||
+			(level.poi_stage && poi->count &&
+				poi->count != level.poi_stage) ||
+			(poi->spawnflags & SPAWNFLAG_POI_DISABLED))
+		{
+			continue;
+		}
+
+		VectorSubtract(poi->s.origin, client->s.origin, delta);
+		distance = VectorLength(delta);
+
+		if (poi->spawnflags & SPAWNFLAG_POI_DUMMY)
+		{
+			if (!dummy || distance < dummy_distance)
+			{
+				dummy = poi;
+				dummy_distance = distance;
+			}
+			continue;
+		}
+
+		if (!selected ||
+			((poi->spawnflags &
+				(SPAWNFLAG_POI_NEAREST | SPAWNFLAG_POI_DYNAMIC)) &&
+				(distance < selected_distance)) ||
+			(!(selected->spawnflags &
+				(SPAWNFLAG_POI_NEAREST | SPAWNFLAG_POI_DYNAMIC)) &&
+				(poi->spawnflags &
+					(SPAWNFLAG_POI_NEAREST | SPAWNFLAG_POI_DYNAMIC))))
+		{
+			selected = poi;
+			selected_distance = distance;
+		}
+	}
+
+	return selected ? selected : dummy;
+}
+
+void
+SP_target_poi(edict_t *self)
+{
+	if (deathmatch->value)
+	{
+		G_FreeEdict(self);
+		return;
+	}
+
+	self->svflags = SVF_NOCLIENT;
+	self->solid = SOLID_NOT;
+	self->use = target_poi_use;
+}
+
+/* ========================================================== */
+
 /*
  * QUAKED target_explosion (1 0 0) (-8 -8 -8) (8 8 8)
  * Spawns an explosion temporary entity when used.

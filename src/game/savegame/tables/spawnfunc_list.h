@@ -388,6 +388,7 @@
 {"target_mal_laser", SP_target_mal_laser},
 {"target_music", SP_target_music},
 {"target_orb", SP_target_orb},
+{"target_poi", SP_target_poi},
 {"target_railgun", SP_target_railgun},
 {"target_rocket", SP_target_rocket},
 {"target_secret", SP_target_secret},
