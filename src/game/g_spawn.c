@@ -959,6 +959,7 @@ ED_ParseEdict(char *data, edict_t *ent)
 	st.skyautorotate = 1;
 	st.power_armor_type = -1;
 	st.power_armor_power = -1;
+	st.loop_count = -1;
 
 	ent_begin = data;
 
@@ -1689,6 +1690,18 @@ SP_worldspawn(edict_t *ent)
 		Q_strlcpy(level.nextmap, st.nextmap, sizeof(level.nextmap));
 	}
 
+	level.hub_map = st.hub_map;
+	level.instantitems = st.instantitems;
+	level.no_grapple = st.no_grapple;
+	level.loop_count = st.loop_count;
+
+	if (level.hub_map)
+	{
+		game.helpmessage1[0] = 0;
+		game.helpmessage2[0] = 0;
+		game.helpchanged++;
+	}
+
 	/* make some data visible to the server */
 	if (ent->message && ent->message[0])
 	{
@@ -1717,11 +1730,14 @@ SP_worldspawn(edict_t *ent)
 
 	if (st.music && st.music[0])
 	{
-		gi.configstring(CS_CDTRACK, st.music);
+		gi.configstring(CS_CDTRACK, level.loop_count >= 0 ?
+				va("%s|%d", st.music, level.loop_count) : st.music);
 	}
 	else
 	{
-		gi.configstring(CS_CDTRACK, va("%i", ent->sounds));
+		gi.configstring(CS_CDTRACK, level.loop_count >= 0 ?
+				va("%i|%d", ent->sounds, level.loop_count) :
+				va("%i", ent->sounds));
 	}
 
 	gi.configstring(CS_MAXCLIENTS, va("%i", (int)(maxclients->value)));

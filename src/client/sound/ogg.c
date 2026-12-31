@@ -49,6 +49,7 @@ static cvar_t *ogg_volume;        /* Music volume. */
 static int ogg_curfile;           /* Index of currently played file. */
 static int ogg_numbufs;           /* Number of buffers for OpenAL */
 static int ogg_numsamples;        /* Number of sambles read from the current file */
+static int ogg_loop_count;
 static int ogg_mapcdtrack;        /* Index of current map cdtrack */
 static ogg_status_t ogg_status;   /* Status indicator. */
 static stb_vorbis *ogg_file;      /* Ogg Vorbis file. */
@@ -308,6 +309,15 @@ OGG_Read(void)
 		ogg_numbufs = 0;
 		ogg_numsamples = 0;
 
+		if (ogg_loop_count > 0)
+		{
+			ogg_loop_count--;
+			if (!ogg_loop_count)
+			{
+				return;
+			}
+		}
+
 		OGG_PlayTrack(va("%d", ogg_curfile), false, false);
 	}
 }
@@ -411,7 +421,9 @@ void
 OGG_PlayTrack(const char *track, qboolean cdtrack, qboolean immediate)
 {
 	const char *path = NULL;
+	const char *loop_sep;
 	char name[MAX_OSPATH];
+	char track_name[MAX_QPATH];
 	int trackNo;
 
 	if (sound_started == SS_NOT)
@@ -422,6 +434,23 @@ OGG_PlayTrack(const char *track, qboolean cdtrack, qboolean immediate)
 	if (ogg_started == false)
 	{
 		return;
+	}
+
+	loop_sep = strchr(track, '|');
+	if (loop_sep)
+	{
+		Q_strlcpy(track_name, track, Q_min(sizeof(track_name),
+				(size_t)(loop_sep - track + 1)));
+		track = track_name;
+
+		if (immediate)
+		{
+			ogg_loop_count = Q_max(0, atoi(loop_sep + 1));
+		}
+	}
+	else if (immediate)
+	{
+		ogg_loop_count = 0;
 	}
 
 	while (1)

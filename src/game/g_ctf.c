@@ -1942,6 +1942,11 @@ CTFGrappleFire(edict_t *ent, vec3_t g_offset, int damage, int effect)
 	vec3_t offset;
 	float volume = 1.0;
 
+	if (level.no_grapple)
+	{
+		return;
+	}
+
 	if (ent->client->ctf_grapplestate > CTF_GRAPPLE_STATE_FLY)
 	{
 		return; /* it's already out */

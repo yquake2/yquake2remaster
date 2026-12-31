@@ -390,6 +390,10 @@ typedef struct
 	const char *changemap;
 	int exitintermission;
 	int changelevel_flags;
+	qboolean hub_map;
+	qboolean instantitems;
+	qboolean no_grapple;
+	int loop_count;
 	vec3_t intermission_origin;
 	vec3_t intermission_angle;
 
@@ -469,6 +473,10 @@ typedef struct
 	vec3_t skyaxis;
 	char *nextmap;
 	char *music;
+	int loop_count;
+	qboolean hub_map;
+	qboolean instantitems;
+	qboolean no_grapple;
 
 	int lip;
 	int distance;

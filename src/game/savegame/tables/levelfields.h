@@ -29,6 +29,10 @@
 
 {"changemap", LLOFS(changemap), F_LSTRING},
 {"changelevel_flags", LLOFS(changelevel_flags), F_INT},
+{"hub_map", LLOFS(hub_map), F_INT},
+{"instantitems", LLOFS(instantitems), F_INT},
+{"no_grapple", LLOFS(no_grapple), F_INT},
+{"loop_count", LLOFS(loop_count), F_INT},
 {"disguise_violator", LLOFS(disguise_violator), F_EDICT},
 {"health_bar_entities0", LLOFS(health_bar_entities[0]), F_EDICT},
 {"health_bar_entities1", LLOFS(health_bar_entities[1]), F_EDICT},

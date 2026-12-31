@@ -260,6 +260,7 @@ Pickup_Powerup(edict_t *ent, edict_t *other)
 		}
 
 		if (((int)dmflags->value & DF_INSTANT_ITEMS) ||
+			level.instantitems ||
 			((ent->item->use == Use_Quad) &&
 			 (ent->spawnflags & DROPPED_PLAYER_ITEM)))
 		{
@@ -272,6 +273,10 @@ Pickup_Powerup(edict_t *ent, edict_t *other)
 
 			ent->item->use(other, ent->item);
 		}
+	}
+	else if (level.instantitems && ent->item->use)
+	{
+		ent->item->use(other, ent->item);
 	}
 
 	return true;
@@ -2375,6 +2380,14 @@ SpawnItem(edict_t *ent, gitem_t *item)
 {
 	if (!ent || !item)
 	{
+		return;
+	}
+
+	if (level.no_grapple &&
+		(!strcmp(ent->classname, "weapon_grapple") ||
+		 !strcmp(ent->classname, "weapon_grapplinghook")))
+	{
+		G_FreeEdict(ent);
 		return;
 	}
 
