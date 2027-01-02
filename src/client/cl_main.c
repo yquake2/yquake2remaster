@@ -188,6 +188,12 @@ CL_Stop_f(void)
 {
 	int len;
 
+	if (cls.q1demoplayback)
+	{
+		CL_StopQ1Demo();
+		return;
+	}
+
 	if (!cls.demorecording)
 	{
 		Com_Printf("Not recording a demo.\n");
@@ -201,6 +207,115 @@ CL_Stop_f(void)
 	cls.demofile = NULL;
 	cls.demorecording = false;
 	Com_Printf("Stopped demo.\n");
+}
+
+static void
+CL_PlayDemo_f(void)
+{
+	char filename[MAX_OSPATH];
+	char track[16];
+	char ch;
+	char *end;
+	long track_number;
+	int track_length;
+	qboolean track_terminated;
+
+	if (Cmd_Argc() != 2)
+	{
+		Com_Printf("playdemo <demoname>\n");
+		return;
+	}
+
+	if (cls.demorecording)
+	{
+		Com_Printf("Stop recording before playing a demo.\n");
+		return;
+	}
+
+	CL_Disconnect();
+
+	Com_sprintf(filename, sizeof(filename), "demos/%s.dem", Cmd_Argv(1));
+	if (FS_FOpenFile(filename, &cls.q1demofile, false) < 0)
+	{
+		Com_sprintf(filename, sizeof(filename), "%s.dem", Cmd_Argv(1));
+		if (FS_FOpenFile(filename, &cls.q1demofile, false) < 0)
+		{
+			Com_Printf("Couldn't find %s.\n", filename);
+			return;
+		}
+	}
+
+	track_length = 0;
+	track_terminated = false;
+	while (track_length < sizeof(track) - 1)
+	{
+		if (FS_FRead(&ch, sizeof(ch), 1, cls.q1demofile) != sizeof(ch))
+		{
+			break;
+		}
+		if (ch == '\n')
+		{
+			track_terminated = true;
+			break;
+		}
+		track[track_length++] = ch;
+	}
+	track[track_length] = '\0';
+	if (track_length > 0 && track[track_length - 1] == '\r')
+	{
+		track[--track_length] = '\0';
+	}
+
+	if (!track_terminated)
+	{
+		Com_Printf("%s is not a valid Quake 1 demo.\n", filename);
+		FS_FCloseFile(cls.q1demofile);
+		cls.q1demofile = 0;
+		return;
+	}
+
+	track_number = strtol(track, &end, 10);
+	if ((end == track) || (*end != '\n' && *end != '\0') ||
+		track_number < -1 || track_number > 99)
+	{
+		Com_Printf("%s is not a valid Quake 1 demo.\n", filename);
+		FS_FCloseFile(cls.q1demofile);
+		cls.q1demofile = 0;
+		return;
+	}
+
+	CL_ClearState();
+	CL_ResetQ1Demo();
+	cls.q1demoplayback = true;
+	cls.state = ca_connected;
+	cls.serverProtocol = PROTOCOL_QUAKE1_VERSION;
+	cls.servername[0] = '\0';
+	cl.time = 0;
+	cl.frame_msec = 100;
+	cl.playernum = 0;
+
+	Com_Printf("Playing Quake 1 demo %s (track %ld).\n",
+		Cmd_Argv(1), track_number);
+}
+
+void
+CL_StopQ1Demo(void)
+{
+	if (cls.q1demofile)
+	{
+		FS_FCloseFile(cls.q1demofile);
+		cls.q1demofile = 0;
+	}
+
+	if (cls.q1demoplayback)
+	{
+		cls.q1demoplayback = false;
+		cls.state = ca_disconnected;
+		cls.serverProtocol = 0;
+		CL_ClearState();
+		SCR_EndLoadingPlaque();
+		Com_Printf("Stopped Quake 1 demo.\n");
+	}
 }
 
 /*
@@ -704,6 +819,7 @@ CL_InitLocal(void)
 	Cmd_AddCommand("disconnect", CL_Disconnect_f);
 	Cmd_AddCommand("record", CL_Record_f);
 	Cmd_AddCommand("stop", CL_Stop_f);
+	Cmd_AddCommand("playdemo", CL_PlayDemo_f);
 
 	Cmd_AddCommand("quit", CL_Quit_f);
 	Cmd_AddCommand("savemap", CL_SaveMap_f);
@@ -956,7 +1072,10 @@ CL_Frame(int packetdelta, int renderdelta, int timedelta, qboolean packetframe, 
 
 	if (packetframe)
 	{
-		CL_SendCmd();
+		if (!cls.q1demoplayback)
+		{
+			CL_SendCmd();
+		}
 		CL_CheckForResend();
 
 		// Run HTTP downloads during game.

@@ -37,6 +37,11 @@ original clients (Vanilla Quake II) commands are still in place.
 
 * **playermodels**: Lists available multiplayer models.
 
+* **playdemo <demoname>**: Plays a Quake 1 NetQuake demo from the active
+  game's `demos` directory or game root. For the bundled demos, launch
+  with `-game rerelease/id1` and run `playdemo demo1`, `playdemo demo2`
+  or `playdemo demo3`.
+
 * **prefweap <weapons>**: Similar to the cycleweap command, this will
   select the first weapon available in the priority list given. Useful
   to set a "panic button". E.g. the following will select your best

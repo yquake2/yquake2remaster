@@ -234,12 +234,6 @@ Mod_LoadBrushModel(model_t *mod, const void *buffer, int modfilelen)
 	dheader_t *header;
 	byte *mod_base;
 
-	if (mod != mod_known)
-	{
-		Com_Error(ERR_DROP, "%s: Loaded a brush model after the world", __func__);
-		return;
-	}
-
 	mod_base = (byte *)buffer;
 	header = (dheader_t *)mod_base;
 

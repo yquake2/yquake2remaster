@@ -290,6 +290,12 @@ CL_Disconnect(void)
 {
 	byte final[32];
 
+	if (cls.q1demoplayback)
+	{
+		CL_StopQ1Demo();
+		return;
+	}
+
 	if (cls.state == ca_disconnected)
 	{
 		return;
@@ -730,6 +736,103 @@ CL_ConnectionlessPacket(void)
 void
 CL_ReadPackets(void)
 {
+	static unsigned int q1demopacket;
+	static qboolean q1demowaiting;
+
+	if (!cls.q1demoplayback)
+	{
+		q1demopacket = 0;
+		q1demowaiting = false;
+	}
+
+	if (cls.q1demoplayback)
+	{
+		int length;
+		int bytes_read;
+		float viewangles[3];
+		int i;
+
+		/* NetQuake demos are packet streams, gated by their server times. */
+		if ((cls.state == ca_active) &&
+			(cl.time <= cl.frame.servertime))
+		{
+			if (cl_shownet->value >= 2 && !q1demowaiting)
+			{
+				Com_Printf("Q1 demo waiting for time %.3f (client %.3f)\n",
+					cl.frame.servertime / 1000.0f, cl.time / 1000.0f);
+				q1demowaiting = true;
+			}
+			return;
+		}
+
+		if (q1demowaiting)
+		{
+			Com_Printf("Q1 demo playback resumed at %.3f\n",
+				cl.time / 1000.0f);
+			q1demowaiting = false;
+		}
+
+		bytes_read = FS_FRead(&length, sizeof(length), 1, cls.q1demofile);
+		if (bytes_read == 0)
+		{
+			CL_StopQ1Demo();
+			return;
+		}
+		if (bytes_read != sizeof(length))
+		{
+			Com_Error(ERR_DROP, "Truncated Quake 1 demo record header");
+			return;
+		}
+
+		length = LittleLong(length);
+		q1demopacket++;
+		if (cl_shownet->value == 1)
+		{
+			Com_Printf("%i ", length);
+		}
+		else if (cl_shownet->value >= 2)
+		{
+			Com_Printf("------------------ Quake 1 demo packet %u (%i bytes) "
+				"------------------\n", q1demopacket, length);
+		}
+
+		if (length <= 0 || length > net_message.maxsize)
+		{
+			Com_Error(ERR_DROP, "Invalid Quake 1 demo message length %d", length);
+			return;
+		}
+
+		for (i = 0; i < 3; i++)
+		{
+			if (FS_FRead(&viewangles[i], sizeof(viewangles[i]), 1,
+					cls.q1demofile) != sizeof(viewangles[i]))
+			{
+				Com_Error(ERR_DROP, "Truncated Quake 1 demo view angles");
+				return;
+			}
+
+			viewangles[i] = LittleFloat(viewangles[i]);
+		}
+
+		if (FS_FRead(net_message.data, length, 1, cls.q1demofile) != length)
+		{
+			Com_Error(ERR_DROP, "Truncated Quake 1 demo message");
+			return;
+		}
+
+		net_message.cursize = length;
+		net_message.readcount = 0;
+		CL_ParseServerMessage();
+
+		if (cls.q1demoplayback)
+		{
+			VectorCopy(viewangles, cl.viewangles);
+			VectorCopy(viewangles, cl.frame.playerstate.viewangles);
+		}
+
+		return;
+	}
+
 	while (NET_GetPacket(NS_CLIENT, &net_from, &net_message))
 	{
 		/* remote command packet */

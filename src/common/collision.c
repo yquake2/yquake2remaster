@@ -2854,7 +2854,7 @@ CM_LoadFileMode(const char *path, void **buffer, qboolean defer_q3_patches)
 
 	}
 
-	Com_Printf("%s: render asked about '%s' but have not loaded it yet?\n",
+	Com_DPrintf("%s: render asked about '%s' but have not loaded it yet?\n",
 		__func__, path);
 	return -1;
 }

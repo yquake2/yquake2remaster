@@ -219,6 +219,8 @@ void Info_Print(const char *s);
 
 /* PROTOCOL */
 
+/* Quake 1 NetQuake demos */
+#define PROTOCOL_QUAKE1_VERSION 15
 /* Quake 2 Test Demos */
 #define PROTOCOL_Q2TEST_VERSION 25
 /* Quake 2 Release Demos */

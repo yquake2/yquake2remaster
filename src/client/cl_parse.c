@@ -30,6 +30,939 @@
 
 static int bitcounts[64]; /* just for protocol profiling */
 
+enum
+{
+	Q1_SVC_BAD,
+	Q1_SVC_NOP,
+	Q1_SVC_DISCONNECT,
+	Q1_SVC_UPDATESTAT,
+	Q1_SVC_VERSION,
+	Q1_SVC_SETVIEW,
+	Q1_SVC_SOUND,
+	Q1_SVC_TIME,
+	Q1_SVC_PRINT,
+	Q1_SVC_STUFFTEXT,
+	Q1_SVC_SETANGLE,
+	Q1_SVC_SERVERINFO,
+	Q1_SVC_LIGHTSTYLE,
+	Q1_SVC_UPDATENAME,
+	Q1_SVC_UPDATEFRAGS,
+	Q1_SVC_CLIENTDATA,
+	Q1_SVC_STOPSOUND,
+	Q1_SVC_UPDATECOLORS,
+	Q1_SVC_PARTICLE,
+	Q1_SVC_DAMAGE,
+	Q1_SVC_SPAWNSTATIC,
+	Q1_SVC_SPAWNBASELINE = 22,
+	Q1_SVC_TEMP_ENTITY,
+	Q1_SVC_SETPAUSE,
+	Q1_SVC_SIGNONNUM,
+	Q1_SVC_CENTERPRINT,
+	Q1_SVC_KILLEDMONSTER,
+	Q1_SVC_FOUNDSECRET,
+	Q1_SVC_SPAWNSTATICSOUND,
+	Q1_SVC_INTERMISSION,
+	Q1_SVC_FINALE,
+	Q1_SVC_CDTRACK,
+	Q1_SVC_SELLSCREEN,
+	Q1_SVC_CUTSCENE
+};
+
+static const char *q1_svc_strings[] = {
+	"svc_bad",
+	"svc_nop",
+	"svc_disconnect",
+	"svc_updatestat",
+	"svc_version",
+	"svc_setview",
+	"svc_sound",
+	"svc_time",
+	"svc_print",
+	"svc_stufftext",
+	"svc_setangle",
+	"svc_serverinfo",
+	"svc_lightstyle",
+	"svc_updatename",
+	"svc_updatefrags",
+	"svc_clientdata",
+	"svc_stopsound",
+	"svc_updatecolors",
+	"svc_particle",
+	"svc_damage",
+	"svc_spawnstatic",
+	"svc_reserved21",
+	"svc_spawnbaseline",
+	"svc_temp_entity",
+	"svc_setpause",
+	"svc_signonnum",
+	"svc_centerprint",
+	"svc_killedmonster",
+	"svc_foundsecret",
+	"svc_spawnstaticsound",
+	"svc_intermission",
+	"svc_finale",
+	"svc_cdtrack",
+	"svc_sellscreen",
+	"svc_cutscene"
+};
+
+enum
+{
+	Q1_U_MOREBITS = 1 << 0,
+	Q1_U_ORIGIN1 = 1 << 1,
+	Q1_U_ORIGIN2 = 1 << 2,
+	Q1_U_ORIGIN3 = 1 << 3,
+	Q1_U_ANGLE2 = 1 << 4,
+	Q1_U_STEP = 1 << 5,
+	Q1_U_FRAME = 1 << 6,
+	Q1_U_SIGNAL = 1 << 7,
+	Q1_U_ANGLE1 = 1 << 8,
+	Q1_U_ANGLE3 = 1 << 9,
+	Q1_U_MODEL = 1 << 10,
+	Q1_U_COLORMAP = 1 << 11,
+	Q1_U_SKIN = 1 << 12,
+	Q1_U_EFFECTS = 1 << 13,
+	Q1_U_LONGENTITY = 1 << 14
+};
+
+enum
+{
+	Q1_SU_VIEWHEIGHT = 1 << 0,
+	Q1_SU_IDEALPITCH = 1 << 1,
+	Q1_SU_PUNCH1 = 1 << 2,
+	Q1_SU_VELOCITY1 = 1 << 5,
+	Q1_SU_ITEMS = 1 << 9,
+	Q1_SU_ONGROUND = 1 << 10,
+	Q1_SU_INWATER = 1 << 11,
+	Q1_SU_WEAPONFRAME = 1 << 12,
+	Q1_SU_ARMOR = 1 << 13,
+	Q1_SU_WEAPON = 1 << 14
+};
+
+#define Q1_DEFAULT_VIEWHEIGHT 22
+
+enum
+{
+	Q1_SND_VOLUME = 1 << 0,
+	Q1_SND_ATTENUATION = 1 << 1
+};
+
+enum
+{
+	Q1_TE_SPIKE,
+	Q1_TE_SUPERSPIKE,
+	Q1_TE_GUNSHOT,
+	Q1_TE_EXPLOSION,
+	Q1_TE_TAREXPLOSION,
+	Q1_TE_LIGHTNING1,
+	Q1_TE_LIGHTNING2,
+	Q1_TE_WIZSPIKE,
+	Q1_TE_KNIGHTSPIKE,
+	Q1_TE_LIGHTNING3,
+	Q1_TE_LAVASPLASH,
+	Q1_TE_TELEPORT,
+	Q1_TE_EXPLOSION2,
+	Q1_TE_BEAM
+};
+
+static qboolean q1_entity_seen[MAX_CL_ENTNUM + 1];
+static entity_xstate_t q1_static_entities[256];
+static int q1_num_static_entities;
+static int q1_viewentity = 1;
+static float q1_server_time;
+static player_xstate_t q1_playerstate;
+
+static void
+CL_Q1ShowNetCommand(int command)
+{
+	if (cl_shownet->value < 2)
+	{
+		return;
+	}
+
+	if (command < 0 || command >= ARRLEN(q1_svc_strings))
+	{
+		Com_Printf("%3i:BAD Q1 CMD %i\n", net_message.readcount - 1,
+			command);
+		return;
+	}
+
+	Com_Printf("%3i:%s\n", net_message.readcount - 1,
+		q1_svc_strings[command]);
+}
+
+void
+CL_ResetQ1Demo(void)
+{
+	memset(q1_entity_seen, 0, sizeof(q1_entity_seen));
+	memset(q1_static_entities, 0, sizeof(q1_static_entities));
+	memset(&q1_playerstate, 0, sizeof(q1_playerstate));
+	q1_num_static_entities = 0;
+	q1_viewentity = 1;
+	q1_server_time = 0.0f;
+}
+
+static float
+CL_Q1ReadCoord(void)
+{
+	return MSG_ReadShort(&net_message) * 0.125f;
+}
+
+static float
+CL_Q1ReadAngle(void)
+{
+	return (MSG_ReadByte(&net_message) & 255) * (360.0f / 256.0f);
+}
+
+static void
+CL_Q1ReadPosition(vec3_t position)
+{
+	int i;
+
+	for (i = 0; i < 3; i++)
+	{
+		position[i] = CL_Q1ReadCoord();
+	}
+}
+
+static void
+CL_Q1ReadAngles(vec3_t angles)
+{
+	int i;
+
+	for (i = 0; i < 3; i++)
+	{
+		angles[i] = CL_Q1ReadAngle();
+	}
+}
+
+static void
+CL_Q1ReadBaseline(entity_xstate_t *state, int number)
+{
+	memset(state, 0, sizeof(*state));
+	state->number = number;
+	state->modelindex = MSG_ReadByte(&net_message);
+	if (state->modelindex < 0 || state->modelindex >= MAX_MODELS)
+	{
+		Com_Error(ERR_DROP, "Invalid Quake 1 baseline model index %d",
+			state->modelindex);
+		return;
+	}
+	state->frame = MSG_ReadByte(&net_message);
+	MSG_ReadByte(&net_message); /* colormap */
+	state->skinnum = MSG_ReadByte(&net_message);
+	CL_Q1ReadPosition(state->origin);
+	CL_Q1ReadAngles(state->angles);
+	VectorCopy(state->origin, state->old_origin);
+	VectorSet(state->scale, 1.0f, 1.0f, 1.0f);
+	state->rr_alpha = 1.0f;
+}
+
+static void
+CL_Q1ParseServerInfo(void)
+{
+	char levelname[MAX_CONFIGSTRING];
+	const char *value;
+	int protocol, maxclients, index;
+
+	protocol = MSG_ReadLong(&net_message);
+	if (protocol != PROTOCOL_QUAKE1_VERSION)
+	{
+		Com_Error(ERR_DROP, "Unsupported Quake 1 demo protocol %d", protocol);
+		return;
+	}
+
+	maxclients = MSG_ReadByte(&net_message);
+	MSG_ReadByte(&net_message);
+	value = MSG_ReadString(&net_message);
+	Q_strlcpy(levelname, value, sizeof(levelname));
+
+	if (maxclients < 1 || maxclients > MAX_CLIENTS)
+	{
+		Com_Error(ERR_DROP, "Invalid Quake 1 maxclients value %d", maxclients);
+		return;
+	}
+
+	CL_ClearState();
+	CL_ResetQ1Demo();
+	cls.serverProtocol = PROTOCOL_QUAKE1_VERSION;
+	cls.state = ca_connected;
+	cls.q1demosignon = 0;
+	cl.frame_msec = 100;
+	cl.playernum = 0;
+	Q_strlcpy(cl.configstrings[CS_NAME], levelname,
+		sizeof(cl.configstrings[CS_NAME]));
+	Com_sprintf(cl.configstrings[CS_MAXCLIENTS],
+		sizeof(cl.configstrings[CS_MAXCLIENTS]), "%d", maxclients);
+
+	for (index = 1; index < MAX_MODELS; index++)
+	{
+		value = MSG_ReadString(&net_message);
+		if (!value[0])
+		{
+			break;
+		}
+		if (index >= MAX_CONFIGSTRINGS - CS_MODELS)
+		{
+			Com_Error(ERR_DROP, "Too many Quake 1 model precaches");
+			return;
+		}
+		Q_strlcpy(cl.configstrings[CS_MODELS + index], value,
+			sizeof(cl.configstrings[0]));
+	}
+	if (index == MAX_MODELS)
+	{
+		Com_Error(ERR_DROP, "Too many Quake 1 model precaches");
+		return;
+	}
+
+	for (index = 1; index < MAX_SOUNDS; index++)
+	{
+		value = MSG_ReadString(&net_message);
+		if (!value[0])
+		{
+			break;
+		}
+		if (index >= MAX_CONFIGSTRINGS - CS_SOUNDS)
+		{
+			Com_Error(ERR_DROP, "Too many Quake 1 sound precaches");
+			return;
+		}
+		Q_strlcpy(cl.configstrings[CS_SOUNDS + index], value,
+			sizeof(cl.configstrings[0]));
+	}
+
+	if (index == MAX_SOUNDS)
+	{
+		Com_Error(ERR_DROP, "Too many Quake 1 sound precaches");
+		return;
+	}
+
+	Com_Printf("Quake 1 demo: %s\n", levelname);
+}
+
+static void
+CL_Q1ParseClientData(void)
+{
+	int bits, i, viewheight, health, armor, ammo, shells, nails, rockets, cells;
+	int weaponframe, weapon, activeweapon;
+
+	bits = (unsigned short)MSG_ReadShort(&net_message);
+	viewheight = (bits & Q1_SU_VIEWHEIGHT) ?
+		MSG_ReadChar(&net_message) : Q1_DEFAULT_VIEWHEIGHT;
+
+	if (bits & Q1_SU_IDEALPITCH)
+	{
+		MSG_ReadChar(&net_message);
+	}
+
+	for (i = 0; i < 3; i++)
+	{
+		if (bits & (Q1_SU_PUNCH1 << i))
+		{
+			q1_playerstate.kick_angles[i] = MSG_ReadChar(&net_message);
+		}
+		else
+		{
+			q1_playerstate.kick_angles[i] = 0.0f;
+		}
+
+		if (bits & (Q1_SU_VELOCITY1 << i))
+		{
+			MSG_ReadChar(&net_message);
+		}
+	}
+
+	MSG_ReadLong(&net_message);
+
+	weaponframe = (bits & Q1_SU_WEAPONFRAME) ?
+		MSG_ReadByte(&net_message) : 0;
+	armor = (bits & Q1_SU_ARMOR) ? MSG_ReadByte(&net_message) : 0;
+	weapon = (bits & Q1_SU_WEAPON) ? MSG_ReadByte(&net_message) : 0;
+	health = MSG_ReadShort(&net_message);
+	ammo = MSG_ReadByte(&net_message);
+	shells = MSG_ReadByte(&net_message);
+	nails = MSG_ReadByte(&net_message);
+	rockets = MSG_ReadByte(&net_message);
+	cells = MSG_ReadByte(&net_message);
+	activeweapon = MSG_ReadByte(&net_message);
+
+	q1_playerstate.viewoffset[0] = 0.0f;
+	q1_playerstate.viewoffset[1] = 0.0f;
+	q1_playerstate.viewoffset[2] = viewheight;
+	q1_playerstate.gunindex = weapon;
+	q1_playerstate.gunframe = weaponframe;
+	q1_playerstate.fov = 90.0f;
+	q1_playerstate.stats[STAT_HEALTH] = health;
+	q1_playerstate.stats[STAT_AMMO] = ammo;
+	q1_playerstate.stats[STAT_ARMOR] = armor;
+	q1_playerstate.stats[STAT_HEALTH_ICON] = 0;
+	q1_playerstate.stats[STAT_AMMO_ICON] = 0;
+	q1_playerstate.stats[STAT_ARMOR_ICON] = 0;
+
+	(void)shells;
+	(void)nails;
+	(void)rockets;
+	(void)cells;
+	(void)activeweapon;
+}
+
+static void
+CL_Q1ParseUpdate(int bits)
+{
+	centity_t *cent;
+	entity_xstate_t state;
+	int number, value;
+
+	if (bits & Q1_U_MOREBITS)
+	{
+		bits |= MSG_ReadByte(&net_message) << 8;
+	}
+
+	number = (bits & Q1_U_LONGENTITY) ?
+		(unsigned short)MSG_ReadShort(&net_message) :
+		MSG_ReadByte(&net_message);
+	if (number < 0 || number > MAX_CL_ENTNUM)
+	{
+		Com_Error(ERR_DROP, "Invalid Quake 1 entity number %d", number);
+		return;
+	}
+
+	cent = CL_AllocEntity(number);
+	if (!cent)
+	{
+		Com_Error(ERR_DROP, "Could not allocate Quake 1 entity %d", number);
+		return;
+	}
+
+	state = cent->current;
+	state.number = number;
+	VectorCopy(cent->current.origin, state.old_origin);
+
+	if (bits & Q1_U_MODEL)
+	{
+		value = MSG_ReadByte(&net_message);
+		if (value < 0 || value >= MAX_MODELS)
+		{
+			Com_Error(ERR_DROP, "Invalid Quake 1 model index %d", value);
+			return;
+		}
+		state.modelindex = value;
+	}
+	if (bits & Q1_U_FRAME)
+	{
+		state.frame = MSG_ReadByte(&net_message);
+	}
+	if (bits & Q1_U_COLORMAP)
+	{
+		MSG_ReadByte(&net_message);
+	}
+	if (bits & Q1_U_SKIN)
+	{
+		state.skinnum = MSG_ReadByte(&net_message);
+	}
+	if (bits & Q1_U_EFFECTS)
+	{
+		value = MSG_ReadByte(&net_message);
+		state.effects = 0;
+		if (value & 64)
+		{
+			state.effects |= EF_ROCKET;
+		}
+		if (value & 128)
+		{
+			state.effects |= EF_GRENADE;
+		}
+		if (value & 16)
+		{
+			state.effects |= EF_FLAG1;
+		}
+		if (value & 32)
+		{
+			state.effects |= EF_FLAG2;
+		}
+	}
+
+	if (bits & Q1_U_ORIGIN1)
+	{
+		state.origin[0] = CL_Q1ReadCoord();
+	}
+	if (bits & Q1_U_ANGLE1)
+	{
+		state.angles[0] = CL_Q1ReadAngle();
+	}
+	if (bits & Q1_U_ORIGIN2)
+	{
+		state.origin[1] = CL_Q1ReadCoord();
+	}
+	if (bits & Q1_U_ANGLE2)
+	{
+		state.angles[1] = CL_Q1ReadAngle();
+	}
+	if (bits & Q1_U_ORIGIN3)
+	{
+		state.origin[2] = CL_Q1ReadCoord();
+	}
+	if (bits & Q1_U_ANGLE3)
+	{
+		state.angles[2] = CL_Q1ReadAngle();
+	}
+
+	VectorSet(state.scale, 1.0f, 1.0f, 1.0f);
+	state.rr_alpha = 1.0f;
+	cent->prev = cent->current;
+	cent->current = state;
+	cent->serverframe = cl.frame.serverframe + 1;
+	q1_entity_seen[number] = true;
+}
+
+static void
+CL_Q1ParseSound(void)
+{
+	vec3_t position;
+	int flags, volume, attenuation, channel, sound;
+
+	flags = MSG_ReadByte(&net_message);
+	volume = (flags & Q1_SND_VOLUME) ?
+		MSG_ReadByte(&net_message) : DEFAULT_SOUND_PACKET_VOLUME;
+	attenuation = (flags & Q1_SND_ATTENUATION) ?
+		MSG_ReadByte(&net_message) : 64;
+	channel = (unsigned short)MSG_ReadShort(&net_message);
+	sound = MSG_ReadByte(&net_message);
+	CL_Q1ReadPosition(position);
+
+	if ((sound < 0) || (sound >= MAX_SOUNDS))
+	{
+		Com_Error(ERR_DROP, "Invalid Quake 1 sound index %d", sound);
+		return;
+	}
+
+	if (cl.sound_precache[sound])
+	{
+		S_StartSound(position, channel >> 3, channel & 7,
+			cl.sound_precache[sound], volume / 255.0f,
+			attenuation / 64.0f, 0.0f);
+	}
+}
+
+static void
+CL_Q1ParseTempEntity(void)
+{
+	vec3_t position;
+	int type;
+
+	type = MSG_ReadByte(&net_message);
+	switch (type)
+	{
+		case Q1_TE_SPIKE:
+		case Q1_TE_SUPERSPIKE:
+		case Q1_TE_GUNSHOT:
+		case Q1_TE_EXPLOSION:
+		case Q1_TE_TAREXPLOSION:
+		case Q1_TE_WIZSPIKE:
+		case Q1_TE_KNIGHTSPIKE:
+		case Q1_TE_LAVASPLASH:
+		case Q1_TE_TELEPORT:
+			CL_Q1ReadPosition(position);
+			break;
+
+		case Q1_TE_EXPLOSION2:
+			CL_Q1ReadPosition(position);
+			MSG_ReadByte(&net_message);
+			MSG_ReadByte(&net_message);
+			break;
+
+		case Q1_TE_LIGHTNING1:
+		case Q1_TE_LIGHTNING2:
+		case Q1_TE_LIGHTNING3:
+		case Q1_TE_BEAM:
+			MSG_ReadShort(&net_message);
+			CL_Q1ReadPosition(position);
+			CL_Q1ReadPosition(position);
+			break;
+
+		default:
+			Com_Error(ERR_DROP, "Unknown Quake 1 temp entity %d", type);
+			return;
+	}
+
+}
+
+static void
+CL_Q1FinishMessage(void)
+{
+	frame_t next;
+	int i, count;
+	centity_t *view;
+
+	memset(&next, 0, sizeof(next));
+	next.serverframe = cl.frame.serverframe + 1;
+	next.servertime = (int)(q1_server_time * 1000.0f);
+	next.deltaframe = -1;
+	next.valid = true;
+	next.playerstate = q1_playerstate;
+	next.playerstate.pmove.pm_type = PM_FREEZE;
+	next.playerstate.pmove.pm_flags |= PMF_NO_PREDICTION;
+	next.playerstate.fov = 90.0f;
+	next.parse_entities = cl.parse_entities;
+	count = 0;
+
+	for (i = 0; i < cl_numentities; i++)
+	{
+		if (!q1_entity_seen[i] || !cl_entities[i].current.modelindex)
+		{
+			continue;
+		}
+		if (count >= MAX_PARSE_ENTITIES - 256)
+		{
+			Com_Error(ERR_DROP, "Too many Quake 1 entities in demo frame");
+			return;
+		}
+		cl_parse_entities[cl.parse_entities++ & (MAX_PARSE_ENTITIES - 1)] =
+			cl_entities[i].current;
+		count++;
+	}
+
+	for (i = 0; i < q1_num_static_entities; i++)
+	{
+		int number;
+		centity_t *cent;
+
+		if (count >= MAX_PARSE_ENTITIES)
+		{
+			Com_Error(ERR_DROP, "Too many Quake 1 static entities in demo frame");
+			return;
+		}
+
+		number = MAX_EDICTS + 512 + i;
+		cent = CL_AllocEntity(number);
+		if (!cent)
+		{
+			Com_Error(ERR_DROP, "Could not allocate Quake 1 static entity");
+			return;
+		}
+		cent->prev = cent->current;
+		cent->current = q1_static_entities[i];
+		cent->current.number = number;
+		cl_parse_entities[cl.parse_entities++ & (MAX_PARSE_ENTITIES - 1)] =
+			cent->current;
+		count++;
+	}
+
+	next.num_entities = count;
+	view = CL_AllocEntity(q1_viewentity);
+	if (view)
+	{
+		for (i = 0; i < 3; i++)
+		{
+			next.origin[i] = (int)(view->current.origin[i] * 8.0f);
+			next.playerstate.pmove.origin[i] = next.origin[i];
+		}
+	}
+
+	next.playerstate.viewangles[0] = q1_playerstate.viewangles[0];
+	next.playerstate.viewangles[1] = q1_playerstate.viewangles[1];
+	next.playerstate.viewangles[2] = q1_playerstate.viewangles[2];
+	cl.frames[cl.frame.serverframe & UPDATE_MASK] = cl.frame;
+	cl.frame = next;
+	memset(q1_entity_seen, 0, sizeof(q1_entity_seen));
+}
+
+static void
+CL_ParseQuake1ServerMessage(void)
+{
+	int command, i, stat, value;
+	char *text;
+
+	MSG_BeginReading(&net_message);
+	while (net_message.readcount < net_message.cursize)
+	{
+		command = MSG_ReadByte(&net_message);
+		if (command < 0)
+		{
+			break;
+		}
+
+		if (command & Q1_U_SIGNAL)
+		{
+			if (cl_shownet->value >= 2)
+			{
+				Com_Printf("%3i:entity update bits 0x%04x\n",
+					net_message.readcount - 1, command);
+			}
+			CL_Q1ParseUpdate(command & 127);
+			if (net_message.readcount > net_message.cursize)
+			{
+				Com_Error(ERR_DROP, "Truncated Quake 1 entity update");
+				return;
+			}
+			continue;
+		}
+
+		CL_Q1ShowNetCommand(command);
+
+		switch (command)
+		{
+			case Q1_SVC_NOP:
+				break;
+
+			case Q1_SVC_DISCONNECT:
+				CL_StopQ1Demo();
+				return;
+
+			case Q1_SVC_UPDATESTAT:
+				stat = MSG_ReadByte(&net_message);
+				value = MSG_ReadLong(&net_message);
+				switch (stat)
+				{
+					case 0: q1_playerstate.stats[STAT_HEALTH] = value; break;
+					case 1: q1_playerstate.stats[STAT_FRAGS] = value; break;
+					case 3: q1_playerstate.stats[STAT_AMMO] = value; break;
+					case 4: q1_playerstate.stats[STAT_ARMOR] = value; break;
+					default: break;
+				}
+				break;
+
+			case Q1_SVC_VERSION:
+				value = MSG_ReadLong(&net_message);
+				if (value != PROTOCOL_QUAKE1_VERSION)
+				{
+					Com_Error(ERR_DROP, "Unsupported Quake 1 demo protocol %d", value);
+					return;
+				}
+				break;
+
+			case Q1_SVC_SETVIEW:
+				q1_viewentity = (unsigned short)MSG_ReadShort(&net_message);
+				if (q1_viewentity < 1 || q1_viewentity > MAX_CL_ENTNUM)
+				{
+					Com_Error(ERR_DROP, "Invalid Quake 1 view entity %d",
+						q1_viewentity);
+					return;
+				}
+				cl.playernum = q1_viewentity - 1;
+				break;
+
+			case Q1_SVC_SOUND:
+				CL_Q1ParseSound();
+				break;
+
+			case Q1_SVC_TIME:
+				q1_server_time = MSG_ReadFloat(&net_message);
+				if (!isfinite(q1_server_time) || q1_server_time < 0.0f ||
+					q1_server_time > (float)(INT_MAX / 1000))
+				{
+					Com_Error(ERR_DROP, "Invalid Quake 1 demo time");
+					return;
+				}
+				break;
+
+			case Q1_SVC_PRINT:
+				MSG_ReadByte(&net_message);
+				Com_Printf("%s", MSG_ReadString(&net_message));
+				break;
+
+			case Q1_SVC_STUFFTEXT:
+				MSG_ReadString(&net_message);
+				break;
+
+			case Q1_SVC_SETANGLE:
+				CL_Q1ReadAngles(q1_playerstate.viewangles);
+				break;
+
+			case Q1_SVC_SERVERINFO:
+				CL_Q1ParseServerInfo();
+				break;
+
+			case Q1_SVC_LIGHTSTYLE:
+				i = MSG_ReadByte(&net_message);
+				text = MSG_ReadString(&net_message);
+				if (i < 0 || i >= MAX_LIGHTSTYLES)
+				{
+					Com_Error(ERR_DROP, "Invalid Quake 1 lightstyle %d", i);
+					return;
+				}
+				Q_strlcpy(cl.configstrings[CS_LIGHTS + i], text,
+					sizeof(cl.configstrings[0]));
+				CL_SetLightstyle(i);
+				break;
+
+			case Q1_SVC_UPDATENAME:
+				MSG_ReadByte(&net_message);
+				MSG_ReadString(&net_message);
+				break;
+
+			case Q1_SVC_UPDATEFRAGS:
+				MSG_ReadByte(&net_message);
+				MSG_ReadShort(&net_message);
+				break;
+
+			case Q1_SVC_CLIENTDATA:
+				CL_Q1ParseClientData();
+				break;
+
+			case Q1_SVC_STOPSOUND:
+				MSG_ReadShort(&net_message);
+				break;
+
+			case Q1_SVC_UPDATECOLORS:
+				MSG_ReadByte(&net_message);
+				MSG_ReadByte(&net_message);
+				break;
+
+			case Q1_SVC_PARTICLE:
+				{
+					vec3_t origin, direction;
+					int color, count;
+
+					CL_Q1ReadPosition(origin);
+					for (i = 0; i < 3; i++)
+					{
+						direction[i] = MSG_ReadChar(&net_message) * (1.0f / 16.0f);
+					}
+					count = MSG_ReadByte(&net_message);
+					color = MSG_ReadByte(&net_message);
+					CL_ParticleEffect(origin, direction, color, color, count);
+				}
+				break;
+
+			case Q1_SVC_DAMAGE:
+				{
+					vec3_t source;
+
+					MSG_ReadByte(&net_message);
+					MSG_ReadByte(&net_message);
+					CL_Q1ReadPosition(source);
+				}
+				break;
+
+			case Q1_SVC_SPAWNSTATIC:
+				if (q1_num_static_entities >= ARRLEN(q1_static_entities))
+				{
+					Com_Error(ERR_DROP, "Too many Quake 1 static entities");
+					return;
+				}
+				CL_Q1ReadBaseline(&q1_static_entities[q1_num_static_entities],
+					MAX_EDICTS + 512 + q1_num_static_entities);
+				q1_num_static_entities++;
+				break;
+
+			case Q1_SVC_SPAWNBASELINE:
+				value = (unsigned short)MSG_ReadShort(&net_message);
+				if (value < 0 || value > MAX_CL_ENTNUM)
+				{
+					Com_Error(ERR_DROP, "Invalid Quake 1 baseline entity %d", value);
+					return;
+				}
+				{
+					centity_t *cent = CL_AllocEntity(value);
+					if (!cent)
+					{
+						Com_Error(ERR_DROP, "Could not allocate Quake 1 baseline");
+						return;
+					}
+					CL_Q1ReadBaseline(&cent->baseline, value);
+					cent->current = cent->baseline;
+				}
+				break;
+
+			case Q1_SVC_TEMP_ENTITY:
+				CL_Q1ParseTempEntity();
+				break;
+
+			case Q1_SVC_SETPAUSE:
+				MSG_ReadByte(&net_message);
+				break;
+
+			case Q1_SVC_SIGNONNUM:
+				cls.q1demosignon = MSG_ReadByte(&net_message);
+				if (cl_shownet->value >= 2)
+				{
+					Com_Printf("%3i:signon stage %d\n",
+						net_message.readcount - 1, cls.q1demosignon);
+				}
+				if ((cls.q1demosignon >= 3) &&
+					(cls.state != ca_active))
+				{
+					unsigned map_checksum;
+
+					CM_LoadMap(cl.configstrings[CS_MODELS + 1], true,
+						&map_checksum);
+					CL_RegisterSounds();
+					cls.state = ca_active;
+					cl.refresh_prepped = false;
+					cl.sound_prepped = true;
+				}
+				break;
+
+			case Q1_SVC_CENTERPRINT:
+				SCR_CenterPrint(MSG_ReadString(&net_message));
+				break;
+
+			case Q1_SVC_KILLEDMONSTER:
+			case Q1_SVC_FOUNDSECRET:
+				break;
+
+			case Q1_SVC_SPAWNSTATICSOUND:
+				{
+					vec3_t position;
+					int sound, volume, attenuation;
+
+					CL_Q1ReadPosition(position);
+					sound = MSG_ReadByte(&net_message);
+					volume = MSG_ReadByte(&net_message);
+					attenuation = MSG_ReadByte(&net_message);
+					if (sound >= 0 && sound < MAX_SOUNDS &&
+						cl.sound_precache[sound])
+					{
+						S_StartSound(position, 0, 0, cl.sound_precache[sound],
+							volume / 255.0f, attenuation / 64.0f, 0.0f);
+					}
+				}
+				break;
+
+			case Q1_SVC_INTERMISSION:
+				break;
+
+			case Q1_SVC_FINALE:
+			case Q1_SVC_CUTSCENE:
+				SCR_CenterPrint(MSG_ReadString(&net_message));
+				break;
+
+			case Q1_SVC_CDTRACK:
+				value = MSG_ReadByte(&net_message);
+				Com_sprintf(cl.configstrings[CS_CDTRACK],
+					sizeof(cl.configstrings[CS_CDTRACK]), "%d", value);
+				MSG_ReadByte(&net_message);
+				OGG_PlayTrack(cl.configstrings[CS_CDTRACK], true, true);
+				break;
+
+			case Q1_SVC_SELLSCREEN:
+				break;
+
+			default:
+				Com_Error(ERR_DROP, "Unknown Quake 1 server command %d", command);
+				return;
+		}
+
+		if (net_message.readcount > net_message.cursize)
+		{
+			Com_Error(ERR_DROP, "Truncated Quake 1 demo message");
+			return;
+		}
+	}
+
+	if (cl_shownet->value >= 2)
+	{
+		Com_Printf("%3i:END OF MESSAGE\n", net_message.readcount);
+	}
+
+	if (cls.q1demoplayback)
+	{
+		CL_Q1FinishMessage();
+	}
+}
+
 static const char *svc_strings[] = {
 	"svc_bad",
 
@@ -2701,6 +3634,12 @@ CL_ParseServerMessage(void)
 {
 	char *s;
 	int i;
+
+	if (cls.q1demoplayback)
+	{
+		CL_ParseQuake1ServerMessage();
+		return;
+	}
 
 	/* if recording demos, copy the message out */
 	if (cl_shownet->value == 1)

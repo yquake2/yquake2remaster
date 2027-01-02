@@ -26,6 +26,7 @@
  */
 
 #include "models.h"
+#include <limits.h>
 
 #define MAX_MOD_KNOWN MAX_MODELS
 
@@ -981,7 +982,7 @@ Mod_LoadFile(const char *name, void **buffer)
 
 	if (!strcmp(ext, "bsp"))
 	{
-		int filesize;
+		int filesize, version;
 
 		Q_strlcpy(newname, namewe, sizeof(newname));
 		Q_strlcat(newname, ".", sizeof(newname));
@@ -991,6 +992,48 @@ Mod_LoadFile(const char *name, void **buffer)
 		if (filesize > 0)
 		{
 			return filesize;
+		}
+
+		filesize = FS_LoadFile(newname, buffer);
+		if (filesize <= 0)
+		{
+			return filesize;
+		}
+
+		if (filesize < sizeof(int))
+		{
+			return filesize;
+		}
+		version = LittleLong(*(int *)*buffer);
+		if ((version != BSPQ1VERSION) && (version != BSPHL1VERSION))
+		{
+			return filesize;
+		}
+		{
+			maptype_t maptype = map_quake1;
+			size_t converted_size;
+			byte *converted;
+
+			converted = Mod_Load2QBSP(newname, *buffer, filesize,
+				&converted_size, &maptype, false);
+			FS_FreeFile(*buffer);
+			*buffer = NULL;
+			if (!converted)
+			{
+				return -1;
+			}
+			if (converted_size > INT_MAX)
+			{
+				free(converted);
+				Com_Error(ERR_DROP, "%s: converted map %s is too large",
+					__func__, newname);
+				return -1;
+			}
+
+			*buffer = Z_Malloc(converted_size);
+			memcpy(*buffer, converted, converted_size);
+			free(converted);
+			return (int)converted_size;
 		}
 	}
 

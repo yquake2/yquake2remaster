@@ -288,6 +288,11 @@ typedef struct
 	qboolean	demowaiting; /* don't record until a non-delta message is received */
 	FILE		*demofile;
 
+	/* Quake 1 demo playback */
+	qboolean	q1demoplayback;
+	fileHandle_t	q1demofile;
+	int			q1demosignon;
+
 #ifdef USE_CURL
 	/* http downloading */
 	dlqueue_t  downloadQueue; /* queues with files to download. */
@@ -554,6 +559,8 @@ void CalibrationFinishedCallback(void);
 int CL_MaxClients(void);
 void CL_WriteDemoMessage(void);
 void CL_Stop_f(void);
+void CL_StopQ1Demo(void);
+void CL_ResetQ1Demo(void);
 void CL_ParseStatusMessage(void);
 
 void CL_ParseServerMessage(void);

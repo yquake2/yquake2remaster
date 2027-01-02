@@ -1729,6 +1729,7 @@ VIEWER_OBJS_ := \
 	src/common/cmodels.o \
 	src/common/threads.o \
 	src/common/zone.o \
+	src/common/maps.o \
 	src/client/refresh/files/mesh.o \
 	src/common/models/image.o \
 	src/common/models/loadfile.o \

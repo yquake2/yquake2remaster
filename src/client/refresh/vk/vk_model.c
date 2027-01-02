@@ -368,12 +368,6 @@ Mod_LoadBrushModel(model_t *mod, const void *buffer, int modfilelen)
 	size_t q3cells = 0, q3lightmaps = 0, extra_hunk = 0;
 	int q3patch_size = 0;
 
-	if (mod != models_known)
-	{
-		Com_Error(ERR_DROP, "%s: Loaded a brush model after the world", __func__);
-		return;
-	}
-
 	mod_base = (byte *)buffer;
 	header = (dheader_t *)mod_base;
 	vk_has_q3_patches = false;
